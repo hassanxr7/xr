@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BagIcon, CloseIcon, MenuIcon, UserIcon } from "./Icons";
 import { useCart, useLang } from "./Providers";
 
@@ -12,40 +12,53 @@ export function Header() {
   const router = useRouter();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [night, setNight] = useState(false);
+  const [solid, setSolid] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+
+  // Header colours follow the section underneath it: light text over night sections.
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const y = 36;
+      const darks = Array.from(document.querySelectorAll<HTMLElement>("[data-night]"));
+      setNight(darks.some((el) => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom >= y; }));
+      setSolid(window.scrollY > 40);
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    const t = setTimeout(check, 300);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); clearTimeout(t); };
+  }, [path]);
+
+  useEffect(() => setOpen(false), [path]);
+
   const links = [
     { href: "/shop", label: t("nav.shop") },
-    { href: "/shop?category=men", label: t("nav.men") },
     { href: "/shop?category=women", label: t("nav.women") },
+    { href: "/shop?category=men", label: t("nav.men") },
     { href: "/shop?category=kids", label: t("nav.kids") },
     { href: "/shop?category=shoes", label: t("nav.shoes") },
-    { href: "/track", label: t("nav.track") },
   ];
-  const switchLang = () => {
-    setLang(lang === "so" ? "en" : "so");
-    router.refresh();
-  };
+  const switchLang = () => { setLang(lang === "so" ? "en" : "so"); router.refresh(); };
 
   return (
-    <header className="hdr">
+    <header ref={ref} className={`hdr${night ? " on-night" : ""}${solid ? " solid" : ""}`}>
       <div className="wrap hdr-in">
-        <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label={t("nav.menu")}>
-          <MenuIcon />
-        </button>
-        <Link href="/" className="logo" aria-label="Rio Store">
-          RIO <small>STORE</small>
-        </Link>
+        <div className="hdr-left">
+          <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label={t("nav.menu")}><MenuIcon /></button>
+          <Link href="/" className="logo" aria-label="Rio Store">rio<i>.</i></Link>
+        </div>
         <nav aria-label="Main">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}>
-              {l.label}
-            </Link>
-          ))}
+          {links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
         </nav>
         <div className="hdr-tools">
+          <Link href="/track" className="lang-btn">{t("nav.track")}</Link>
           <button className="lang-btn" onClick={switchLang}>{t("lang.switch")}</button>
-          <Link href="/account" className="icon-btn" aria-label={t("nav.account")}>
-            <UserIcon />
-          </Link>
+          <Link href="/account" className="icon-btn" aria-label={t("nav.account")}><UserIcon /></Link>
           <Link href="/cart" className="icon-btn" aria-label={t("nav.cart")}>
             <BagIcon />
             {ready && count > 0 && <span className="badge">{count}</span>}
@@ -53,18 +66,12 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <div className="drawer" onClick={() => setOpen(false)}>
-          <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
-            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close" style={{ marginBottom: 12 }}>
-              <CloseIcon />
-            </button>
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
-                {l.label}
-              </Link>
-            ))}
-            <Link href="/account" onClick={() => setOpen(false)}>{t("nav.account")}</Link>
-          </div>
+        <div className="drawer" role="dialog" aria-modal="true">
+          <button className="icon-btn close" onClick={() => setOpen(false)} aria-label="Close"><CloseIcon /></button>
+          {links.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>)}
+          <Link href="/track" onClick={() => setOpen(false)}>{t("nav.track")}</Link>
+          <Link href="/account" onClick={() => setOpen(false)}>{t("nav.account")}</Link>
+          <button className="big" style={{ color: "var(--ocean)" }} onClick={() => { switchLang(); setOpen(false); }}>{t("lang.switch")}</button>
         </div>
       )}
     </header>

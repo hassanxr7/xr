@@ -16,6 +16,11 @@ export function ProductCard({ p, lang }: { p: P; lang: Lang }) {
         ) : onSale ? (
           <span className="chip sale">-{Math.round((1 - p.price_cents / (p.compare_at_cents as number)) * 100)}%</span>
         ) : null}
+        {p.sizes.length > 0 && (
+          <div className="card-sizes" aria-hidden="true">
+            {p.sizes.slice(0, 6).map((s) => <span key={s.id} className={s.in_stock ? "" : "out"}>{s.size}</span>)}
+          </div>
+        )}
       </div>
       <div className="card-meta">
         <span className="card-name">{name}</span>
@@ -24,7 +29,7 @@ export function ProductCard({ p, lang }: { p: P; lang: Lang }) {
             {money(p.price_cents)}
             {onSale && <s>{money(p.compare_at_cents)}</s>}
           </span>
-          <span className="muted" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".82rem" }}>
+          <span className="muted" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".8rem" }}>
             <span className="swatch" style={{ background: p.color_hex }} /> <span className="cname">{p.color_name}</span>
           </span>
         </div>

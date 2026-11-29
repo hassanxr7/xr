@@ -157,7 +157,7 @@ export function Reviews({ slug, summary, initial }: { slug: string; summary: Pro
           {list.map((r) => (
             <div key={r.id} className="review">
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <span className="stars">{"★".repeat(r.rating)}<span style={{ color: "var(--ink-4)" }}>{"★".repeat(5 - r.rating)}</span></span>
+                <span className="stars">{"★".repeat(r.rating)}<span className="stars-off">{"★".repeat(5 - r.rating)}</span></span>
                 <span className="muted" style={{ fontSize: ".85rem" }}>{r.author} · {new Date(r.created_at).toLocaleDateString()}</span>
               </div>
               <span className="muted" style={{ fontSize: ".85rem" }}>

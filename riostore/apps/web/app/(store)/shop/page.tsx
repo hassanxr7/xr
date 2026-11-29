@@ -34,8 +34,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   return (
     <div className="wrap">
       <div className="shop-head">
-        <p className="eyebrow">{t("shop.results", { n: data?.total ?? 0 })}</p>
-        <h1>{current ? pick(lang, current.name) : t("shop.all")}</h1>
+        <h1>{current ? pick(lang, current.name) : t("shop.all")}<sup className="tabnum">{data?.total ?? 0}</sup></h1>
         <div className="filters">
           <Link className="pill" href={href({ category: undefined, page: undefined })} aria-current={!sp.category ? "true" : undefined}>
             {t("shop.all")}

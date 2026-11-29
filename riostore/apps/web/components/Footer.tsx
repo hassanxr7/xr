@@ -6,18 +6,19 @@ export function Footer({ lang, settings }: { lang: Lang; settings: PublicSetting
   const t = (k: Parameters<typeof translate>[1]) => translate(lang, k);
   const s = settings;
   return (
-    <footer className="ftr">
+    <footer className="ftr on-night" data-night>
       <div className="wrap">
         <div className="ftr-grid">
-          <div style={{ display: "grid", gap: 14 }}>
-            <div className="logo">RIO <small>STORE</small></div>
-            <p className="muted" style={{ maxWidth: "34ch" }}>{lang === "so" ? s?.store_tagline_so : s?.store_tagline_en}</p>
+          <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
+            <p style={{ fontFamily: "var(--display)", fontStretch: "112%", fontSize: "1.4rem", fontWeight: 600, letterSpacing: "-0.02em", maxWidth: "20ch", lineHeight: 1.15 }}>
+              {lang === "so" ? s?.store_tagline_so : s?.store_tagline_en}
+            </p>
           </div>
           <div>
             <h4>{t("nav.shop")}</h4>
             <ul>
-              <li><Link href="/shop?category=men">{t("nav.men")}</Link></li>
               <li><Link href="/shop?category=women">{t("nav.women")}</Link></li>
+              <li><Link href="/shop?category=men">{t("nav.men")}</Link></li>
               <li><Link href="/shop?category=kids">{t("nav.kids")}</Link></li>
               <li><Link href="/shop?category=shoes">{t("nav.shoes")}</Link></li>
             </ul>
@@ -27,6 +28,7 @@ export function Footer({ lang, settings }: { lang: Lang; settings: PublicSetting
             <ul>
               <li><Link href="/track">{t("nav.track")}</Link></li>
               <li><Link href="/account">{t("nav.account")}</Link></li>
+              <li><Link href="/checkout?gift=1">{t("home.cta2")}</Link></li>
             </ul>
           </div>
           <div>
@@ -35,16 +37,16 @@ export function Footer({ lang, settings }: { lang: Lang; settings: PublicSetting
               {s?.store_phone && <li className="tabnum">{s.store_phone}</li>}
               {s?.store_whatsapp && <li className="tabnum">WhatsApp {s.store_whatsapp}</li>}
               {s?.store_email && <li>{s.store_email}</li>}
-              {s?.store_address && <li>{s.store_address}</li>}
+              {s?.store_address && <li className="muted">{s.store_address}</li>}
             </ul>
-            <h4 style={{ marginTop: 22 }}>{t("foot.pay")}</h4>
+            <h4 style={{ marginTop: 24 }}>{t("foot.pay")}</h4>
             <div className="paylogos">
               {["EVC Plus", "Zaad", "Sahal", "eDahab", "Visa", "Mastercard"].map((p) => <span key={p}>{p}</span>)}
             </div>
           </div>
         </div>
-        <div className="big" aria-hidden="true">RIO STORE</div>
-        <p className="muted" style={{ fontSize: ".85rem", marginTop: 16 }}>© {new Date().getFullYear()} {s?.store_name || "Rio Store"}. {t("foot.rights")}</p>
+        <div className="big" aria-hidden="true">rio<i>.</i></div>
+        <p className="muted" style={{ fontSize: ".8rem", marginTop: 20 }}>© {new Date().getFullYear()} {s?.store_name || "Rio Store"}. {t("foot.rights")}</p>
       </div>
     </footer>
   );

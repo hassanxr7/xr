@@ -2,6 +2,7 @@
 
     python -m rio.cli create-admin --email you@example.com --name "Your Name"
     python -m rio.cli seed-demo
+    python -m rio.cli demo-art
 """
 import argparse
 import os
@@ -56,31 +57,48 @@ SHAPES = {
 }
 
 
-def _art(garment: str, color: str, label: str) -> str:
+def _mix(hex_color: str, toward: str, amount: float) -> str:
+    a = [int(hex_color[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(toward[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(a, b))
+
+
+def _art(garment: str, color: str, label: str = "") -> str:
+    """Tone-on-tone studio shot: the garment on seamless paper of its own colour."""
     shape = SHAPES.get(garment, SHAPES["tshirt"])
-    detail = {
-        "shirt": '<path d="M300 200 L300 580" stroke="#000" stroke-opacity=".18" stroke-width="3"/>'
-                 + "".join(f'<circle cx="300" cy="{y}" r="5" fill="#000" fill-opacity=".25"/>' for y in (240, 300, 360, 420, 480)),
-        "jacket": '<path d="M300 210 L300 590" stroke="#000" stroke-opacity=".3" stroke-width="5"/>',
-        "hoodie": '<path d="M255 160 Q300 235 345 160" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="6"/>'
-                  '<path d="M240 430 L360 430 L345 500 L255 500 Z" fill="#000" fill-opacity=".12"/>',
-        "pants": '<path d="M215 185 L385 185" stroke="#000" stroke-opacity=".2" stroke-width="4"/>',
-        "abaya": '<path d="M300 140 L300 680" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>',
-        "kameez": '<path d="M300 190 L300 330" stroke="#000" stroke-opacity=".25" stroke-width="3"/>',
-    }.get(garment, "")
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+    paper = _mix(color, "#f1f1ee", 0.78)
+    paper_low = _mix(color, "#f1f1ee", 0.66)
+    seam = _mix(color, "#0d0e10", 0.25)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
 <defs>
-<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#f4f2ee"/><stop offset="1" stop-color="#d9d5cd"/></radialGradient>
-<linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{paper}"/><stop offset=".72" stop-color="{paper}"/><stop offset="1" stop-color="{paper_low}"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
 </defs>
 <rect width="600" height="800" fill="url(#bg)"/>
-<ellipse cx="300" cy="712" rx="190" ry="18" fill="#000" fill-opacity=".09"/>
+<ellipse cx="300" cy="705" rx="170" ry="16" fill="{seam}" fill-opacity=".28" filter="url(#soft)"/>
+<g transform="translate(0 30)">
+<path d="{shape}" fill="{seam}" fill-opacity=".22" transform="translate(10 14)" filter="url(#soft)"/>
 <path d="{shape}" fill="{color}"/>
 <path d="{shape}" fill="url(#sh)"/>
-{detail}
-<text x="40" y="760" font-family="Helvetica, Arial, sans-serif" font-size="20" letter-spacing="4" fill="#5d5850">{label.upper()}</text>
-<text x="560" y="760" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="20" letter-spacing="4" fill="#5d5850">RIO</text>
+</g>
 </svg>"""
+
+
+def demo_art() -> None:
+    """Redraw the pictures of demo products that still use them (keeps your own photos untouched)."""
+    media_dir = get_settings().media_dir
+    os.makedirs(os.path.join(media_dir, "demo"), exist_ok=True)
+    done = 0
+    with session_factory()() as db:
+        for slug, en, so, cat, gender, garment, cname, hexc, *_ in DEMO:
+            p = db.scalar(select(Product).where(Product.slug == slug))
+            if p is None:
+                continue
+            with open(os.path.join(media_dir, f"demo/{slug}.svg"), "w") as f:
+                f.write(_art(garment, hexc))
+            done += 1
+    print(f"Demo pictures redrawn: {done}")
 
 
 DEMO = [
@@ -126,7 +144,7 @@ def seed_demo() -> None:
                 continue
             rel = f"demo/{slug}.svg"
             with open(os.path.join(media_dir, rel), "w") as f:
-                f.write(_art(garment, hexc, cname))
+                f.write(_art(garment, hexc))
             p = Product(
                 slug=slug, name_en=en, name_so=so, category_id=cats[cat].id, gender=gender, garment=garment,
                 color_name=cname, color_hex=hexc, price_cents=price, compare_at_cents=compare, commission_cents=comm,
@@ -150,9 +168,12 @@ def main() -> None:
     a.add_argument("--email", required=True)
     a.add_argument("--name", default="Admin")
     sub.add_parser("seed-demo")
+    sub.add_parser("demo-art")
     args = ap.parse_args()
     if args.cmd == "create-admin":
         create_admin(args.email, args.name)
+    elif args.cmd == "demo-art":
+        demo_art()
     else:
         seed_demo()
 

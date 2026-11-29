@@ -1,5 +1,4 @@
-import "@fontsource/syne/700.css";
-import "@fontsource/syne/800.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Rio Store", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#0c0b0a", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0a0b0d", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
