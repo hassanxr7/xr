@@ -1,0 +1,89 @@
+# Rio Store on one VPS. Start with ./install.sh (first time) or ./update.sh (later).
+name: riostore
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./install.sh first}
+      POSTGRES_DB: rio
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rio -d rio"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RIO_DATABASE_URL: postgresql+psycopg://rio:${POSTGRES_PASSWORD}@db:5432/rio
+      RIO_SECRET_KEY: ${RIO_SECRET_KEY:?run ./install.sh first}
+      RIO_SITE_URL: https://${DOMAIN}
+      RIO_MEDIA_DIR: /data/media
+      RIO_COOKIE_SECURE: "true"
+      RIO_ENVIRONMENT: production
+      WEB_CONCURRENCY: ${API_WORKERS:-3}
+    volumes:
+      - media:/data/media
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      SITE_URL: https://${DOMAIN}
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # A compressed copy of the database once a day, kept for 14 days, in ./backups on the VPS.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "/backup.sh"]
+    configs:
+      - source: backup_script
+        target: /backup.sh
+
+configs:
+  backup_script:
+    file: ./backup.sh
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

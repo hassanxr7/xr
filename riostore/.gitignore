@@ -1,0 +1,8 @@
+.env
+.installed
+backups/
+apps/web/node_modules/
+apps/web/.next/
+apps/web/*.tsbuildinfo
+__pycache__/
+.pytest_cache/
