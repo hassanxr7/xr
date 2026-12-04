@@ -61,6 +61,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/products", label: L("Products", "Alaabta"), role: "cashier", group: L("Catalogue", "Alaabta") },
     { href: "/admin/categories", label: L("Categories", "Qaybaha"), role: "manager" },
     { href: "/admin/zones", label: L("Delivery cities", "Magaalooyinka keenista"), role: "cashier" },
+    { href: "/admin/insights", label: L("What people look at", "Waxa dadku eegaan"), role: "manager" },
     { href: "/admin/partners", label: L("Partners", "Partners"), role: "manager", group: L("Partners", "Partners") },
     { href: "/admin/payouts", label: L("Payouts", "Lacag-bixinta"), role: "manager", count: payouts },
     { href: "/admin/customers", label: L("Customers", "Macaamiisha"), role: "manager", group: L("People", "Dadka") },

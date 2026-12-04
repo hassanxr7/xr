@@ -21,8 +21,8 @@ from .. import store_settings
 from ..db import get_db
 from ..media import MediaError, delete_file, save_product_image
 from ..models import (
-    AuditLog, Category, Commission, DeliveryZone, Order, OrderItem, Product, ProductImage, Review, Staff, User, Variant,
-    WalletTx, Withdrawal,
+    AuditLog, Category, Commission, DeliveryZone, Order, OrderItem, Product, ProductImage, ProductView, Review, Staff, User,
+    Variant, WalletTx, Withdrawal,
 )
 from ..security import (
     audit, end_session, hash_password, rate_limit, require_role, require_staff, start_session, verify_password,
@@ -172,7 +172,7 @@ def admin_product(p: Product) -> dict:
         "category_id": p.category_id, "gender": p.gender, "garment": p.garment,
         "color_name": p.color_name, "color_hex": p.color_hex, "price_cents": p.price_cents,
         "compare_at_cents": p.compare_at_cents, "commission_cents": p.commission_cents,
-        "is_active": p.is_active, "is_featured": p.is_featured,
+        "is_active": p.is_active, "is_featured": p.is_featured, "showroom_display": p.showroom_display,
         "images": [{"id": i.id, "url": media(i.path), "thumb": media(i.thumb_path or i.path), "sort": i.sort}
                    for i in p.images],
         "variants": [{"id": v.id, "size": v.size, "sku": v.sku, "stock": v.stock, "sort": v.sort} for v in p.variants],
@@ -221,6 +221,7 @@ class ProductIn(BaseModel):
     commission_cents: int = Field(0, ge=0, le=10_000_000)
     is_active: bool = True
     is_featured: bool = False
+    showroom_display: Literal["auto", "mannequin", "rail", "table", "hidden"] = "auto"
     variants: list[VariantIn] = Field(default_factory=list, max_length=40)
 
 
@@ -228,7 +229,8 @@ def _apply_product(db: Session, p: Product, data: ProductIn) -> None:
     if data.commission_cents > data.price_cents:
         raise HTTPException(422, "commission_above_price")
     for f in ("name_en", "name_so", "description_en", "description_so", "category_id", "gender", "garment",
-              "color_name", "color_hex", "price_cents", "compare_at_cents", "commission_cents", "is_active", "is_featured"):
+              "color_name", "color_hex", "price_cents", "compare_at_cents", "commission_cents", "is_active", "is_featured",
+              "showroom_display"):
         setattr(p, f, getattr(data, f))
     p.slug = slugify(data.slug or data.name_en)
     sizes = [v.size.strip().upper() for v in data.variants]
@@ -798,3 +800,29 @@ def withdrawal_action(wid: int, action: Literal["pay", "reject"], data: Withdraw
     audit(db, request, staff, f"withdrawal_{action}", f"{w.id} {w.amount_cents} {data.reference or data.note}")
     db.commit()
     return {"ok": True, "status": w.status}
+
+
+# ---------------------------------------------------------------------------
+# Insights: what people look at versus what they buy
+# ---------------------------------------------------------------------------
+@router.get("/insights")
+def insights(staff: Staff = Depends(manager), db: Session = Depends(get_db), days: int = Query(30, ge=1, le=365)):
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    views = {}
+    for pid, src, n in db.execute(select(ProductView.product_id, ProductView.source, func.sum(ProductView.views))
+                                  .where(ProductView.day >= since.date()).group_by(ProductView.product_id, ProductView.source)):
+        views.setdefault(pid, {})[src] = int(n)
+    sold = {pid: (int(q), int(c)) for pid, q, c in db.execute(
+        select(OrderItem.product_id, func.sum(OrderItem.qty), func.sum(OrderItem.line_total_cents)).join(Order)
+        .where(Order.status.in_(("paid", "shipped", "delivered")), Order.paid_at >= since).group_by(OrderItem.product_id))}
+    out = []
+    for p in db.scalars(select(Product).options(selectinload(Product.images)).order_by(Product.name_en)):
+        v = views.get(p.id, {})
+        total = v.get("showroom", 0) + v.get("page", 0)
+        units, cents = sold.get(p.id, (0, 0))
+        out.append({"id": p.id, "name": p.name_en, "image": media((p.images[0].thumb_path or p.images[0].path) if p.images else ""),
+                    "showroom_views": v.get("showroom", 0), "page_views": v.get("page", 0), "views": total,
+                    "units": units, "revenue_cents": cents, "conversion": round(units / total, 4) if total else None,
+                    "is_active": p.is_active})
+    out.sort(key=lambda r: r["views"], reverse=True)
+    return {"days": days, "products": out}

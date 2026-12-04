@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError, money } from "@/lib/api";
 import { errorKey, pick } from "@/lib/i18n";
 import type { ProductDetail, Review } from "@/lib/types";
@@ -17,6 +17,7 @@ export function BuyBox({ p }: { p: ProductDetail }) {
   const [saved, setSaved] = useState(false);
   const v = p.variants.find((x) => x.id === variant);
   const onSale = p.compare_at_cents && p.compare_at_cents > p.price_cents;
+  useEffect(() => { api("/api/views", { body: { product_id: p.id, source: "page" } }).catch(() => {}); }, [p.id]);
 
   const add = () => {
     if (!v) return setNeedSize(true);

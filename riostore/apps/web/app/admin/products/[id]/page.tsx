@@ -11,6 +11,7 @@ type Product = {
   id?: number; slug: string; name_en: string; name_so: string; description_en: string; description_so: string;
   category_id: number | null; gender: string; garment: string; color_name: string; color_hex: string;
   price_cents: number; compare_at_cents: number | null; commission_cents: number; is_active: boolean; is_featured: boolean;
+  showroom_display: string;
   images: { id: number; url: string; thumb: string }[]; variants: Variant[];
 };
 type Cat = { id: number; name_en: string; name_so: string };
@@ -18,7 +19,7 @@ type Cat = { id: number; name_en: string; name_so: string };
 const EMPTY: Product = {
   slug: "", name_en: "", name_so: "", description_en: "", description_so: "", category_id: null, gender: "unisex", garment: "shirt",
   color_name: "", color_hex: "#222222", price_cents: 0, compare_at_cents: null, commission_cents: 0, is_active: true, is_featured: false,
-  images: [], variants: [{ size: "S", sku: null, stock: 0 }, { size: "M", sku: null, stock: 0 }, { size: "L", sku: null, stock: 0 }],
+  showroom_display: "auto", images: [], variants: [{ size: "S", sku: null, stock: 0 }, { size: "M", sku: null, stock: 0 }, { size: "L", sku: null, stock: 0 }],
 };
 const GARMENTS = ["shirt", "tshirt", "kameez", "pants", "dress", "abaya", "skirt", "jacket", "hoodie", "suit", "shoes", "accessory"];
 
@@ -189,6 +190,15 @@ export default function ProductEditor() {
               <div className="grid-form">
                 <div className="field"><label htmlFor="cn">{L("Colour name", "Magaca midabka")}</label><input id="cn" className="input" value={p.color_name} onChange={(e) => set("color_name", e.target.value)} /></div>
                 <div className="field"><label htmlFor="ch">{L("Colour", "Midabka")}</label><input id="ch" className="input" type="color" style={{ padding: 4 }} value={p.color_hex} onChange={(e) => set("color_hex", e.target.value)} /></div>
+              </div>
+              <div className="field"><label htmlFor="sd">{L("In the 3D showroom", "Showroom-ka 3D")}</label>
+                <select id="sd" className="select" value={p.showroom_display} onChange={(e) => set("showroom_display", e.target.value)}>
+                  <option value="auto">{L("Automatic", "Otomaatig")}</option>
+                  <option value="mannequin">{L("On a mannequin", "Mannequin ku xiran")}</option>
+                  <option value="rail">{L("Hanging on the rail", "Armaajada ku sudhan")}</option>
+                  <option value="table">{L("On the table", "Miiska saaran")}</option>
+                  <option value="hidden">{L("Not in the showroom", "Showroom-ka kuma jiro")}</option>
+                </select>
               </div>
               <label className="check"><input type="checkbox" checked={p.is_active} onChange={(e) => set("is_active", e.target.checked)} /><span>{L("On sale in the shop", "Iib ahaan dukaanka ugu jira")}</span></label>
               <label className="check"><input type="checkbox" checked={p.is_featured} onChange={(e) => set("is_featured", e.target.checked)} /><span>{L("Featured on the home page", "Bogga hore ku muuji")}</span></label>

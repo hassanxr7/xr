@@ -239,8 +239,8 @@ export function HeroRing({ products }: { products: ProductCard[] }) {
             <div className="hero3d-side" ref={side}>
               <p>{t("home.hero.lede")}</p>
               <div className="ctas">
-                <Link href="/shop" className="btn btn-ivory">{t("home.cta")}</Link>
-                <Link href="/checkout?gift=1" className="btn btn-ghost">{t("home.cta2")}</Link>
+                <Link href="/showroom" className="btn btn-ivory">{lang === "so" ? "Dhex gal showroom-ka" : "Enter the showroom"}</Link>
+                <Link href="/shop" className="btn btn-ghost">{t("home.cta")}</Link>
               </div>
               <span className="scroll-cue"><i />{t("home.hero.cue")}</span>
             </div>

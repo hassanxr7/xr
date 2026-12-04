@@ -6,14 +6,17 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, EmailStr, Field
+from datetime import date
+
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 
 from .. import orders as svc
 from .. import store_settings
 from ..config import get_settings
 from ..db import get_db
-from ..models import Category, DeliveryZone, Order, OrderItem, Product, Review, User, Variant
+from ..models import Category, DeliveryZone, Order, OrderItem, Product, ProductView, Review, User, Variant
 from ..security import optional_user, rate_limit, require_user
 from ..serializers import media, order_public, product_card, product_detail, review, zone
 from ..stripe_pay import StripeError, create_checkout, verify_webhook
@@ -97,6 +100,45 @@ def product(slug: str, db: Session = Depends(get_db)):
                          .order_by(Product.is_featured.desc(), Product.created_at.desc()).limit(4)).unique()
     out["related"] = [product_card(r) for r in related]
     return out
+
+
+@router.get("/showroom")
+def showroom(db: Session = Depends(get_db)):
+    """The collection grouped by department, in the order the 3D showroom lays it out."""
+    cats = db.scalars(select(Category).where(Category.is_active).order_by(Category.sort, Category.id)).all()
+    rows = db.scalars(_product_query().where(Product.is_active, Product.showroom_display != "hidden")
+                      .order_by(Product.is_featured.desc(), Product.created_at.desc())).unique().all()
+    zones = []
+    for c in cats:
+        items = [p for p in rows if p.category_id == c.id]
+        if items:
+            zones.append({"key": c.slug, "name": {"en": c.name_en, "so": c.name_so},
+                          "items": [dict(product_card(p), display=p.showroom_display) for p in items]})
+    loose = [p for p in rows if p.category_id is None or p.category_id not in {c.id for c in cats}]
+    if loose:
+        zones.append({"key": "more", "name": {"en": "More", "so": "Kuwo kale"},
+                      "items": [dict(product_card(p), display=p.showroom_display) for p in loose]})
+    return {"zones": zones}
+
+
+class ViewIn(BaseModel):
+    product_id: int
+    source: Literal["showroom", "page"]
+
+
+@router.post("/views")
+def record_view(data: ViewIn, request: Request, db: Session = Depends(get_db)):
+    try:  # count one view per visitor, product and place every 30 minutes
+        rate_limit(request, f"view:{data.product_id}:{data.source}", 1, 1800)
+    except HTTPException:
+        return {"ok": True}
+    if db.get(Product, data.product_id) is None:
+        return {"ok": True}
+    stmt = pg_insert(ProductView).values(product_id=data.product_id, day=date.today(), source=data.source, views=1)
+    db.execute(stmt.on_conflict_do_update(index_elements=["product_id", "day", "source"],
+                                          set_={"views": ProductView.views + 1}))
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/products/{slug}/reviews")

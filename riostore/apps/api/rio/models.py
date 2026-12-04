@@ -1,8 +1,8 @@
 """Database tables. Money is always stored as integer cents (USD)."""
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -45,6 +45,8 @@ class Product(Base):
     commission_cents: Mapped[int] = mapped_column(Integer, default=0)  # fixed partner payout per unit (phase 2)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Where the piece stands in the 3D showroom: auto | mannequin | rail | table | hidden
+    showroom_display: Mapped[str] = mapped_column(String(10), default="auto", server_default="auto")
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -287,6 +289,15 @@ class WishlistItem(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
     created_at: Mapped[datetime] = _now()
+
+
+class ProductView(Base):
+    """How often a product is looked at, per day and place (showroom or product page)."""
+    __tablename__ = "product_views"
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    source: Mapped[str] = mapped_column(String(10), primary_key=True)  # showroom | page
+    views: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Setting(Base):

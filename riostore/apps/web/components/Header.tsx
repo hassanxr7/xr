@@ -37,6 +37,7 @@ export function Header() {
   useEffect(() => setOpen(false), [path]);
 
   const links = [
+    { href: "/showroom", label: "Showroom" },
     { href: "/shop", label: t("nav.shop") },
     { href: "/shop?category=women", label: t("nav.women") },
     { href: "/shop?category=men", label: t("nav.men") },
@@ -47,7 +48,7 @@ export function Header() {
   const switchLang = () => { setLang(lang === "so" ? "en" : "so"); router.refresh(); };
 
   return (
-    <header ref={ref} className={`hdr${night ? " on-night" : ""}${solid ? " solid" : ""}`}>
+    <header ref={ref} className={`hdr${night ? " on-night" : ""}${solid || path === "/showroom" ? " solid" : ""}`}>
       <div className="wrap hdr-in">
         <div className="hdr-left">
           <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label={t("nav.menu")}><MenuIcon /></button>
@@ -57,7 +58,6 @@ export function Header() {
           {links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
         </nav>
         <div className="hdr-tools">
-          <Link href="/track" className="lang-btn">{t("nav.track")}</Link>
           <button className="lang-btn" onClick={switchLang}>{t("lang.switch")}</button>
           <Link href="/account" className="icon-btn" aria-label={t("nav.account")}><UserIcon /></Link>
           <Link href="/cart" className="icon-btn" aria-label={t("nav.cart")}>

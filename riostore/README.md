@@ -120,5 +120,11 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - One partner never earns twice on the same item (the larger amount wins) and never on their own purchase. Earnings wait the returns window (default 7 days) before reaching the wallet; cancelling or refunding an order takes them back.
 - Withdrawals: from $10, once every 7 days, to EVC Plus / Zaad / Sahal / eDahab / bank / USDT. Staff pay them under **Payouts** and type the transaction ID. The `worker` container releases earnings every 5 minutes.
 
+### 3D showroom (phase 3)
+- `/showroom`: a daylit gallery with a portal for each department. Dressed mannequins stand on the left, a rail of hanging pieces on the right, and shoes and accessories on a table. Walk with the arrow buttons, the keyboard or the mouse wheel, turn with ↺ ↻ or by dragging, and tap any piece to see its photos, sizes and stock and add it to the bag.
+- Each product's place is set in the dashboard (product → "In the 3D showroom": automatic, mannequin, rail, table or hidden).
+- Phones without WebGL, or with 2 GB of memory or less, get a simple swipe view of the same departments.
+- Dashboard → **What people look at**: showroom and product-page views next to sales, with pieces many people look at but few buy flagged.
+
 ### Next phases
-3. 3D showroom (Three.js) · 4. AI Your Fit (MediaPipe + Claude) · 5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.
+4. AI Your Fit (MediaPipe + Claude) · 5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.
