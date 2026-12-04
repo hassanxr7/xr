@@ -89,6 +89,20 @@ export default function Settings() {
       </div>
 
       <div className="card">
+        <h2>Your Fit</h2>
+        <p className="muted">{L("Customers measure themselves with the phone camera or a tape measure, and every product shows their size. With an Anthropic API key, Claude adds a short note in Somali or English (it only receives the numbers, never a photo).", "Macaamiishu waxay isku cabbiraan kamarada taleefanka ama metir, alaab kastana waxay muujinaysaa cabbirkooda. Haddii aad galiso furaha Anthropic API, Claude wuxuu ku darayaa talo gaaban oo Soomaali ama English ah (tirooyinka kaliya ayuu helaa, sawir marna ma helo).")}</p>
+        <div className="grid-form">
+          {text("anthropic_api_key", L("Anthropic API key (sk-ant-…)", "Furaha Anthropic API (sk-ant-…)"))}
+        </div>
+        <div className="field">
+          <label htmlFor="sc">{L("Your own size charts (optional, JSON)", "Jadwal cabbir kuu gaar ah (ikhtiyaari, JSON)")}</label>
+          <textarea id="sc" className="textarea tabnum" rows={5} style={{ fontFamily: "ui-monospace, monospace", fontSize: ".82rem" }} value={s.size_charts || ""} onChange={(e) => set("size_charts", e.target.value)}
+            placeholder={'{"men_tops": {"measure": ["chest"], "sizes": {"S": [88, 96], "M": [96, 104], "L": [104, 112]}}}'} />
+          <small className="muted">{L("Leave empty to use the built-in charts. Charts: men_tops, women_tops, women_dresses, bottoms_numbers, bottoms_letters, skirts, kids. Each size is [from, to] in cm of chest, waist, hip or height.", "Ka tag madhan si loo isticmaalo jadwalka caadiga ah. Jadwalada: men_tops, women_tops, women_dresses, bottoms_numbers, bottoms_letters, skirts, kids. Cabbir kasta waa [laga bilaabo, ilaa] cm laabta, dhexda, sinta ama dhererka.")}</small>
+        </div>
+      </div>
+
+      <div className="card">
         <h2>{L("Partner programme", "Barnaamijka partners-ka")}</h2>
         <p className="muted">{L("Used when the partner portal opens (phase 2). Customers a partner brings earn the partner a percentage of everything they buy, for life. The rate grows with the number of active customers.", "Waxaa la isticmaalayaa marka partner portal-ku furmo (marxaladda 2). Macaamiisha partner keeno, partner-ku boqolley ayuu ka helayaa wax kasta oo ay iibsadaan, weligood. Boqolleydu way korodhaa marka dadka firfircoon bataan.")}</p>
         <div className="vrow muted" style={{ gridTemplateColumns: "1fr 1fr 1fr 36px", fontSize: ".78rem" }}><span>{L("Level", "Heer")}</span><span>{L("From active customers", "Laga bilaabo dad firfircoon")}</span><span>{L("Rate %", "Boqolley %")}</span><span /></div>

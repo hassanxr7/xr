@@ -2,7 +2,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -298,6 +298,24 @@ class ProductView(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     source: Mapped[str] = mapped_column(String(10), primary_key=True)  # showroom | page
     views: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class FitProfile(Base):
+    """A customer's measurements from Your Fit (numbers only, never photos)."""
+    __tablename__ = "fit_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    gender: Mapped[str] = mapped_column(String(10), default="men")
+    fit_pref: Mapped[str] = mapped_column(String(10), default="regular")
+    method: Mapped[str] = mapped_column(String(10), default="camera")  # camera | manual
+    height_cm: Mapped[float] = mapped_column(Float)
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    chest_cm: Mapped[float | None] = mapped_column(Float)
+    waist_cm: Mapped[float | None] = mapped_column(Float)
+    hip_cm: Mapped[float | None] = mapped_column(Float)
+    inseam_cm: Mapped[float | None] = mapped_column(Float)
+    shoulder_cm: Mapped[float | None] = mapped_column(Float)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
 class Setting(Base):

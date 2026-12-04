@@ -21,6 +21,10 @@
 		file_server
 	}
 
+	# Your Fit's on-device body model (about 24 MB): let phones keep it for a week.
+	@mediapipe path /mediapipe/*
+	header @mediapipe Cache-Control "public, max-age=604800"
+
 	handle /api/* {
 		request_body {
 			max_size 60MB

@@ -44,9 +44,12 @@ DEFAULTS: dict[str, str] = {
     "partner_hold_days": "7",
     "partner_min_withdraw_cents": "1000",
     "partner_cookie_days": "30",
+    # Your Fit: Claude writes a short fitting note from the measurements (numbers only).
+    "anthropic_api_key": "",
+    "size_charts": "",
 }
 
-SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret"}
+SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "anthropic_api_key"}
 
 
 def all_settings(db: Session) -> dict[str, str]:

@@ -1,7 +1,7 @@
 # Rio Store
 
 Online store for **riostore.net**: website, company dashboard and API on your own VPS.
-Built in phases. Done: **phase 1** (the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, the dashboard) and **phase 2** (the partner programme: product links, lifetime referrals with tiers, walk-in sales at the till, wallets and weekly withdrawals).
+Built in phases. Done: **phase 1** (the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, the dashboard) **phase 2** (the partner programme: product links, lifetime referrals with tiers, walk-in sales at the till, wallets and weekly withdrawals), **phase 3** (the 3D showroom) and **phase 4** (AI Your Fit).
 
 | Part | Technology |
 |---|---|
@@ -126,5 +126,13 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - Phones without WebGL, or with 2 GB of memory or less, get a simple swipe view of the same departments.
 - Dashboard → **What people look at**: showroom and product-page views next to sales, with pieces many people look at but few buy flagged.
 
+### AI Your Fit (phase 4)
+- `/fit`: the customer enters their height, props the phone up and steps back 2–3 m. MediaPipe's pose model runs **on the phone** (`public/mediapipe`, fetched at build time by `scripts/mediapipe.mjs`): it reads body width at the chest, waist and hips from the front, then depth from the side, and the height turns pixels into centimetres. The video never leaves the phone; only the numbers go to the server. A tape-measure form is the alternative.
+- The API matches the numbers to size charts (`rio/fit.py`; men's and women's tops, dresses and abayas, trousers by number and by letter, skirts, kids by height) with the fit the customer likes (close, regular, loose), and only offers sizes the product has.
+- Every product page and the showroom show "Your Fit: M" and pre-select that size. "Shop in my sizes" filters the shop (`/shop?sizes=M,32`).
+- Profiles are saved on the phone, and on the account when signed in.
+- Optional: in Settings → Your Fit, an Anthropic API key lets Claude add a two-sentence fitting note in Somali or English (it receives the numbers only). The same card takes your own size charts as JSON.
+- Measurement maths tests: `cd apps/web && npm test`.
+
 ### Next phases
-4. AI Your Fit (MediaPipe + Claude) · 5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.
+5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.

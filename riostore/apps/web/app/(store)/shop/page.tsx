@@ -4,7 +4,7 @@ import { pick, translate } from "@/lib/i18n";
 import { getLang, serverGet } from "@/lib/server";
 import type { Category, ProductCard as P } from "@/lib/types";
 
-type SP = Promise<{ category?: string; gender?: string; sort?: string; q?: string; page?: string }>;
+type SP = Promise<{ category?: string; gender?: string; sort?: string; q?: string; page?: string; sizes?: string }>;
 
 export const metadata = { title: "Shop" };
 
@@ -16,6 +16,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   if (sp.category) qs.set("category", sp.category);
   if (sp.gender) qs.set("gender", sp.gender);
   if (sp.q) qs.set("q", sp.q);
+  if (sp.sizes) qs.set("sizes", sp.sizes);
   qs.set("sort", sp.sort || "new");
   qs.set("page", sp.page || "1");
   const [data, cats] = await Promise.all([
@@ -25,7 +26,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   const current = cats?.find((c) => c.slug === sp.category);
   const href = (patch: Record<string, string | undefined>) => {
     const n = new URLSearchParams();
-    const merged = { category: sp.category, gender: sp.gender, sort: sp.sort, q: sp.q, ...patch };
+    const merged = { category: sp.category, gender: sp.gender, sort: sp.sort, q: sp.q, sizes: sp.sizes, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) n.set(k, v);
     const s = n.toString();
     return `/shop${s ? `?${s}` : ""}`;
@@ -44,8 +45,14 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
               {pick(lang, c.name)}
             </Link>
           ))}
+          {sp.sizes && (
+            <Link className="pill" aria-current="true" href={href({ sizes: undefined, page: undefined })}>
+              Your Fit · {sp.sizes.split(",").join(" · ")} ×
+            </Link>
+          )}
           <form action="/shop">
             {sp.category && <input type="hidden" name="category" value={sp.category} />}
+            {sp.sizes && <input type="hidden" name="sizes" value={sp.sizes} />}
             <label className="sr" htmlFor="q">{t("nav.search")}</label>
             <input id="q" name="q" className="input" placeholder={t("nav.search")} defaultValue={sp.q || ""} />
             <label className="sr" htmlFor="sort">{t("shop.sort")}</label>

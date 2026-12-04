@@ -126,6 +126,7 @@ export function errText(code: string, L: (en: string, so: string) => string) {
     not_shipped: ["The order has not been shipped.", "Dalabka lama dirin."],
     cannot_cancel: ["Only unpaid or paid orders can be cancelled.", "Kaliya dalab aan la dirin ayaa la joojin karaa."],
     reason_required: ["Write a reason.", "Qor sababta."],
+    bad_size_charts: ["The size charts are not valid JSON in the expected shape.", "Jadwalka cabbirku ma aha JSON sax ah oo qaabka la rabo ah."],
     override_admin_only: ["Only an admin can skip the code.", "Kaliya admin ayaa code-ka ka boodi kara."],
     not_awaiting_payment: ["This order is not waiting for payment.", "Dalabkani lacag ma sugayo."],
     card_confirms_itself: ["Card payments confirm themselves.", "Lacagta kaarka si otomaatig ah ayay u xaqiijisaa."],

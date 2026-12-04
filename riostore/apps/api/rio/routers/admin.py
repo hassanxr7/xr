@@ -614,6 +614,13 @@ def put_settings(values: dict[str, str], request: Request, staff: Staff = Depend
         if k in store_settings.SECRET_KEYS and (v.startswith("••••") or v == ""):
             continue  # unchanged secret
         clean[k] = v.strip()[:4000]
+    if clean.get("size_charts"):
+        from .. import fit
+        try:
+            charts = json.loads(clean["size_charts"])
+            assert isinstance(charts, dict) and all(fit.valid_chart(c) for c in charts.values())
+        except (ValueError, AssertionError):
+            raise HTTPException(422, "bad_size_charts")
     if "partner_tiers" in clean:
         try:
             tiers = json.loads(clean["partner_tiers"])

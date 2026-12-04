@@ -38,6 +38,7 @@ export function Header() {
 
   const links = [
     { href: "/showroom", label: "Showroom" },
+    { href: "/fit", label: "Your Fit" },
     { href: "/shop", label: t("nav.shop") },
     { href: "/shop?category=women", label: t("nav.women") },
     { href: "/shop?category=men", label: t("nav.men") },

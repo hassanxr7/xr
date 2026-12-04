@@ -52,6 +52,7 @@ def products(
     category: str | None = None,
     gender: Literal["men", "women", "kids", "unisex"] | None = None,
     q: str | None = Query(None, max_length=80),
+    sizes: str | None = Query(None, max_length=80),
     featured: bool = False,
     sort: Literal["new", "price_asc", "price_desc", "featured"] = "new",
     page: int = Query(1, ge=1),
@@ -62,6 +63,9 @@ def products(
         stmt = stmt.join(Category, Product.category_id == Category.id).where(Category.slug == category)
     if gender:
         stmt = stmt.where(Product.gender.in_([gender, "unisex"]) if gender != "unisex" else Product.gender == "unisex")
+    if sizes:  # "M,32": pieces with any of these sizes in stock (Your Fit)
+        wanted = [x.strip().upper() for x in sizes.split(",") if x.strip()][:10]
+        stmt = stmt.where(Product.variants.any((func.upper(Variant.size).in_(wanted)) & (Variant.stock > 0)))
     if featured:
         stmt = stmt.where(Product.is_featured)
     if q:

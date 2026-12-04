@@ -480,3 +480,70 @@ main { min-height: 60vh; }
   .sr-panel { top: auto; width: 100%; height: 78vh; height: 78svh; grid-template-rows: minmax(0, 42%) 1fr; animation-name: sheet; box-shadow: 0 -30px 60px rgba(0,0,0,.18); }
   @keyframes sheet { from { transform: translateY(100%); } }
 }
+
+/* ---------- Your Fit ---------- */
+.fit { padding-top: calc(72px + clamp(28px, 5vw, 64px)); padding-bottom: clamp(56px, 8vw, 120px); }
+.fit-grid, .fit-result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.fit-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+.fit-result { grid-template-rows: auto 1fr; }
+.fit-result .fit-title { font-size: clamp(2.4rem, 4.4vw, 3.8rem); }
+.fit-title { font-family: var(--display); font-size: clamp(2.6rem, 7.5vw, 6rem); font-stretch: 125%; font-weight: 800; letter-spacing: -0.055em; line-height: .88; margin: 0; max-width: 12ch; }
+.fit-title i { font-style: normal; color: var(--ocean); display: block; }
+.fit-lede { font-size: clamp(1.02rem, 1.4vw, 1.2rem); max-width: 46ch; }
+.fit-privacy { font-size: .9rem; padding-left: 14px; border-left: 2px solid var(--ocean); max-width: 46ch; }
+.fit-card { background: var(--surface); padding: clamp(20px, 3vw, 36px); display: grid; gap: 18px; align-content: start; }
+.fit-card h2 { font-size: 1.3rem; font-stretch: 112%; letter-spacing: -0.02em; margin: 0; }
+.fit-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.fit-note { font-size: .88rem; margin: -6px 0 0; }
+.fit-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line-2); }
+.fit-seg button { height: 48px; border: 0; background: transparent; cursor: pointer; font-weight: 600; font-size: .92rem; transition: background .2s, color .2s; }
+.fit-seg button + button { border-left: 1px solid var(--line-2); }
+.fit-seg button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+.fit-go { display: flex; flex-wrap: wrap; gap: 10px; }
+.fit-go .btn { flex: 1 1 200px; }
+.fit-how { display: grid; gap: 22px; max-width: 760px; }
+.fit-how ol { list-style: none; margin: 8px 0; padding: 0; border-top: 1px solid var(--line-2); }
+.fit-how li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+.fit-how li b { font-family: var(--display); font-stretch: 125%; font-size: 1.6rem; line-height: 1; color: var(--ocean); }
+.fit-measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.fit-measures small { font-size: .8rem; line-height: 1.4; }
+.fit-result .fit-card { grid-column: 2; grid-row: 1 / span 2; }
+.fit-sizes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.fit-size { background: var(--surface); padding: 18px 20px; display: grid; gap: 4px; align-content: start; }
+.fit-size > span { font-size: .82rem; }
+.fit-size b { font-family: var(--display); font-stretch: 125%; font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.fit-size small { font-size: .84rem; color: var(--muted); }
+.fit-advice { font-size: 1.08rem; line-height: 1.6; max-width: 52ch; padding: 18px 20px; background: var(--night); color: var(--night-fg); }
+.fit-hint { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-2); font-size: .9rem; background: var(--surface); }
+.fit-hint b { font-family: var(--display); font-stretch: 112%; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ocean); white-space: nowrap; }
+.fit-hint span { flex: 1; min-width: 0; }
+.fit-hint a, .fit-hint i { font-style: normal; font-weight: 600; white-space: nowrap; }
+a.fit-hint:hover { border-color: var(--ocean); }
+.size.fit-rec { position: relative; border-color: var(--ocean); }
+.size.fit-rec::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--ocean); }
+
+.scan { position: fixed; inset: 0; z-index: 200; background: #000; color: #fff; overflow: hidden; }
+.scan video, .scan canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.scan .mirror { transform: scaleX(-1); }
+.scan-frame { position: absolute; inset: 9% 14% 16%; border: 1px solid rgba(255,255,255,.28); pointer-events: none; overflow: hidden; }
+.scan-frame i { position: absolute; left: 0; right: 0; height: 2px; background: #fff; box-shadow: 0 0 18px 4px rgba(42, 91, 255, .9); animation: scanline 2.4s var(--ease) infinite alternate; }
+@keyframes scanline { from { top: 0; } to { top: 100%; } }
+.scan-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: max(14px, env(safe-area-inset-top)) var(--gutter-r) 14px var(--gutter); background: linear-gradient(rgba(0,0,0,.55), transparent); }
+.scan-top .eyebrow { color: #fff; }
+.scan-x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.3); color: #fff; font-size: 1.5rem; cursor: pointer; }
+.scan-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 14px; padding: 40px var(--gutter-r) max(22px, env(safe-area-inset-bottom)) var(--gutter); background: linear-gradient(transparent, rgba(0,0,0,.75) 40%); text-align: center; }
+.scan-msg { font-family: var(--display); font-stretch: 112%; font-weight: 700; font-size: clamp(1.5rem, 5.5vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.05; margin: 0; max-width: 20ch; text-wrap: balance; }
+.scan-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.scan-actions .btn-ghost { color: #fff; }
+.scan-actions .btn-ghost::before { display: none; }
+.scan-actions .btn-ghost:hover { color: #fff; background: rgba(255, 255, 255, .14); }
+
+@media (max-width: 860px) {
+  .fit-grid, .fit-result { grid-template-columns: minmax(0, 1fr); }
+  .fit-result .fit-card { grid-column: auto; grid-row: auto; }
+  .fit-result { grid-template-rows: none; }
+}
+@media (max-width: 420px) {
+  .fit-measures { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .scan-frame i { animation: none; top: 50%; } }

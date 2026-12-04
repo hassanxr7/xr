@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, money } from "@/lib/api";
 import { errorKey, pick } from "@/lib/i18n";
 import type { ProductDetail, Review } from "@/lib/types";
+import { FitHint, useFitPick } from "./fit/FitHint";
 import { HeartIcon } from "./Icons";
 import { useCart, useLang } from "./Providers";
 
@@ -15,6 +16,7 @@ export function BuyBox({ p }: { p: ProductDetail }) {
   const [toast, setToast] = useState(false);
   const [needSize, setNeedSize] = useState(false);
   const [saved, setSaved] = useState(false);
+  const fit = useFitPick(p.slug, p.variants, variant, setVariant);
   const v = p.variants.find((x) => x.id === variant);
   const onSale = p.compare_at_cents && p.compare_at_cents > p.price_cents;
   useEffect(() => { api("/api/views", { body: { product_id: p.id, source: "page" } }).catch(() => {}); }, [p.id]);
@@ -58,11 +60,12 @@ export function BuyBox({ p }: { p: ProductDetail }) {
         <span className="label">{needSize && !v ? <span className="error">{t("product.chooseSize")}</span> : t("product.size")}</span>
         <div className="sizes" role="group" aria-label={t("product.size")}>
           {p.variants.map((x) => (
-            <button key={x.id} className="size" disabled={x.stock <= 0} aria-pressed={variant === x.id} onClick={() => { setVariant(x.id); setNeedSize(false); }}>
+            <button key={x.id} className={`size${fit.size === x.size.toUpperCase() ? " fit-rec" : ""}`} disabled={x.stock <= 0} aria-pressed={variant === x.id} onClick={() => { setVariant(x.id); setNeedSize(false); }}>
               {x.size}
             </button>
           ))}
         </div>
+        <FitHint slug={p.slug} garment={p.garment} fit={fit} />
         {v && v.low_stock && <span className="amber" style={{ fontSize: ".88rem" }}>{t("product.lowStock", { n: v.stock })}</span>}
       </div>
       <div className="buy-row">

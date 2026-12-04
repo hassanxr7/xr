@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCart, useL, useLang } from "@/components/Providers";
 import { api, money } from "@/lib/api";
 import { pick } from "@/lib/i18n";
+import { FitHint, useFitPick } from "@/components/fit/FitHint";
 import type { ProductDetail } from "@/lib/types";
 import type { ShowItem, Showroom as Room, ShowZone } from "./scene";
 
@@ -37,6 +38,7 @@ function Panel({ item, onClose }: { item: ShowItem; onClose: () => void }) {
     api("/api/views", { body: { product_id: item.id, source: "showroom" } }).catch(() => {});
   }, [item]);
 
+  const fit = useFitPick(item.slug, p?.variants, variant, setVariant);
   const v = p?.variants.find((x) => x.id === variant);
   const add = () => {
     if (!p || !v) return;
@@ -57,13 +59,13 @@ function Panel({ item, onClose }: { item: ShowItem; onClose: () => void }) {
           <>
             <div className="sizes" role="group" aria-label={L("Size", "Cabbir")}>
               {p.variants.map((x) => (
-                <button key={x.id} className="size" disabled={x.stock <= 0} aria-pressed={variant === x.id} onClick={() => { setVariant(x.id); setAdded(false); }}>{x.size}</button>
+                <button key={x.id} className={`size${fit.size === x.size.toUpperCase() ? " fit-rec" : ""}`} disabled={x.stock <= 0} aria-pressed={variant === x.id} onClick={() => { setVariant(x.id); setAdded(false); }}>{x.size}</button>
               ))}
             </div>
+            <FitHint slug={p.slug} garment={p.garment} fit={fit} />
             {v && v.low_stock && <span style={{ color: "var(--ocean)", fontSize: ".88rem" }}>{L(`Only ${v.stock} left`, `${v.stock} kaliya ayaa haray`)}</span>}
             <div className="sr-buy">
               <button className="btn btn-amber" disabled={!v} onClick={add}>{added ? L("In your bag ✓", "Dambiisha ayuu ku jiraa ✓") : v ? L("Add to bag", "Ku dar dambiisha") : L("Choose a size", "Dooro cabbir")}</button>
-              <button className="btn btn-ghost" disabled title={L("Coming soon", "Dhowaan")}>{L("Your Fit · soon", "Your Fit · dhowaan")}</button>
             </div>
             {added && <Link href="/cart" className="arrow-link">{L("Go to bag", "U gudub dambiisha")} <span>→</span></Link>}
             <p className="muted" style={{ fontSize: ".92rem" }}>{pick(lang, p.description)}</p>
