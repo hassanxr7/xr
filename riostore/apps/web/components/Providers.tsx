@@ -15,6 +15,12 @@ export function useLang() {
   return c;
 }
 
+/** Inline two-language text: L("Withdraw", "La bax"). */
+export function useL() {
+  const { lang } = useLang();
+  return (en: string, so: string) => (lang === "so" ? so : en);
+}
+
 // ---------------------------------------------------------------------------
 // Bag (kept in this browser; prices and stock are checked again by the API at checkout)
 // ---------------------------------------------------------------------------

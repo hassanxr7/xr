@@ -59,3 +59,10 @@ def cashier():
     c = make_client()
     assert c.post("/api/admin/login", json={"email": "cash@riostore.net", "password": "staff-password-1"}).status_code == 200
     return c
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    from rio.security import _hits
+    _hits.clear()
+    yield

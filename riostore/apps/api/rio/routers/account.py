@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..models import Order, Product, User, WishlistItem
+from .. import partners
 from ..orders import clean_phone
 from ..security import end_session, hash_password, rate_limit, require_user, start_session, verify_password
 from ..serializers import order_public, product_card
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/api")
 
 def me_json(u: User) -> dict:
     return {"id": u.id, "name": u.name, "phone": u.phone, "email": u.email, "country": u.country,
-            "is_partner": u.is_partner}
+            "is_partner": u.is_partner, "partner_code": u.partner_code}
 
 
 class RegisterIn(BaseModel):
@@ -38,8 +39,9 @@ def register(data: RegisterIn, request: Request, response: Response, db: Session
     if phone and len(phone.lstrip("+")) < 7:
         raise HTTPException(422, "bad_phone")
     ref = (data.ref_code or request.cookies.get("rio_ref", "")).strip().upper()[:40] or None
+    referrer = partners.find_partner(db, ref)
     user = User(name=data.name.strip(), phone=phone, email=email, password_hash=hash_password(data.password),
-                country=data.country.upper(), signup_ref_code=ref)
+                country=data.country.upper(), signup_ref_code=ref, referred_by_id=referrer.id if referrer else None)
     db.add(user)
     try:
         db.commit()

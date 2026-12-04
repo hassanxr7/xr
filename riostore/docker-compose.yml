@@ -34,6 +34,21 @@ services:
     volumes:
       - media:/data/media
 
+  # Background jobs: moves partner earnings into wallets when the returns window ends.
+  worker:
+    build: ./apps/api
+    restart: unless-stopped
+    depends_on:
+      - api
+    command: ["python", "-m", "rio.cli", "worker"]
+    healthcheck:
+      disable: true
+    environment:
+      RIO_DATABASE_URL: postgresql+psycopg://rio:${POSTGRES_PASSWORD}@db:5432/rio
+      RIO_SECRET_KEY: ${RIO_SECRET_KEY}
+      RIO_MEDIA_DIR: /data/media
+      RIO_ENVIRONMENT: production
+
   web:
     build: ./apps/web
     restart: unless-stopped

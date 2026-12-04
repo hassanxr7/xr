@@ -178,6 +178,8 @@ const en = {
   "acc.view": "View",
   "acc.switchToRegister": "New here? Create an account",
   "acc.switchToLogin": "Already have an account? Log in",
+  "acc.promo": "Promo code (optional)",
+  "nav.partner": "Partners",
   // errors
   "err.generic": "Something went wrong. Please try again.",
   "err.wrong_login": "The phone/email or password is not correct.",
@@ -366,6 +368,8 @@ const so: Record<Key, string> = {
   "acc.view": "Eeg",
   "acc.switchToRegister": "Ma cusub tahay? Samee account",
   "acc.switchToLogin": "Account ma leedahay? Gal",
+  "acc.promo": "Promo code (ikhtiyaari)",
+  "nav.partner": "Partners",
   "err.generic": "Wax ayaa qaldamay. Fadlan isku day mar kale.",
   "err.wrong_login": "Taleefanka/email-ka ama password-ku sax ma aha.",
   "err.account_exists": "Account leh taleefankan ama email-kan horey ayuu u jiray. Gal halkii.",

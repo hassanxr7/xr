@@ -83,4 +83,4 @@ export type OrderView = {
   token?: string;
 };
 
-export type Me = { id: number; name: string; phone: string | null; email: string | null; country: string; is_partner: boolean };
+export type Me = { id: number; name: string; phone: string | null; email: string | null; country: string; is_partner: boolean; partner_code: string | null };

@@ -55,7 +55,7 @@ def review(r: Review) -> dict:
             "size_bought": r.size_bought, "author": first, "created_at": r.created_at.isoformat()}
 
 
-PUBLIC_EVENTS = {"created", "payment_submitted", "paid", "shipped", "delivered", "cancelled", "ready_for_pickup"}
+PUBLIC_EVENTS = {"created", "payment_submitted", "paid", "shipped", "delivered", "cancelled", "ready_for_pickup", "refunded"}
 
 
 def order_public(o: Order, *, show_otp: bool) -> dict:

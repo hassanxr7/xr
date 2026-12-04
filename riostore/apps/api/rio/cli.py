@@ -3,6 +3,7 @@
     python -m rio.cli create-admin --email you@example.com --name "Your Name"
     python -m rio.cli seed-demo
     python -m rio.cli demo-art
+    python -m rio.cli worker      (runs in its own container)
 """
 import argparse
 import os
@@ -161,6 +162,23 @@ def seed_demo() -> None:
     print(f"Demo catalogue ready: {added} products added.")
 
 
+def worker() -> None:
+    """Background jobs, every 5 minutes: move partner earnings whose returns window has passed into wallets."""
+    import time
+
+    from . import partners
+
+    while True:
+        try:
+            with session_factory()() as db:
+                n = partners.release_due(db)
+            if n:
+                print(f"released {n} commissions", flush=True)
+        except Exception as e:  # keep running; the next round retries
+            print(f"worker error: {e}", flush=True)
+        time.sleep(300)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="rio.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -169,11 +187,14 @@ def main() -> None:
     a.add_argument("--name", default="Admin")
     sub.add_parser("seed-demo")
     sub.add_parser("demo-art")
+    sub.add_parser("worker")
     args = ap.parse_args()
     if args.cmd == "create-admin":
         create_admin(args.email, args.name)
     elif args.cmd == "demo-art":
         demo_art()
+    elif args.cmd == "worker":
+        worker()
     else:
         seed_demo()
 

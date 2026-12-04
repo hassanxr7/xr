@@ -92,7 +92,11 @@ class User(Base):
     signup_ref_code: Mapped[str | None] = mapped_column(String(40))
     is_partner: Mapped[bool] = mapped_column(Boolean, default=False)
     partner_code: Mapped[str | None] = mapped_column(String(40), unique=True)
-    referred_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    referred_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    partner_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    partner_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    payout_method: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    payout_account: Mapped[str] = mapped_column(String(120), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = _now()
 
@@ -168,7 +172,10 @@ class Order(Base):
     delivery_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
     total_cents: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(3), default="USD")
-    ref_code: Mapped[str] = mapped_column(String(40), default="")  # partner code from a link (phase 2)
+    ref_code: Mapped[str] = mapped_column(String(40), default="")  # partner code from a link or typed promo code
+    link_partner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    referrer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -203,6 +210,57 @@ class OrderEvent(Base):
     staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _now()
     order: Mapped[Order] = relationship(back_populates="events")
+
+
+class Commission(Base):
+    """What a partner earns from one order. kind: link (fixed amount per item bought through their link),
+    referral (a percentage of everything their referred customers buy) or store (walk-in sale with their code).
+    status: pending (inside the returns window) -> available (credited to the wallet) | reversed."""
+    __tablename__ = "commissions"
+    __table_args__ = (UniqueConstraint("partner_id", "order_id", "kind", name="one_commission_per_kind"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    partner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    base_cents: Mapped[int] = mapped_column(Integer)
+    rate_bp: Mapped[int | None] = mapped_column(Integer)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    order: Mapped["Order"] = relationship()
+
+
+class WalletTx(Base):
+    """The partner wallet ledger. The balance is the sum of amount_cents; rows are never edited or deleted."""
+    __tablename__ = "wallet_tx"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(20))  # commission | reversal | withdrawal | withdrawal_refund | adjustment
+    commission_id: Mapped[int | None] = mapped_column(ForeignKey("commissions.id", ondelete="SET NULL"))
+    withdrawal_id: Mapped[int | None] = mapped_column(ForeignKey("withdrawals.id", ondelete="SET NULL"))
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = _now()
+
+
+class Withdrawal(Base):
+    __tablename__ = "withdrawals"
+    __table_args__ = (CheckConstraint("amount_cents > 0", name="withdrawal_positive"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    partner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    method: Mapped[str] = mapped_column(String(10))
+    account: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(10), default="requested", index=True)  # requested | paid | rejected
+    reference: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    partner: Mapped[User] = relationship()
 
 
 class Review(Base):

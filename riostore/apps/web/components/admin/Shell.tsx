@@ -30,6 +30,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const L = useL();
   const [me, setMe] = useState<StaffMe | null>(null);
   const [check, setCheck] = useState(0);
+  const [payouts, setPayouts] = useState(0);
   const [open, setOpen] = useState(false);
   const isLogin = path === "/admin/login";
 
@@ -39,7 +40,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [isLogin, router]);
   useEffect(() => {
     if (!me) return;
-    const load = () => api<{ total: number }>("/api/admin/orders?needs_check=true").then((r) => setCheck(r.total)).catch(() => {});
+    const load = () => {
+      api<{ total: number }>("/api/admin/orders?needs_check=true").then((r) => setCheck(r.total)).catch(() => {});
+      if (level[me.role] >= level.manager) api<unknown[]>("/api/admin/withdrawals?status=requested").then((r) => setPayouts(r.length)).catch(() => {});
+    };
     load();
     const id = setInterval(load, 30000);
     return () => clearInterval(id);
@@ -53,9 +57,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const nav: { href: string; label: string; role: StaffMe["role"]; count?: number; group?: string }[] = [
     { href: "/admin", label: L("Overview", "Guud ahaan"), role: "cashier" },
     { href: "/admin/orders", label: L("Orders", "Dalabyada"), role: "cashier", count: check },
+    { href: "/admin/pos", label: L("Shop till (POS)", "Iibka dukaanka (POS)"), role: "cashier" },
     { href: "/admin/products", label: L("Products", "Alaabta"), role: "cashier", group: L("Catalogue", "Alaabta") },
     { href: "/admin/categories", label: L("Categories", "Qaybaha"), role: "manager" },
     { href: "/admin/zones", label: L("Delivery cities", "Magaalooyinka keenista"), role: "cashier" },
+    { href: "/admin/partners", label: L("Partners", "Partners"), role: "manager", group: L("Partners", "Partners") },
+    { href: "/admin/payouts", label: L("Payouts", "Lacag-bixinta"), role: "manager", count: payouts },
     { href: "/admin/customers", label: L("Customers", "Macaamiisha"), role: "manager", group: L("People", "Dadka") },
     { href: "/admin/reviews", label: L("Reviews", "Faallooyinka"), role: "manager" },
     { href: "/admin/staff", label: L("Staff", "Shaqaalaha"), role: "admin" },
@@ -131,6 +138,7 @@ export function errText(code: string, L: (en: string, so: string) => string) {
     email_taken: ["That email is already a staff account.", "Email-kaas shaqaale kale ayaa leh."],
     password_too_short: ["Password must be at least 10 characters.", "Password-ku waa inuu ahaadaa ugu yaraan 10 xaraf."],
     not_allowed: ["Your role can't do this.", "Doorkaagu ma samayn karo tan."],
+    cannot_refund: ["Only paid, sent or delivered orders can be refunded.", "Kaliya dalab la bixiyay, la diray ama la keenay ayaa la celin karaa."],
     bad_partner_tiers: ["Partner tiers are not valid.", "Heerarka partner-ka sax ma aha."],
   };
   const v = m[code];

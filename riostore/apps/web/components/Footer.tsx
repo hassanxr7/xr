@@ -29,6 +29,7 @@ export function Footer({ lang, settings }: { lang: Lang; settings: PublicSetting
               <li><Link href="/track">{t("nav.track")}</Link></li>
               <li><Link href="/account">{t("nav.account")}</Link></li>
               <li><Link href="/checkout?gift=1">{t("home.cta2")}</Link></li>
+              <li><Link href="/partner">Rio Partners</Link></li>
             </ul>
           </div>
           <div>

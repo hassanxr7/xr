@@ -10,18 +10,19 @@ import type { OrderView } from "@/lib/types";
 type AdminOrder = OrderView & {
   id: number; channel: string; payment_ref: string; payer_phone: string; buyer_phone: string; buyer_email: string;
   buyer_country: string; recipient_phone: string; gift_message: string; ref_code: string; notes: string;
+  commissions?: { partner: string; code: string; kind: string; amount_cents: number; rate_bp: number | null; status: string }[];
 };
 
 const EVENTS: Record<string, [string, string]> = {
   created: ["Order placed", "Dalabka la sameeyay"], payment_submitted: ["Customer sent payment details", "Macmiilku wuxuu soo diray xogta lacagta"],
   paid: ["Payment confirmed", "Lacagta la xaqiijiyay"], shipped: ["Sent out for delivery", "Loo diray keenis"],
   ready_for_pickup: ["Ready for pickup", "Diyaar in la qaado"], delivered: ["Delivered", "La keenay"],
-  cancelled: ["Cancelled", "La joojiyay"], note: ["Note", "Qoraal"],
+  cancelled: ["Cancelled", "La joojiyay"], note: ["Note", "Qoraal"], refunded: ["Refunded", "Lacagta la celiyay"],
 };
 
 export default function OrderAdmin() {
   const L = useL();
-  const { me } = useStaff();
+  const { me, can } = useStaff();
   const { id } = useParams<{ id: string }>();
   const [o, setO] = useState<AdminOrder | null>(null);
   const [note, setNote] = useState("");
@@ -135,6 +136,13 @@ export default function OrderAdmin() {
                 <button className="btn btn-danger" onClick={() => setConfirmCancel(true)}>{L("Cancel order…", "Jooji dalabka…")}</button>
               ))}
             </div>
+            {["paid", "shipped", "delivered"].includes(o.status) && can("manager") && (
+              <details>
+                <summary className="muted" style={{ cursor: "pointer" }}>{L("Items came back: refund (manager)", "Alaabtii waa la soo celiyay: lacag celin (maamule)")}</summary>
+                <p className="muted" style={{ margin: "8px 0" }}>{L("Puts the items back in stock, marks the order refunded and takes back any partner earnings. Write the reason in the note box above, then press the button. Send the money back to the customer yourself.", "Alaabta stock-ga ayay ku celinaysaa, dalabkana waxay ka dhigaysaa la celiyay, waxayna ka noqonaysaa dakhliga partner-ka. Sababta ku qor sanduuqa qoraalka ee kore, kadib riix badhanka. Lacagta adigu u celi macmiilka.")}</p>
+                <button className="btn btn-danger" disabled={busy || !note.trim()} onClick={() => act("refund", { note })}>{L("Refund order", "Celi lacagta dalabka")}</button>
+              </details>
+            )}
             {o.status === "paid" && confirmCancel && <p className="notice warn">{L("This order is paid. After cancelling, send the money back to the customer.", "Dalabkan waa la bixiyay. Kadib joojinta, lacagta u celi macmiilka.")}</p>}
           </div>
         </div>
@@ -160,6 +168,17 @@ export default function OrderAdmin() {
               </dl>
             </div>
           )}
+          {(o.commissions?.length || o.ref_code) ? (
+            <div className="card">
+              <h2>{L("Partner earnings", "Dakhliga partner-ka")}</h2>
+              {o.commissions?.length ? o.commissions.map((c, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                  <span>{c.partner} <span className="st shipped">{c.code}</span><br /><small className="muted">{c.kind}{c.rate_bp ? ` · ${(c.rate_bp / 100).toFixed(1)}%` : ""} · {c.status}</small></span>
+                  <b className="tabnum" style={{ textDecoration: c.status === "reversed" ? "line-through" : undefined }}>{money(c.amount_cents)}</b>
+                </div>
+              )) : <p className="muted">{L(`Code ${o.ref_code}: earnings are created when the payment is confirmed.`, `Code ${o.ref_code}: dakhliga waxaa la sameeyaa marka lacagta la xaqiijiyo.`)}</p>}
+            </div>
+          ) : null}
           <div className="card">
             <h2>{o.fulfilment === "pickup" ? L("Pickup in store", "Ka qaadasho dukaanka") : L("Delivery", "Keenis")}</h2>
             {o.fulfilment === "delivery" && <p><b>{o.zone_name}</b><br />{o.address}</p>}

@@ -1,7 +1,7 @@
 # Rio Store
 
 Online store for **riostore.net**: website, company dashboard and API on your own VPS.
-Built in phases. This is **phase 1 (foundation)**: the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, and the dashboard.
+Built in phases. Done: **phase 1** (the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, the dashboard) and **phase 2** (the partner programme: product links, lifetime referrals with tiers, walk-in sales at the till, wallets and weekly withdrawals).
 
 | Part | Technology |
 |---|---|
@@ -112,6 +112,13 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - Login, checkout and tracking are rate-limited. Staff logins and every dashboard change are written to the activity log.
 - Uploaded photos are re-encoded to WebP. Stripe webhooks are verified with the signing secret, and the amount must match the order.
 
+### Partner programme (phase 2)
+- Partners join at `/partner`, get a promo code (e.g. `AHMED46`), a link for every product (`/p/<product>?r=AHMED46`) and a wallet.
+- **Link**: the fixed amount set on each product, per piece bought through the link or with the code at checkout.
+- **Referral**: customers who sign up with the code belong to that partner for life; the partner earns the tier percentage (Settings → Partner programme: 3% / 5% from 100 active / 7% from 500 active) on all their purchases.
+- **Shop till (POS)**: walk-in sales with a promo code, or from a customer whose account a partner referred, earn the same percentage.
+- One partner never earns twice on the same item (the larger amount wins) and never on their own purchase. Earnings wait the returns window (default 7 days) before reaching the wallet; cancelling or refunding an order takes them back.
+- Withdrawals: from $10, once every 7 days, to EVC Plus / Zaad / Sahal / eDahab / bank / USDT. Staff pay them under **Payouts** and type the transaction ID. The `worker` container releases earnings every 5 minutes.
+
 ### Next phases
-2. Partner portal: links per product, lifetime referrals, tiers (3% / 5% / 7%), wallet, weekly withdrawals ≥ $10, in-store POS with promo codes.
 3. 3D showroom (Three.js) · 4. AI Your Fit (MediaPipe + Claude) · 5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.

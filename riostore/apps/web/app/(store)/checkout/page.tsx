@@ -31,7 +31,7 @@ function Checkout() {
     buyer_name: "", buyer_phone: "", buyer_email: "", buyer_country: "SO",
     is_gift: params.get("gift") === "1", recipient_name: "", recipient_phone: "", gift_message: "",
     fulfilment: "delivery" as "delivery" | "pickup", zone_id: 0, address: "",
-    payment_method: "", payer_phone: "", payment_ref: "",
+    payment_method: "", payer_phone: "", payment_ref: "", ref_code: "",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -103,7 +103,10 @@ function Checkout() {
                 </select>
               </div>
             </div>
-            <div className="field"><label htmlFor="be">{t("co.email")}</label><input id="be" className="input" type="email" autoComplete="email" value={f.buyer_email} onChange={(e) => set("buyer_email", e.target.value)} /></div>
+            <div className="row2">
+              <div className="field"><label htmlFor="be">{t("co.email")}</label><input id="be" className="input" type="email" autoComplete="email" value={f.buyer_email} onChange={(e) => set("buyer_email", e.target.value)} /></div>
+              <div className="field"><label htmlFor="rc">{t("acc.promo")}</label><input id="rc" className="input" value={f.ref_code} onChange={(e) => set("ref_code", e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} /></div>
+            </div>
             <label className="check">
               <input type="checkbox" checked={f.is_gift} onChange={(e) => set("is_gift", e.target.checked)} />
               <span>{t("co.gift")}<br /><small className="muted">{t("co.giftHelp")}</small></span>

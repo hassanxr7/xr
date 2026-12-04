@@ -402,3 +402,42 @@ main { min-height: 60vh; }
 .empty { padding: 64px 24px; text-align: center; background: var(--surface); display: grid; gap: 18px; justify-items: center; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------------- partner portal ---------------- */
+.pp { padding-top: 120px; padding-bottom: 96px; display: grid; gap: 28px; }
+.pp-hero h1 { font-size: clamp(2.6rem, 8vw, 6.4rem); font-stretch: 125%; letter-spacing: -0.055em; line-height: .86; max-width: 14ch; margin-top: 12px; }
+.pp-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.pp-ways div { background: var(--surface); padding: 26px; display: grid; gap: 10px; align-content: start; }
+.pp-ways b { font-family: var(--display); font-stretch: 125%; font-size: 2.4rem; line-height: 1; color: var(--ocean); }
+.pp-ways h3 { font-size: 1.3rem; font-stretch: 112%; letter-spacing: -0.02em; }
+.pp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: end; }
+.pp-money { font-size: clamp(3.2rem, 10vw, 7.6rem); font-stretch: 125%; letter-spacing: -0.06em; line-height: .85; margin-top: 10px; }
+.pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.pp-stats div { background: var(--surface); padding: 16px 18px; display: grid; gap: 4px; }
+.pp-stats b { font-family: var(--display); font-stretch: 112%; font-size: 1.4rem; letter-spacing: -0.02em; }
+.pp-stats span { color: var(--muted); font-size: .82rem; }
+.pp-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; }
+.pp-card { background: var(--surface); padding: 24px; display: grid; gap: 14px; align-content: start; }
+.pp-card.dark { background: var(--night); color: var(--night-fg); }
+.pp-card.dark .eyebrow { color: var(--night-muted); }
+.pp-code { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.6rem); letter-spacing: .02em; line-height: 1; color: var(--ocean); }
+.pp-tier { font-family: var(--display); font-stretch: 125%; font-size: 2rem; letter-spacing: -0.03em; }
+.pp-rate { font-family: var(--display); font-stretch: 112%; font-size: 1.2rem; color: var(--ocean); font-weight: 700; }
+.pp-bar { height: 6px; background: var(--bg-2); overflow: hidden; }
+.pp-bar i { display: block; height: 100%; background: var(--ocean); transition: width 1s var(--ease); }
+.pp-tabs { flex-wrap: wrap; }
+.pp-list { display: grid; gap: 2px; }
+.pp-row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: var(--surface); flex-wrap: wrap; }
+.pp-row img, .pp-ph { width: 52px; height: 68px; object-fit: cover; background: var(--stone); flex: none; }
+.pp-row .grow { flex: 1; min-width: 160px; display: grid; gap: 2px; }
+.pp-earn { display: grid; justify-items: end; gap: 0; min-width: 90px; }
+.pp-earn b { font-family: var(--display); font-stretch: 112%; font-size: 1.1rem; color: var(--ok); }
+.pp-earn span { font-size: .75rem; }
+.pp-actions { display: flex; gap: 6px; }
+.pp-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.pp-line:last-child { border-bottom: 0; }
+@media (max-width: 900px) {
+  .pp-ways, .pp-top, .pp-cards { grid-template-columns: 1fr; }
+  .pp-actions { width: 100%; }
+  .pp-actions .btn { flex: 1; }
+}

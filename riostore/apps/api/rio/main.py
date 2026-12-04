@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .db import session_factory
-from .routers import account, admin, shop
+from .routers import account, admin, partner, shop
 
 app = FastAPI(title="Rio Store API", version="1.0.0",
               docs_url="/api/docs" if get_settings().environment != "production" else None,
@@ -46,3 +46,4 @@ if get_settings().environment != "production":
 app.include_router(shop.router)
 app.include_router(account.router)
 app.include_router(admin.router)
+app.include_router(partner.router)

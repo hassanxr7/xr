@@ -16,11 +16,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .. import orders as svc
+from .. import partners as pt
 from .. import store_settings
 from ..db import get_db
 from ..media import MediaError, delete_file, save_product_image
 from ..models import (
-    AuditLog, Category, DeliveryZone, Order, OrderItem, Product, ProductImage, Review, Staff, User, Variant,
+    AuditLog, Category, Commission, DeliveryZone, Order, OrderItem, Product, ProductImage, Review, Staff, User, Variant,
+    WalletTx, Withdrawal,
 )
 from ..security import (
     audit, end_session, hash_password, rate_limit, require_role, require_staff, start_session, verify_password,
@@ -408,9 +410,18 @@ def _order(db: Session, oid: int, lock: bool = False) -> Order:
     return svc.load(db, o.number, lock=lock)
 
 
+def _with_commissions(db: Session, o: Order) -> dict:
+    out = order_admin(o)
+    rows = db.execute(select(Commission, User.name, User.partner_code).join(User, User.id == Commission.partner_id)
+                      .where(Commission.order_id == o.id)).all()
+    out["commissions"] = [{"partner": n, "code": code, "kind": c.kind, "amount_cents": c.amount_cents, "rate_bp": c.rate_bp,
+                           "status": c.status} for c, n, code in rows]
+    return out
+
+
 @router.get("/orders/{oid}")
 def get_order(oid: int, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
-    return order_admin(_order(db, oid))
+    return _with_commissions(db, _order(db, oid))
 
 
 class ActionIn(BaseModel):
@@ -421,7 +432,7 @@ class ActionIn(BaseModel):
 
 
 @router.post("/orders/{oid}/{action}")
-def order_action(oid: int, action: Literal["confirm-payment", "ship", "deliver", "cancel", "note"], data: ActionIn,
+def order_action(oid: int, action: Literal["confirm-payment", "ship", "deliver", "cancel", "refund", "note"], data: ActionIn,
                  request: Request, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
     o = _order(db, oid, lock=True)
     try:
@@ -437,6 +448,12 @@ def order_action(oid: int, action: Literal["confirm-payment", "ship", "deliver",
             if not data.note.strip():
                 raise svc.OrderError("reason_required")
             svc.cancel(db, o, staff, data.note.strip())
+        elif action == "refund":
+            if staff.role == "cashier":
+                raise svc.OrderError("not_allowed")
+            if not data.note.strip():
+                raise svc.OrderError("reason_required")
+            svc.refund(db, o, staff, data.note.strip())
         else:
             svc._event(o, "note", data.note, staff)
             db.commit()
@@ -445,7 +462,7 @@ def order_action(oid: int, action: Literal["confirm-payment", "ship", "deliver",
         raise HTTPException(409, e.code)
     audit(db, request, staff, f"order_{action}", o.number)
     db.commit()
-    return order_admin(_order(db, oid))
+    return _with_commissions(db, _order(db, oid))
 
 
 # ---------------------------------------------------------------------------
@@ -615,3 +632,169 @@ def audit_log(staff: Staff = Depends(admin_only), db: Session = Depends(get_db))
                       .order_by(AuditLog.id.desc()).limit(300)).all()
     return [{"id": a.id, "staff": n, "action": a.action, "detail": a.detail, "ip": a.ip,
              "at": a.created_at.isoformat()} for a, n in rows]
+
+
+# ---------------------------------------------------------------------------
+# Point of sale (walk-in customers)
+# ---------------------------------------------------------------------------
+class PosLine(BaseModel):
+    variant_id: int
+    qty: int = Field(ge=1, le=svc.MAX_QTY)
+
+
+class PosSaleIn(BaseModel):
+    items: list[PosLine] = Field(min_length=1, max_length=svc.MAX_LINES)
+    payment_method: Literal["cash", "evc", "zaad", "sahal", "edahab", "card"]
+    payment_ref: str = Field("", max_length=120)
+    promo_code: str = Field("", max_length=40)
+    customer_name: str = Field("", max_length=120)
+    customer_phone: str = Field("", max_length=32)
+
+
+@router.get("/pos/products")
+def pos_products(staff: Staff = Depends(cashier), db: Session = Depends(get_db), q: str = Query("", max_length=60)):
+    stmt = select(Product).where(Product.is_active).options(selectinload(Product.variants), selectinload(Product.images))
+    if q:
+        like = f"%{q.strip()}%"
+        stmt = stmt.outerjoin(Variant).where(or_(Product.name_en.ilike(like), Product.name_so.ilike(like), Variant.sku.ilike(like)))
+    rows = db.scalars(stmt.order_by(Product.name_en).limit(60)).unique()
+    return [{"id": p.id, "name": p.name_en, "name_so": p.name_so, "price_cents": p.price_cents,
+             "image": media((p.images[0].thumb_path or p.images[0].path) if p.images else ""),
+             "variants": [{"id": v.id, "size": v.size, "stock": v.stock, "sku": v.sku} for v in p.variants]} for p in rows]
+
+
+@router.get("/pos/partner")
+def pos_partner(code: str = "", phone: str = "", staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
+    """Who will earn from this sale: the promo code's partner, or the partner who referred this customer."""
+    conf = store_settings.all_settings(db)
+    p = pt.find_partner(db, code) if code.strip() else None
+    via = "code"
+    if not p and phone.strip():
+        digits = svc.phone_digits(phone)[-9:]
+        cust = db.scalar(select(User).where(User.phone.like(f"%{digits}"))) if len(digits) >= 7 else None
+        if cust and cust.referred_by_id:
+            p, via = db.get(User, cust.referred_by_id), "customer"
+    if not p or not p.is_partner or not p.partner_active:
+        raise HTTPException(404, "unknown_promo_code")
+    tier = pt.tier_for(db, p.id, conf)
+    return {"name": p.name, "code": p.partner_code, "rate_bp": tier["rate_bp"], "tier": tier["name"], "via": via}
+
+
+@router.post("/pos/sale")
+def pos_sale(data: PosSaleIn, request: Request, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
+    try:
+        o = svc.create_store_sale(db, [l.model_dump() for l in data.items], staff, data.payment_method, data.promo_code,
+                                  data.customer_name, data.customer_phone, data.payment_ref)
+    except svc.OrderError as e:
+        db.rollback()
+        raise HTTPException(409, {"code": e.code, **e.detail})
+    audit(db, request, staff, "pos_sale", f"{o.number} {o.total_cents}")
+    db.commit()
+    return _with_commissions(db, svc.load(db, o.number))
+
+
+# ---------------------------------------------------------------------------
+# Partners, commissions and payouts
+# ---------------------------------------------------------------------------
+@router.get("/partners")
+def list_partners(staff: Staff = Depends(manager), db: Session = Depends(get_db), q: str | None = None):
+    pt.release_due(db)
+    conf = store_settings.all_settings(db)
+    stmt = select(User).where(User.is_partner)
+    if q:
+        like = f"%{q}%"
+        stmt = stmt.where(or_(User.name.ilike(like), User.partner_code.ilike(like), User.phone.ilike(like)))
+    out = []
+    for u in db.scalars(stmt.order_by(User.partner_since.desc().nullslast()).limit(300)):
+        tier = pt.tier_for(db, u.id, conf)
+        w = pt.wallet_summary(db, u.id)
+        referred = db.scalar(select(func.count(User.id)).where(User.referred_by_id == u.id)) or 0
+        out.append({"id": u.id, "name": u.name, "phone": u.phone, "email": u.email, "code": u.partner_code,
+                    "active": u.partner_active, "since": u.partner_since.isoformat() if u.partner_since else None,
+                    "tier": tier["name"], "rate_bp": tier["rate_bp"], "active_referrals": tier["active"], "referred": referred,
+                    "payout_method": u.payout_method, "payout_account": u.payout_account, **w})
+    return out
+
+
+class PartnerUpdateIn(BaseModel):
+    active: bool
+
+
+@router.put("/partners/{uid}")
+def update_partner(uid: int, data: PartnerUpdateIn, request: Request, staff: Staff = Depends(manager), db: Session = Depends(get_db)):
+    u = db.get(User, uid)
+    if u is None or not u.is_partner:
+        raise HTTPException(404, "not_found")
+    u.partner_active = data.active
+    audit(db, request, staff, "partner_" + ("activated" if data.active else "suspended"), f"{u.id} {u.partner_code}")
+    db.commit()
+    return {"ok": True}
+
+
+class AdjustIn(BaseModel):
+    amount_cents: int = Field(ge=-10_000_000, le=10_000_000)
+    note: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/partners/{uid}/adjust")
+def adjust_partner(uid: int, data: AdjustIn, request: Request, staff: Staff = Depends(admin_only), db: Session = Depends(get_db)):
+    u = db.get(User, uid)
+    if u is None or not u.is_partner:
+        raise HTTPException(404, "not_found")
+    try:
+        pt.adjust(db, u, staff, data.amount_cents, data.note)
+    except pt.PartnerError as e:
+        raise HTTPException(422, e.code)
+    audit(db, request, staff, "partner_adjusted", f"{u.partner_code} {data.amount_cents} {data.note}")
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/commissions")
+def list_commissions(staff: Staff = Depends(manager), db: Session = Depends(get_db), status: str | None = None):
+    stmt = (select(Commission, Order.number, User.name, User.partner_code).join(Order, Order.id == Commission.order_id)
+            .join(User, User.id == Commission.partner_id))
+    if status:
+        stmt = stmt.where(Commission.status == status)
+    rows = db.execute(stmt.order_by(Commission.id.desc()).limit(300)).all()
+    return [{"id": c.id, "order": num, "order_id": c.order_id, "partner": n, "code": code, "kind": c.kind,
+             "base_cents": c.base_cents, "rate_bp": c.rate_bp, "amount_cents": c.amount_cents, "status": c.status,
+             "available_at": c.available_at.isoformat(), "created_at": c.created_at.isoformat()} for c, num, n, code in rows]
+
+
+@router.get("/withdrawals")
+def list_withdrawals(staff: Staff = Depends(manager), db: Session = Depends(get_db), status: str | None = None):
+    stmt = select(Withdrawal).options(selectinload(Withdrawal.partner))
+    if status:
+        stmt = stmt.where(Withdrawal.status == status)
+    rows = db.scalars(stmt.order_by(Withdrawal.status != "requested", Withdrawal.id.desc()).limit(300))
+    return [{"id": w.id, "partner": w.partner.name, "code": w.partner.partner_code, "phone": w.partner.phone,
+             "amount_cents": w.amount_cents, "method": w.method, "account": w.account, "status": w.status,
+             "reference": w.reference, "note": w.note, "created_at": w.created_at.isoformat(),
+             "processed_at": w.processed_at.isoformat() if w.processed_at else None} for w in rows]
+
+
+class WithdrawalActionIn(BaseModel):
+    reference: str = Field("", max_length=120)
+    note: str = Field("", max_length=300)
+
+
+@router.post("/withdrawals/{wid}/{action}")
+def withdrawal_action(wid: int, action: Literal["pay", "reject"], data: WithdrawalActionIn, request: Request,
+                      staff: Staff = Depends(manager), db: Session = Depends(get_db)):
+    w = db.scalar(select(Withdrawal).where(Withdrawal.id == wid).with_for_update())
+    if w is None:
+        raise HTTPException(404, "not_found")
+    try:
+        if action == "pay":
+            pt.pay_withdrawal(db, w, staff, data.reference)
+        else:
+            if len(data.note.strip()) < 3:
+                raise pt.PartnerError("note_required")
+            pt.reject_withdrawal(db, w, staff, data.note)
+    except pt.PartnerError as e:
+        db.rollback()
+        raise HTTPException(409, e.code)
+    audit(db, request, staff, f"withdrawal_{action}", f"{w.id} {w.amount_cents} {data.reference or data.note}")
+    db.commit()
+    return {"ok": True, "status": w.status}
