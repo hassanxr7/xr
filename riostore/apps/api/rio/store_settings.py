@@ -47,9 +47,25 @@ DEFAULTS: dict[str, str] = {
     # Your Fit: Claude writes a short fitting note from the measurements (numbers only).
     "anthropic_api_key": "",
     "size_charts": "",
+    # Live chat. With the Anthropic key above, Claude answers first and hands over to staff when needed.
+    "chat_ai_enabled": "1",
+    "chat_quick_replies": "\n".join([
+        "Salaan! Sideen kuu caawin karnaa?",
+        "Fadlan noo soo dir lambarka dalabka iyo taleefanka aad ku dalbatay.",
+        "Lacagta waan hubinaynaa, daqiiqado gudahood ayaan kuu xaqiijinaynaa.",
+        "Dalabkaagu wuu soo socdaa. Qofka keenaya ayaa ku soo wici doona.",
+        "Mahadsanid! Wax kale ma jiraan aan kaa caawin karno?",
+    ]),
+    # WhatsApp Business (Meta Cloud API)
+    "whatsapp_enabled": "0",
+    "whatsapp_phone_number_id": "",
+    "whatsapp_token": "",
+    "whatsapp_app_secret": "",
+    "whatsapp_verify_token": "",
+    "whatsapp_api_version": "v23.0",
 }
 
-SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "anthropic_api_key"}
+SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "anthropic_api_key", "whatsapp_token", "whatsapp_app_secret"}
 
 
 def all_settings(db: Session) -> dict[str, str]:

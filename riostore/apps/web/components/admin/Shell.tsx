@@ -31,6 +31,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<StaffMe | null>(null);
   const [check, setCheck] = useState(0);
   const [payouts, setPayouts] = useState(0);
+  const [inbox, setInbox] = useState(0);
   const [open, setOpen] = useState(false);
   const isLogin = path === "/admin/login";
 
@@ -42,10 +43,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     if (!me) return;
     const load = () => {
       api<{ total: number }>("/api/admin/orders?needs_check=true").then((r) => setCheck(r.total)).catch(() => {});
+      api<{ needs: number }>("/api/admin/chat/summary").then((r) => setInbox(r.needs)).catch(() => {});
       if (level[me.role] >= level.manager) api<unknown[]>("/api/admin/withdrawals?status=requested").then((r) => setPayouts(r.length)).catch(() => {});
     };
     load();
-    const id = setInterval(load, 30000);
+    const id = setInterval(load, 20000);
     return () => clearInterval(id);
   }, [me, path]);
   useEffect(() => setOpen(false), [path]);
@@ -57,6 +59,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const nav: { href: string; label: string; role: StaffMe["role"]; count?: number; group?: string }[] = [
     { href: "/admin", label: L("Overview", "Guud ahaan"), role: "cashier" },
     { href: "/admin/orders", label: L("Orders", "Dalabyada"), role: "cashier", count: check },
+    { href: "/admin/inbox", label: L("Inbox", "Fariimaha"), role: "cashier", count: inbox },
     { href: "/admin/pos", label: L("Shop till (POS)", "Iibka dukaanka (POS)"), role: "cashier" },
     { href: "/admin/products", label: L("Products", "Alaabta"), role: "cashier", group: L("Catalogue", "Alaabta") },
     { href: "/admin/categories", label: L("Categories", "Qaybaha"), role: "manager" },
@@ -126,6 +129,7 @@ export function errText(code: string, L: (en: string, so: string) => string) {
     not_shipped: ["The order has not been shipped.", "Dalabka lama dirin."],
     cannot_cancel: ["Only unpaid or paid orders can be cancelled.", "Kaliya dalab aan la dirin ayaa la joojin karaa."],
     reason_required: ["Write a reason.", "Qor sababta."],
+    ai_not_set_up: ["Add the Anthropic API key in Settings first.", "Marka hore ku dar furaha Anthropic API Settings-ka."],
     bad_size_charts: ["The size charts are not valid JSON in the expected shape.", "Jadwalka cabbirku ma aha JSON sax ah oo qaabka la rabo ah."],
     override_admin_only: ["Only an admin can skip the code.", "Kaliya admin ayaa code-ka ka boodi kara."],
     not_awaiting_payment: ["This order is not waiting for payment.", "Dalabkani lacag ma sugayo."],

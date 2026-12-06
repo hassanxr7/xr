@@ -332,3 +332,37 @@ class AuditLog(Base):
     detail: Mapped[str] = mapped_column(String(1000), default="")
     ip: Mapped[str] = mapped_column(String(64), default="")
     created_at: Mapped[datetime] = _now()
+
+
+class Conversation(Base):
+    """A live-chat thread with one customer, from the website or WhatsApp."""
+    __tablename__ = "conversations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True)  # the customer's secret for this thread
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    phone: Mapped[str] = mapped_column(String(40), default="")
+    channel: Mapped[str] = mapped_column(String(12), default="web")  # web | whatsapp
+    wa_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(12), default="open", index=True)  # open | waiting (needs staff) | closed
+    ai_on: Mapped[bool] = mapped_column(Boolean, default=True)
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    staff_unread: Mapped[int] = mapped_column(Integer, default=0)
+    customer_unread: Mapped[int] = mapped_column(Integer, default=0)
+    page: Mapped[str] = mapped_column(String(300), default="")
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    last_customer_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    user: Mapped["User | None"] = relationship()
+    staff: Mapped["Staff | None"] = relationship()
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    sender: Mapped[str] = mapped_column(String(10))  # customer | staff | ai | system
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+    staff: Mapped["Staff | None"] = relationship()

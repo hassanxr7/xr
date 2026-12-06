@@ -170,8 +170,11 @@ def worker() -> None:
 
     while True:
         try:
+            from . import chat
+
             with session_factory()() as db:
                 n = partners.release_due(db)
+                chat.close_idle(db)
             if n:
                 print(f"released {n} commissions", flush=True)
         except Exception as e:  # keep running; the next round retries

@@ -103,6 +103,30 @@ export default function Settings() {
       </div>
 
       <div className="card">
+        <h2>{L("Live chat", "Chat-ka tooska ah")}</h2>
+        <label className="check"><input type="checkbox" checked={on("chat_ai_enabled")} onChange={() => toggle("chat_ai_enabled")} /><span>{L("Rio AI answers customers first, around the clock, and hands over to staff for refunds, payment problems, complaints or when asked (uses the Anthropic API key above)", "Rio AI ayaa macaamiisha marka hore u jawaabaya, habeen iyo maalin, wuxuuna shaqaalaha u wareejinayaa lacag-celin, dhibaato lacag bixin, cabasho ama marka la codsado (wuxuu isticmaalayaa furaha Anthropic API ee kore)")}</span></label>
+        <div className="field">
+          <label htmlFor="qr">{L("Quick replies for staff (one per line)", "Jawaabo degdeg ah oo shaqaalaha (mid sadar kasta)")}</label>
+          <textarea id="qr" className="textarea" rows={5} value={s.chat_quick_replies || ""} onChange={(e) => set("chat_quick_replies", e.target.value)} />
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>WhatsApp Business</h2>
+        <p className="muted">{L("Customers who message your WhatsApp Business number appear in the Inbox, and replies go back to WhatsApp. Set up in Meta for Developers: create an app with WhatsApp, add your number, then under WhatsApp → Configuration set this webhook URL and verify token and subscribe to messages.", "Macaamiisha fariin u soo dira lambarkaaga WhatsApp Business waxay ka muuqdaan Inbox-ka, jawaabahuna WhatsApp ayay ku noqdaan. Ka samee Meta for Developers: abuur app WhatsApp leh, ku dar lambarkaaga, kadib WhatsApp → Configuration geli link-gan webhook-ka iyo verify token-ka oo subscribe u samee messages.")}</p>
+        <label className="check"><input type="checkbox" checked={on("whatsapp_enabled")} onChange={() => toggle("whatsapp_enabled")} /><span>{L("Connect WhatsApp to the Inbox", "Ku xir WhatsApp Inbox-ka")}</span></label>
+        <div className="grid-form">
+          {text("whatsapp_phone_number_id", "Phone number ID")}
+          {text("whatsapp_token", L("Access token (permanent, from a system user)", "Access token (joogto ah, system user)"))}
+          {text("whatsapp_app_secret", "App secret")}
+          {text("whatsapp_verify_token", L("Verify token (any word you choose)", "Verify token (eray kasta oo aad doorato)"))}
+          {text("whatsapp_api_version", L("Graph API version", "Nooca Graph API"), "v23.0")}
+        </div>
+        <p className="muted" style={{ fontSize: ".88rem" }}>Webhook URL: <code>{site}/api/whatsapp/webhook</code><br />
+          {L("WhatsApp only allows free replies within 24 hours of the customer's last message.", "WhatsApp wuxuu oggol yahay jawaab xor ah oo kaliya 24 saacadood gudahood fariintii u dambeysay ee macmiilka.")}</p>
+      </div>
+
+      <div className="card">
         <h2>{L("Partner programme", "Barnaamijka partners-ka")}</h2>
         <p className="muted">{L("Used when the partner portal opens (phase 2). Customers a partner brings earn the partner a percentage of everything they buy, for life. The rate grows with the number of active customers.", "Waxaa la isticmaalayaa marka partner portal-ku furmo (marxaladda 2). Macaamiisha partner keeno, partner-ku boqolley ayuu ka helayaa wax kasta oo ay iibsadaan, weligood. Boqolleydu way korodhaa marka dadka firfircoon bataan.")}</p>
         <div className="vrow muted" style={{ gridTemplateColumns: "1fr 1fr 1fr 36px", fontSize: ".78rem" }}><span>{L("Level", "Heer")}</span><span>{L("From active customers", "Laga bilaabo dad firfircoon")}</span><span>{L("Rate %", "Boqolley %")}</span><span /></div>

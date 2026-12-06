@@ -1,7 +1,7 @@
 # Rio Store
 
 Online store for **riostore.net**: website, company dashboard and API on your own VPS.
-Built in phases. Done: **phase 1** (the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, the dashboard) **phase 2** (the partner programme: product links, lifetime referrals with tiers, walk-in sales at the till, wallets and weekly withdrawals), **phase 3** (the 3D showroom) and **phase 4** (AI Your Fit).
+Built in phases. Done: **phase 1** (the shop, checkout, mobile money and card payments, delivery with a one-time code, customer accounts, reviews, the dashboard) **phase 2** (the partner programme: product links, lifetime referrals with tiers, walk-in sales at the till, wallets and weekly withdrawals), **phase 3** (the 3D showroom), **phase 4** (AI Your Fit) and **phase 5** (live chat with Claude and WhatsApp).
 
 | Part | Technology |
 |---|---|
@@ -134,5 +134,12 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - Optional: in Settings → Your Fit, an Anthropic API key lets Claude add a two-sentence fitting note in Somali or English (it receives the numbers only). The same card takes your own size charts as JSON.
 - Measurement maths tests: `cd apps/web && npm test`.
 
+### Live chat (phase 5)
+- A chat button on every shop page. Customers write without an account; the conversation stays on their phone, and signed-in customers get the same conversation on every device.
+- Dashboard → **Inbox**: every website and WhatsApp conversation, live (WebSockets; each API process listens to Postgres `NOTIFY`, so it works with several workers). Waiting chats are counted in the menu, a sound plays on new messages, quick replies come from Settings, and signed-in customers show their recent orders.
+- **Rio AI** (optional): with the Anthropic API key in Settings, Claude answers first, day and night, in Somali or English. It can search the catalogue and look up an order (order number plus the phone on the order), and it hands the chat to staff for refunds, payment problems, complaints, custom orders or whenever the customer asks for a person. A staff reply always takes over. Handoff notes are visible to staff only.
+- **WhatsApp Business** (optional): Settings → WhatsApp Business. In Meta for Developers set the webhook to `https://riostore.net/api/whatsapp/webhook` with your verify token and subscribe to `messages`. Incoming messages are signature-checked with the app secret; replies from the Inbox go back to WhatsApp (Meta allows free replies within 24 hours of the customer's last message).
+- Conversations with no activity for 14 days close themselves (the `worker` container).
+
 ### Next phases
-5. Live chat · 6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.
+6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.

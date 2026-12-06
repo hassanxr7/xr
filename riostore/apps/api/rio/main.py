@@ -1,19 +1,31 @@
 """Rio Store API — FastAPI application."""
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from .config import get_settings
 from .db import session_factory
-from .routers import account, admin, fitapi, partner, shop
+from .realtime import hub
+from .routers import account, admin, admin_chat, chat, fitapi, partner, shop
 
-app = FastAPI(title="Rio Store API", version="1.0.0",
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    hub.start()  # live chat: forward database notifications to connected browsers
+    yield
+    await hub.stop()
+
+
+app = FastAPI(title="Rio Store API", version="1.0.0", lifespan=lifespan,
               docs_url="/api/docs" if get_settings().environment != "production" else None,
               openapi_url="/api/openapi.json" if get_settings().environment != "production" else None)
 
 # Requests that change data must carry this header. Browsers never add it to cross-site
 # form posts, so a page on another site cannot act with a customer's or staff member's cookies.
-_NO_HEADER_NEEDED = {"/api/payments/stripe/webhook"}
+_NO_HEADER_NEEDED = {"/api/payments/stripe/webhook", "/api/whatsapp/webhook"}
 
 
 @app.middleware("http")
@@ -48,3 +60,5 @@ app.include_router(account.router)
 app.include_router(admin.router)
 app.include_router(partner.router)
 app.include_router(fitapi.router)
+app.include_router(chat.router)
+app.include_router(admin_chat.router)

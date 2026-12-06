@@ -1,3 +1,4 @@
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Motion } from "@/components/Motion";
@@ -12,6 +13,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Header />
       <main>{children}</main>
       <Footer lang={lang} settings={settings} />
+      <ChatWidget />
     </>
   );
 }
