@@ -2,7 +2,13 @@
 /** @var array $a @var ?array $cat @var ?array $parent @var array $tags @var array $img @var string $body @var array $toc @var array $related @var array $mostRead @var ?array $author @var bool $preview */
 defined('APP') || exit;
 $updated = $a['updated_at'] && strtotime($a['updated_at']) - strtotime($a['published_at']) > 3600;
+$avatar = function (?array $u, string $name): string {
+    return $u && !empty($u['avatar'])
+        ? '<img class="avatar avatar-img" src="' . e(url($u['avatar'])) . '" alt="' . e($name) . '" width="44" height="44" loading="lazy">'
+        : '<span class="avatar" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
+};
 ?>
+<style>.avatar-img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.author-box .avatar-img{width:72px;height:72px}.article-kicker{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--red,#d7261e);margin-bottom:.4rem;text-decoration:none}.dates .published,.dates .updated{display:inline-block;margin-right:.6rem}</style>
 <?php if ($preview): ?><div class="preview-bar">Preview — this story is <strong><?= e($a['status']) ?></strong> and not visible to readers yet.</div><?php endif; ?>
 <div class="wrap article-wrap">
   <article class="article">
@@ -14,19 +20,20 @@ $updated = $a['updated_at'] && strtotime($a['updated_at']) - strtotime($a['publi
 
     <header class="article-head">
       <?php if ($a['is_breaking'] && strtotime($a['published_at']) > time() - 86400): ?><span class="live">Breaking</span><?php endif; ?>
+      <?php if ($cat): ?><a class="article-kicker" href="<?= e(category_url($cat)) ?>"><?= e($cat['name']) ?></a><?php endif; ?>
       <h1><?= e($a['title']) ?></h1>
       <?php if ($a['standfirst']): ?><p class="standfirst"><?= e($a['standfirst']) ?></p><?php endif; ?>
       <div class="byline">
         <?php if ($author && !$a['byline']): ?>
-          <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($author['name'], 0, 1))) ?></span>
+          <?= $avatar($author, $author['name']) ?>
           <span class="byline-text"><a href="<?= e(author_url($author)) ?>" rel="author"><?= e($author['name']) ?></a><?php if ($author['title']): ?><small><?= e($author['title']) ?></small><?php endif; ?></span>
         <?php else: ?>
           <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(article_byline($a), 0, 1))) ?></span>
           <span class="byline-text"><span><?= e(article_byline($a)) ?></span></span>
         <?php endif; ?>
         <span class="dates">
-          <time datetime="<?= e(date('c', strtotime($a['published_at']))) ?>"><?= e(date('D j M Y, H:i T', strtotime($a['published_at']))) ?></time>
-          <?php if ($updated): ?><span class="updated">Updated <time datetime="<?= e(date('c', strtotime($a['updated_at']))) ?>"><?= e(date('j M Y, H:i', strtotime($a['updated_at']))) ?></time></span><?php endif; ?>
+          <span class="published">Published <time datetime="<?= e(date('c', strtotime($a['published_at']))) ?>"><?= e(date('j M Y', strtotime($a['published_at']))) ?></time></span>
+          <span class="updated">Last updated <time datetime="<?= e(date('c', strtotime($updated ? $a['updated_at'] : $a['published_at']))) ?>"><?= e(date('j M Y', strtotime($updated ? $a['updated_at'] : $a['published_at']))) ?></time></span>
           <span class="read"><?= icon('clock') ?> <?= reading_minutes((int) $a['word_count']) ?> min read</span>
         </span>
       </div>
@@ -74,9 +81,11 @@ $updated = $a['updated_at'] && strtotime($a['updated_at']) - strtotime($a['publi
 
     <?= ad('article_bottom') ?>
 
-    <?php if ($author && $author['bio'] && !$a['byline']): ?>
-      <aside class="author-box"><span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($author['name'], 0, 1))) ?></span>
-        <div><a href="<?= e(author_url($author)) ?>"><strong><?= e($author['name']) ?></strong></a><?php if ($author['title']): ?> · <?= e($author['title']) ?><?php endif; ?><p><?= e($author['bio']) ?></p></div></aside>
+    <?php if ($author && !$a['byline']): ?>
+      <aside class="author-box"><?= $avatar($author, $author['name']) ?>
+        <div><a href="<?= e(author_url($author)) ?>" rel="author"><strong><?= e($author['name']) ?></strong></a><?php if ($author['title']): ?> · <?= e($author['title']) ?><?php endif; ?>
+          <?php if ($author['bio']): ?><p><?= e($author['bio']) ?></p><?php endif; ?>
+          <p class="small"><a href="<?= e(author_url($author)) ?>">More from <?= e($author['name']) ?></a> · <a href="<?= e(url('editorial-policy')) ?>">How we work</a></p></div></aside>
     <?php endif; ?>
   </article>
 

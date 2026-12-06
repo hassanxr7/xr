@@ -5,7 +5,14 @@ $first = $page === 1 && $type !== 'search' ? array_slice($items, 0, 1) : [];
 $rest = $first ? array_slice($items, 1) : $items;
 $inlineEvery = 6;
 ?>
+<?php
+$profile = $type === 'author' ? row("SELECT name, title, avatar FROM users WHERE slug = ?", [substr($base, 7)]) : null;
+if (!$items && in_array($type, ['category', 'tag', 'author'], true)) {
+    seo(['robots' => 'noindex, follow']); // no empty listing pages in search results
+}
+?>
 <div class="wrap list-head<?= $type === 'category' && in_array($base, ['sex-offender-cases', 'courts'], true) ? ' section-courts' : '' ?>">
+  <?php if ($profile && $profile['avatar']): ?><img src="<?= e(url($profile['avatar'])) ?>" alt="<?= e($profile['name']) ?>" width="120" height="120" style="width:120px;height:120px;border-radius:50%;object-fit:cover;margin-bottom:12px"><?php endif; ?>
   <h1><?= e($title) ?></h1>
   <?php if ($intro): ?><p class="intro"><?= e($intro) ?></p><?php endif; ?>
   <?php if ($type === 'search'): ?>
