@@ -26,7 +26,10 @@ export function Footer({ lang, settings }: { lang: Lang; settings: PublicSetting
           <div>
             <h4>{t("foot.help")}</h4>
             <ul>
-              <li><Link href="/track">{t("nav.track")}</Link></li>
+              <li><Link href="/partners">Partners</Link></li>
+            <li><Link href="/runway">Runway</Link></li>
+            <li><Link href="/fit-room">Fit Room</Link></li>
+            <li><Link href="/track">{t("nav.track")}</Link></li>
               <li><Link href="/account">{t("nav.account")}</Link></li>
               <li><Link href="/checkout?gift=1">{t("home.cta2")}</Link></li>
             </ul>

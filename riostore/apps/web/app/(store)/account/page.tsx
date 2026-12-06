@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneAuth } from "@/components/PhoneVerify";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -84,7 +85,7 @@ function Account() {
   useEffect(load, []);
 
   if (me === undefined) return <div className="wrap" style={{ padding: "80px 0" }}><span className="spinner" /></div>;
-  if (me === null) return <div className="wrap"><AuthForms onDone={() => (next && next.startsWith("/") && !next.startsWith("//") ? router.push(next) : load())} /></div>;
+  if (me === null) return <div className="wrap"><PhoneAuth /><AuthForms onDone={() => (next && next.startsWith("/") && !next.startsWith("//") ? router.push(next) : load())} /></div>;
 
   return (
     <div className="wrap" style={{ paddingBottom: 60 }}>

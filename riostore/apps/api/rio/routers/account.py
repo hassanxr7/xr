@@ -59,7 +59,7 @@ class LoginIn(BaseModel):
 def login(data: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     rate_limit(request, "login", 10, 600)
     ident = data.login.strip()
-    user = db.scalar(select(User).where(or_(User.email == ident.lower(), User.phone == clean_phone(ident))))
+    user = db.scalar(select(User).where(or_(User.email == ident.lower(), User.phone.in_(_phone_variants(ident)))))
     if user is None or not user.is_active or not verify_password(user.password_hash, data.password):
         raise HTTPException(401, "wrong_login")
     start_session(db, response, request, "user", user.id)
@@ -110,3 +110,10 @@ def wishlist_remove(product_id: int, user: User = Depends(require_user), db: Ses
     db.execute(delete(WishlistItem).where(WishlistItem.user_id == user.id, WishlistItem.product_id == product_id))
     db.commit()
     return {"ok": True}
+
+
+def _phone_variants(ident: str) -> list[str]:
+    """Sign-in by phone matches however the number was typed or stored (61..., 0061..., 252..., +252...)."""
+    from ..phone_auth import norm, variants
+    p = norm(ident)
+    return list({clean_phone(ident), *(variants(p) if p else [])})

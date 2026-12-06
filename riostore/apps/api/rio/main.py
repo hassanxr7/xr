@@ -46,3 +46,25 @@ if get_settings().environment != "production":
 app.include_router(shop.router)
 app.include_router(account.router)
 app.include_router(admin.router)
+
+from . import partners as _partners  # noqa: E402
+
+app.include_router(_partners.public)
+app.include_router(_partners.admin)
+
+from . import waafi as _waafi  # noqa: E402
+
+app.include_router(_waafi.router)
+
+from . import studio as _studio  # noqa: E402
+
+app.include_router(_studio.admin)
+app.include_router(_studio.public)
+
+from . import phone_auth as _phone_auth  # noqa: E402
+
+app.include_router(_phone_auth.router)
+
+from . import admin_customers as _admin_customers  # noqa: E402
+
+app.include_router(_admin_customers.router)

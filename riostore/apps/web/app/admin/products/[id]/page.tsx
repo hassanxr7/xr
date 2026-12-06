@@ -1,5 +1,6 @@
 "use client";
 
+import { AiStudioCard, SizeChartCard } from "@/components/admin/ProductExtras";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -137,6 +138,8 @@ export default function ProductEditor() {
                 </div>
               ))}
             </div>
+            {!isNew && <SizeChartCard pid={p.id as number} />}
+            {!isNew && <AiStudioCard pid={p.id as number} onDone={(x) => adopt(x as Parameters<typeof adopt>[0])} />}
             <div className="card">
               <h2>{L("Photos", "Sawirada")}</h2>
               {isNew ? <p className="muted">{L("Save the product first, then add photos.", "Marka hore kaydi alaabta, kadib ku dar sawirro.")}</p> : (

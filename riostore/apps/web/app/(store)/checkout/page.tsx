@@ -150,7 +150,7 @@ function Checkout() {
                 </label>
               ))}
             </div>
-            {method?.kind === "mobile" && (
+            {method?.kind === "mobile" && !(method as { api?: boolean }).api && (
               <div className="paybox">
                 <p>{t("co.payMobile", { amount: money(total), number: method.number || "" })}</p>
                 {ussd(method, total) && (

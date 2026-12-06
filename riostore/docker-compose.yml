@@ -30,6 +30,12 @@ services:
       RIO_MEDIA_DIR: /data/media
       RIO_COOKIE_SECURE: "true"
       RIO_ENVIRONMENT: production
+      RIO_SMTP_HOST: ${SMTP_HOST:-}
+      RIO_SMTP_PORT: ${SMTP_PORT:-465}
+      RIO_SMTP_USER: ${SMTP_USER:-}
+      RIO_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      RIO_SMTP_FROM: ${SMTP_FROM:-}
+      RIO_PARTNERS_INBOX: ${PARTNERS_INBOX:-}
       WEB_CONCURRENCY: ${API_WORKERS:-3}
     volumes:
       - media:/data/media

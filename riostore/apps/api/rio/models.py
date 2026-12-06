@@ -93,6 +93,7 @@ class User(Base):
     is_partner: Mapped[bool] = mapped_column(Boolean, default=False)
     partner_code: Mapped[str | None] = mapped_column(String(40), unique=True)
     referred_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = _now()
 

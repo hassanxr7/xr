@@ -35,6 +35,17 @@ DEFAULTS: dict[str, str] = {
     "pay_card_enabled": "0",
     "stripe_secret_key": "",
     "stripe_webhook_secret": "",
+    "pay_waafi_enabled": "0",
+    "waafi_merchant_uid": "",
+    "waafi_api_user_id": "",
+    "waafi_api_key": "",
+    "waafi_sandbox": "0",
+    "openai_api_key": "",
+    "openai_image_model": "gpt-image-1.5",
+    "sms_enabled": "0",
+    "sms_hormuud_username": "",
+    "sms_hormuud_password": "",
+    "sms_sender_id": "",
     # Partner programme (used from phase 2). rate_bp = basis points: 300 = 3%.
     "partner_tiers": json.dumps([
         {"name": "Starter", "min_active": 0, "rate_bp": 300},
@@ -46,7 +57,7 @@ DEFAULTS: dict[str, str] = {
     "partner_cookie_days": "30",
 }
 
-SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret"}
+SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "waafi_merchant_uid", "waafi_api_user_id", "waafi_api_key", "openai_api_key", "sms_hormuud_password"}
 
 
 def all_settings(db: Session) -> dict[str, str]:
@@ -76,15 +87,20 @@ def enabled(data: dict[str, str], key: str) -> bool:
     return data.get(key, "0") in ("1", "true", "on")
 
 
+def waafi_ready(data: dict[str, str]) -> bool:
+    return data.get("pay_waafi_enabled") == "1" and all(data.get(k, "").strip() for k in ("waafi_merchant_uid", "waafi_api_user_id", "waafi_api_key"))
+
+
 def payment_methods(data: dict[str, str]) -> list[dict]:
     """Methods a customer can choose at checkout, with what they need to pay."""
     out = []
     labels = {"evc": "EVC Plus", "zaad": "Zaad", "sahal": "Sahal", "edahab": "eDahab"}
     for m in MOBILE_METHODS:
         number = data.get(f"pay_{m}_number", "").strip()
-        if enabled(data, f"pay_{m}_enabled") and number:
+        api_on = waafi_ready(data) and m in ("evc", "zaad", "sahal")
+        if enabled(data, f"pay_{m}_enabled") and (number or api_on):
             out.append({"id": m, "label": labels[m], "kind": "mobile", "number": number,
-                        "ussd": data.get(f"pay_{m}_ussd", "")})
+                        "ussd": data.get(f"pay_{m}_ussd", ""), "api": api_on})
     if enabled(data, "pay_card_enabled") and data.get("stripe_secret_key"):
         out.append({"id": "card", "label": "Visa / Mastercard", "kind": "card"})
     return out

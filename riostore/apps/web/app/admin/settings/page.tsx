@@ -76,6 +76,29 @@ export default function Settings() {
       </div>
 
       <div className="card">
+        <h2>{L("SMS codes (Hormuud SMS API)", "Code-ka SMS (Hormuud SMS API)")}</h2>
+        <label className="check"><input type="checkbox" checked={on("sms_enabled")} onChange={() => toggle("sms_enabled")} /><span>{L("Verify customer numbers by SMS code (sign-in, account creation, before EVC payment)", "Lambarrada macaamiisha ku xaqiiji code SMS ah (gelitaanka, abuurista akoonka, ka hor bixinta EVC)")}</span></label>
+        <div className="grid-form">
+          {text("sms_hormuud_username", L("Hormuud API username", "Hormuud API username"))}
+          {text("sms_hormuud_password", L("Hormuud API password", "Hormuud API password"))}
+          {text("sms_sender_id", L("Sender name (optional, must be approved by Hormuud)", "Magaca diraha (ikhtiyaari, Hormuud waa inay ansixisay)"))}
+        </div>
+        <p className="muted" style={{ fontSize: ".88rem" }}>{L("From business.hormuud.com: your username and the API PASSWORD on your profile. Each SMS is charged to your Hormuud account. While this is off, customers pay and sign in as before.", "Ka soo qaado business.hormuud.com: username-kaaga iyo API PASSWORD ee profile-kaaga ku yaal. SMS kasta waxaa laga jarayaa akoonkaaga Hormuud. Inta uu dansan yahay, macaamiishu sidii hore ayay wax u bixinayaan una galayaan.")}</p>
+        <h2>{L("AI photo studio (OpenAI)", "Istuudiyaha sawirrada AI (OpenAI)")}</h2>
+        <div className="grid-form">
+          {text("openai_api_key", L("OpenAI API key (sk-…)", "OpenAI API key (sk-…)"))}
+          {text("openai_image_model", L("Image model", "Moodalka sawirka"))}
+        </div>
+        <p className="muted" style={{ fontSize: ".88rem" }}>{L("Used by the AI photo studio on each product page. Images are charged to your OpenAI account. Leave the model as it is unless OpenAI tells you your key uses another one.", "Waxaa isticmaala istuudiyaha sawirrada AI ee bog kasta oo alaab. Sawirrada lacagtooda waxaa laga jarayaa akoonkaaga OpenAI. Moodalka sidiisa u daa ilaa OpenAI kuu sheego mid kale.")}</p>
+        <h2>WaafiPay API (EVC Plus · Zaad · Sahal)</h2>
+        <label className="check"><input type="checkbox" checked={on("pay_waafi_enabled")} onChange={() => toggle("pay_waafi_enabled")} /><span>{L("Send the payment request straight to the customer's phone (PIN prompt)", "Codsiga lacagta si toos ah ugu dir taleefanka macmiilka (PIN)")}</span></label>
+        <div className="grid-form">
+          {text("waafi_merchant_uid", "Merchant UID")}
+          {text("waafi_api_user_id", "API User ID")}
+          {text("waafi_api_key", "API Key")}
+        </div>
+        <label className="check"><input type="checkbox" checked={on("waafi_sandbox")} onChange={() => toggle("waafi_sandbox")} /><span>{L("Test mode (WaafiPay sandbox, no real money)", "Hab tijaabo (sandbox, lacag dhab ah ma aha)")}</span></label>
+        <p className="muted" style={{ fontSize: ".88rem" }}>{L("The three values come from your WaafiPay merchant account. After saving they are shown masked. With this on, EVC Plus, Zaad and Sahal orders are marked paid automatically when the customer approves.", "Saddexda xog waxaad ka heleysaa akoonkaaga WaafiPay. Kaydinta kadib waa la qarinayaa. Markuu shidan yahay, dalabyada EVC Plus, Zaad iyo Sahal si toos ah ayaa loo calaamadeeyaa in la bixiyay marka macmiilku aqbalo.")}</p>
         <h2>{L("Card payments (Stripe)", "Lacag bixinta kaarka (Stripe)")}</h2>
         <label className="check"><input type="checkbox" checked={on("pay_card_enabled")} onChange={() => toggle("pay_card_enabled")} /><span>{L("Accept Visa / Mastercard", "Aqbal Visa / Mastercard")}</span></label>
         <div className="grid-form">

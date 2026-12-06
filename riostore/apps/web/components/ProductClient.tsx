@@ -7,6 +7,8 @@ import { errorKey, pick } from "@/lib/i18n";
 import type { ProductDetail, Review } from "@/lib/types";
 import { HeartIcon } from "./Icons";
 import { useCart, useLang } from "./Providers";
+import { TryOn } from "./TryOn";
+import { SizeGuide } from "./SizeGuide";
 
 export function BuyBox({ p }: { p: ProductDetail }) {
   const { t, lang } = useLang();
@@ -72,6 +74,8 @@ export function BuyBox({ p }: { p: ProductDetail }) {
           <span style={{ width: 20, height: 20, display: "grid" }}><HeartIcon filled={saved} /></span>
         </button>
       </div>
+      <SizeGuide slug={p.slug} />
+      <TryOn p={p} onPick={(id) => { setVariant(id); setNeedSize(false); }} />
       <p className="muted" style={{ fontSize: ".9rem" }}>{t("product.exchange")}</p>
       <div className="acc">
         <details open>
