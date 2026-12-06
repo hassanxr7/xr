@@ -40,7 +40,10 @@ export default async function ProductPage({ params }: { params: Params }) {
       <div className="pdp">
         <div className="gallery">
           {p.images.map((img) => (
-            <div key={img.id} className="frame"><img src={img.url} alt={pick(lang, p.name)} /></div>
+            <div key={img.id} className="frame">
+              <img src={img.url} alt={pick(lang, p.name)} />
+              {img.kind === "model" && p.label_ai && <span className="ai-tag">{lang === "so" ? "Sawir AI" : "AI image"}</span>}
+            </div>
           ))}
         </div>
         <BuyBox p={p} />

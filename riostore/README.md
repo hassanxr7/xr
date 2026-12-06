@@ -58,6 +58,22 @@ gunzip -c backups/rio-20261201-0300.sql.gz | docker compose exec -T db psql -U r
 - **Manager**: + alaabta, stock-ga, qiimaha, magaalooyinka, macaamiisha, faallooyinka.
 - **Admin**: wax walba, oo ay ku jiraan shaqaalaha, settings-ka lacagta iyo diiwaanka falalka.
 
+### Dukaanka: till-ka, khasnajiyada iyo Telerivet (phase 6)
+1. **PIN-kaaga dhig**: Dashboard → *Khasnajiyada & till-ka* → PIN 4 god ah (password-kaaga ayaa la weydiinayaa).
+2. **Kombiyuutarka dukaanka till ka dhig**: isla boggaas → *Kombiyuutarkan till ka dhig*. Halkaas ku dar khasnajiyada (magac + PIN). Khasnajigu email uma baahna.
+3. Magacyada ayaa dhinaca shaashadda ka muuqda: khasnajigu magaciisa ayuu taabtaa oo PIN-kiisa geliyaa; wuxuu arkaa iibka oo kaliya. Maamuluhu magaciisa + PIN-kiisa ayuu ku soo noqdaa. *Xir* ayaa shaashadda xirta. 5 PIN oo khaldan → 5 daqiiqo ayuu xirmaa.
+4. **Iibka mobile-ka**: alaabta scan garee → EVC/Zaad/Sahal/eDahab → *Sug lacagta*. Tigidhku dhinaca sare ayuu ku sugaa oo macmiilka xiga ayaad adeegsan kartaa. Marka lacagta la diro → **HUBI LACAGTA**: SMS-ka Telerivet ayaa la eegaa (lacag isku mid ah, wakhtiga tigidhka kadib, SMS kasta hal mar) → rasiidka si otomaatig ah ayuu u daabacmaa, lambarka macmiilkana *Macaamiisha* ayuu galaa.
+5. **Telerivet**: app-ka Telerivet ku rakib taleefanka dukaanka (SIM-ka lacagta). telerivet.com → Services → *Webhook API* → URL: `https://riostore.net/api/payments/telerivet/webhook`, secret: ka samee mid dheer oo isla mid ku qor Settings → Telerivet. API key + Project ID (ikhtiyaari) waxay u oggolaanayaan *Hubi lacagta* in uu si toos ah u soo qaado SMS-ka. Dashboard → *SMS-ka lacagta* → *Tijaabi fariin* si aad u aragto in fariimahaaga si sax ah loo akhriyo. SMS ka yimid magac aan liiska ku jirin (EVCPlus, Zaad, …) lama aqbalo.
+6. **Daabacaadda rasiidka (printer 80mm/58mm)**: Chrome ku fur `--kiosk-printing` (Windows: shortcut → Target → `"chrome.exe" --kiosk-printing https://riostore.net/admin/pos`) si rasiidku u daabacmo iyada oo aan sanduuq la soo bixin. Settings → Rasiidka: cabbirka warqadda, qoraalka hoose.
+7. **Qiimaha**: maamuluhu wuxuu galiyaa qiimaha asalka, qiimaha iibka iyo *qiimaha ugu hooseeya*. Khasnajigu kama hoos dhigi karo. *Stock & faa'iido* (mulkiilaha kaliya): lacagta stock-ga ku jirta, faa'iidada, dhimista la oggol yahay.
+8. **Alaabta demo-ga**: Settings → hoos → *Ka saar xogta demo-ga* (mulkiilaha, password + qor REMOVE).
+
+### Istuudiyaha AI iyo dalacsiinta
+- **Istuudiyaha AI**: sawir alaabta (hore/gadaal/dhinac, midab kasta) → AI-gu wuu kala saaraa, qoraalka ayuu qoraa, sawirada dukaanka iyo sawirada xayeysiiska (moodeel Soomaali iyo Yurub ah, dhammaan AI-gu sameeyay) ayuu sameeyaa → stock-ga cabbir kasta geli → *Samee alaabta*. Furayaasha: Anthropic (akhrinta/qoraalka) iyo Gemini (sawirada) → Settings.
+- **Macaamiisha & dalacsiinta**: lambar kasta oo lacag ku iibsada si otomaatig ah ayuu u kaydsamaa. U dir SMS ama WhatsApp: dhammaan, kuwa lacagta ugu badan bixiyay, ama kuwa ugu badan wax iibsaday. Kuwa ku jawaaba JOOJI/STOP mar dambe looma diro.
+- **Hormuud SMS**: Settings → *Dalacsiinta* → username, password, sender ID (Hormuud ayaa ku siinaya). Haddii Hormuud ku siiyo URL kale, URL-yada token/send ayaad halkaas ka beddeli kartaa. Ama dooro Telerivet si SMS-ka taleefanka dukaanka uga baxo.
+- **WhatsApp dalacsiin**: Meta waxay u baahan tahay template la oggolaaday oo leh hal doorsoome `{{1}}`; magaciisa iyo luqadda Settings ku qor.
+
 ---
 
 ## English: install on the VPS
@@ -141,5 +157,15 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - **WhatsApp Business** (optional): Settings → WhatsApp Business. In Meta for Developers set the webhook to `https://riostore.net/api/whatsapp/webhook` with your verify token and subscribe to `messages`. Incoming messages are signature-checked with the app secret; replies from the Inbox go back to WhatsApp (Meta allows free replies within 24 hours of the customer's last message).
 - Conversations with no activity for 14 days close themselves (the `worker` container).
 
+### Shop till, cashiers and mobile money (phase 6)
+- **Till**: a manager sets a 4-digit PIN (Dashboard → Cashiers & till), opens the till on the shop computer and adds cashiers (name + PIN, no email). Names sit in the sidebar; tap a name and enter the PIN to switch. Cashiers see the till and their own sales only. 5 wrong PINs lock that person for 5 minutes; the till device cookie lasts 16 hours.
+- **Parked sales**: mobile-money sales wait as tickets while the next customer is served. *Check payment* matches a Telerivet SMS (sender allowlist, exact amount, received after the ticket opened, each SMS used once), then marks the sale paid and prints the receipt. Managers can confirm by hand with a reference.
+- **Telerivet**: webhook `https://riostore.net/api/payments/telerivet/webhook` with the secret from Settings → Telerivet; the API key and project ID let the till fetch messages directly. Dashboard → *Payment SMS* lists every message and has a parser test.
+- **Receipts**: `/admin/receipt/{id}`, 80 mm or 58 mm, with a QR to the order page. For silent printing run Chrome with `--kiosk-printing`.
+- **Prices and profit**: cost, selling price and lowest allowed price per product; sales record list price and cost, so the owner's *Stock & profit* and *Sales log* show margins. Cashiers never see cost.
+- **AI product studio**: photos → Claude reads the garment and writes copy (Anthropic key) → Gemini makes clean shop shots and advert shots on AI-generated, fictional models (Gemini key; the image model is a setting). One product per colour, linked as colour options in the shop; advert images carry an "AI" label.
+- **Customers & offers**: every paid order saves the payer's number. Send SMS (Hormuud SMS API or Telerivet) or WhatsApp (approved template with `{{1}}`) to everyone, the top spenders or the most frequent buyers. STOP/JOOJI replies opt out. The Hormuud token and send URLs are settings in case Hormuud issues different ones.
+- **Demo cleanup**: Settings → bottom → remove demo products, orders, chats and customers (owner, password and typing REMOVE).
+
 ### Next phases
-6. iPhone and Android apps (Capacitor) · 7. riostore.ltd integration, Google/Instagram/TikTok feeds.
+7. iPhone and Android apps (Capacitor) · 8. riostore.ltd integration, Google/Instagram/TikTok feeds.

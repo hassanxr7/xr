@@ -63,9 +63,41 @@ DEFAULTS: dict[str, str] = {
     "whatsapp_app_secret": "",
     "whatsapp_verify_token": "",
     "whatsapp_api_version": "v23.0",
+    # Telerivet: the shop phone forwards mobile-money SMS so the till can confirm payments by itself.
+    "telerivet_enabled": "0",
+    "telerivet_webhook_secret": "",
+    "telerivet_api_key": "",
+    "telerivet_project_id": "",
+    "telerivet_phone_id": "",
+    # Sender names / short codes of the money services, as they appear in "From" on the shop phone.
+    "sms_senders": "EVCPlus, 192, Zaad, ZAAD, Telesom, eDahab, Sahal",
+    "sms_match_minutes": "180",
+    "sms_auto_confirm_online": "1",
+    # Receipt printed at the till
+    "receipt_header": "Rio Store\nMogadishu, Somalia",
+    "receipt_footer_so": "Mahadsanid! Alaabta waxaa lagu beddeli karaa 7 maalmood gudahood, rasiidkan iyo calaamadda oo la socda.",
+    "receipt_footer_en": "Thank you! Exchanges within 7 days with this receipt and the tags attached.",
+    "receipt_paper": "80",
+    "receipt_auto_print": "1",
+    # Offers to customers. SMS goes through the Hormuud SMS API, or through the shop phone with Telerivet.
+    "sms_provider": "hormuud",
+    "hormuud_username": "",
+    "hormuud_password": "",
+    "hormuud_sender_id": "",
+    "hormuud_token_url": "https://smsapi.hormuud.com/token",
+    "hormuud_send_url": "https://smsapi.hormuud.com/api/SendSMS",
+    "marketing_sms_footer": "Jooji: ku jawaab JOOJI",
+    # WhatsApp offers need a template approved by Meta with one variable ({{1}}) for the offer text.
+    "whatsapp_marketing_template": "",
+    "whatsapp_marketing_lang": "so",
+    # AI product studio: Claude reads the photos; an image model draws studio and on-model pictures.
+    "gemini_api_key": "",
+    "studio_image_model": "gemini-2.5-flash-image",
+    "studio_label_ai": "1",
 }
 
-SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "anthropic_api_key", "whatsapp_token", "whatsapp_app_secret"}
+SECRET_KEYS = {"stripe_secret_key", "stripe_webhook_secret", "anthropic_api_key", "whatsapp_token", "whatsapp_app_secret",
+               "telerivet_webhook_secret", "telerivet_api_key", "gemini_api_key", "hormuud_password"}
 
 
 def all_settings(db: Session) -> dict[str, str]:

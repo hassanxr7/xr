@@ -8,8 +8,7 @@ from sqlalchemy import text
 from .config import get_settings
 from .db import session_factory
 from .realtime import hub
-from .routers import account, admin, admin_chat, chat, fitapi, partner, shop
-
+from .routers import account, admin, admin_chat, chat, fitapi, marketing, partner, pos, reports, shop, sms, studio, till
 
 
 @asynccontextmanager
@@ -25,7 +24,7 @@ app = FastAPI(title="Rio Store API", version="1.0.0", lifespan=lifespan,
 
 # Requests that change data must carry this header. Browsers never add it to cross-site
 # form posts, so a page on another site cannot act with a customer's or staff member's cookies.
-_NO_HEADER_NEEDED = {"/api/payments/stripe/webhook", "/api/whatsapp/webhook"}
+_NO_HEADER_NEEDED = {"/api/payments/stripe/webhook", "/api/whatsapp/webhook", "/api/payments/telerivet/webhook"}
 
 
 @app.middleware("http")
@@ -62,3 +61,9 @@ app.include_router(partner.router)
 app.include_router(fitapi.router)
 app.include_router(chat.router)
 app.include_router(admin_chat.router)
+app.include_router(till.router)
+app.include_router(pos.router)
+app.include_router(sms.router)
+app.include_router(reports.router)
+app.include_router(studio.router)
+app.include_router(marketing.router)

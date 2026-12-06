@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useLang } from "@/components/Providers";
 import { api } from "@/lib/api";
+import { TillLock, TillPeople, useTill } from "./Till";
 
 export type StaffMe = { id: number; name: string; email: string; role: "admin" | "manager" | "cashier"; totp_enabled: boolean };
 const level = { cashier: 1, manager: 2, admin: 3 } as const;
@@ -33,12 +34,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [payouts, setPayouts] = useState(0);
   const [inbox, setInbox] = useState(0);
   const [open, setOpen] = useState(false);
+  const [out, setOut] = useState(false);
   const isLogin = path === "/admin/login";
+  const isPrint = path.startsWith("/admin/receipt");
+  const { state: till, reload: reloadTill } = useTill();
 
   useEffect(() => {
     if (isLogin) return;
-    api<StaffMe>("/api/admin/me").then(setMe).catch(() => router.replace("/admin/login"));
-  }, [isLogin, router]);
+    api<StaffMe>("/api/admin/me").then((m) => { setMe(m); setOut(false); }).catch(() => setOut(true));
+  }, [isLogin, router, path]);
+  // Signed out: an opened till shows its lock screen; anywhere else goes to the login page.
+  useEffect(() => {
+    if (out && till && !till.till) router.replace("/admin/login");
+  }, [out, till, router]);
   useEffect(() => {
     if (!me) return;
     const load = () => {
@@ -52,7 +60,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [me, path]);
   useEffect(() => setOpen(false), [path]);
 
-  if (isLogin) return <>{children}</>;
+  const switched = () => window.location.assign("/admin/pos");
+  if (isLogin || isPrint) return <>{children}</>;
+  if (out && till?.till && "operators" in till) return <TillLock state={till} L={L} onSwitched={switched} />;
   if (!me) return <div className="ad-login"><span className="spinner" style={{ color: "#fff" }} /></div>;
 
   const can = (r: StaffMe["role"]) => level[me.role] >= level[r];
@@ -61,13 +71,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/orders", label: L("Orders", "Dalabyada"), role: "cashier", count: check },
     { href: "/admin/inbox", label: L("Inbox", "Fariimaha"), role: "cashier", count: inbox },
     { href: "/admin/pos", label: L("Shop till (POS)", "Iibka dukaanka (POS)"), role: "cashier" },
+    { href: "/admin/sales", label: me.role === "cashier" ? L("My sales", "Iibkayga") : L("Sales log", "Diiwaanka iibka"), role: "cashier" },
+    { href: "/admin/sms", label: L("Payment SMS", "SMS-ka lacagta"), role: "manager" },
     { href: "/admin/products", label: L("Products", "Alaabta"), role: "cashier", group: L("Catalogue", "Alaabta") },
+    { href: "/admin/studio", label: L("AI product studio", "Istuudiyaha AI"), role: "manager" },
+    { href: "/admin/stock", label: L("Stock & profit", "Stock & faa'iido"), role: "admin" },
     { href: "/admin/categories", label: L("Categories", "Qaybaha"), role: "manager" },
     { href: "/admin/zones", label: L("Delivery cities", "Magaalooyinka keenista"), role: "cashier" },
     { href: "/admin/insights", label: L("What people look at", "Waxa dadku eegaan"), role: "manager" },
     { href: "/admin/partners", label: L("Partners", "Partners"), role: "manager", group: L("Partners", "Partners") },
     { href: "/admin/payouts", label: L("Payouts", "Lacag-bixinta"), role: "manager", count: payouts },
-    { href: "/admin/customers", label: L("Customers", "Macaamiisha"), role: "manager", group: L("People", "Dadka") },
+    { href: "/admin/customers", label: L("Customer accounts", "Account-yada macaamiisha"), role: "manager", group: L("People", "Dadka") },
+    { href: "/admin/marketing", label: L("Customers & offers", "Macaamiisha & dalacsiin"), role: "manager" },
+    { href: "/admin/team", label: L("Cashiers & till", "Khasnajiyada & till"), role: "manager" },
     { href: "/admin/reviews", label: L("Reviews", "Faallooyinka"), role: "manager" },
     { href: "/admin/staff", label: L("Staff", "Shaqaalaha"), role: "admin" },
     { href: "/admin/settings", label: L("Settings", "Settings"), role: "admin", group: L("System", "Nidaamka") },
@@ -78,6 +94,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     await api("/api/admin/logout", { method: "POST" });
     router.replace("/admin/login");
   };
+  const lock = async () => {
+    await api("/api/admin/till/lock", { method: "POST" });
+    setMe(null);
+    setOut(true);
+    void reloadTill();
+  };
+  const onTill = till?.till && "operators" in till ? till : null;
 
   return (
     <StaffContext.Provider value={{ me, can, L }}>
@@ -88,6 +111,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
         <aside className={`ad-side${open ? " open" : ""}`}>
           <Link href="/admin" className="logo" style={{ fontSize: "1.4rem" }}>RIO <small>ADMIN</small></Link>
+          {onTill && (
+            <div className="ad-till">
+              <div className="grp" style={{ padding: "0 2px 6px" }}>{L("On this till", "Till-kan")} · {onTill.till.name}</div>
+              <TillPeople state={onTill} L={L} current={me.id} onSwitched={switched} dark />
+              <button type="button" className="ad-lock" onClick={lock}>{L("Lock till", "Xir till-ka")}</button>
+            </div>
+          )}
           {nav.filter((n) => can(n.role)).map((n) => (
             <div key={n.href}>
               {n.group && <div className="grp">{n.group}</div>}
@@ -146,6 +176,30 @@ export function errText(code: string, L: (en: string, so: string) => string) {
     not_allowed: ["Your role can't do this.", "Doorkaagu ma samayn karo tan."],
     cannot_refund: ["Only paid, sent or delivered orders can be refunded.", "Kaliya dalab la bixiyay, la diray ama la keenay ayaa la celin karaa."],
     bad_partner_tiers: ["Partner tiers are not valid.", "Heerarka partner-ka sax ma aha."],
+    below_floor: ["That price is below the lowest price allowed for this item.", "Qiimahaasi wuu ka hooseeyaa qiimaha ugu hooseeya ee alaabtan loo oggol yahay."],
+    cash_short: ["The cash given is less than the total.", "Lacagta la bixiyay way ka yar tahay wadarta."],
+    pin_too_simple: ["Use 4 digits that are not all the same or 1234.", "Isticmaal 4 god oo aan isku mid ahayn, aanan ahayn 1234."],
+    pin_required: ["Set your own 4-digit PIN first.", "Marka hore dhig PIN-kaaga 4ta god ah."],
+    wrong_password: ["That password is not correct.", "Password-kaasi sax ma aha."],
+    manager_confirms: ["Only a manager can confirm mobile money by hand. Use Check payment.", "Kaliya maamule ayaa gacanta ku xaqiijin kara. Isticmaal Hubi lacagta."],
+    check_payment_first: ["Park the ticket and use Check payment for mobile money.", "Rasiidka dhig sugitaan, kadib riix Hubi lacagta."],
+    sms_already_used: ["That SMS has already paid for another sale.", "SMS-kaas iib kale ayuu horey u bixiyay."],
+    sms_not_usable: ["That SMS can't pay this sale.", "SMS-kaasi ma bixin karo iibkan."],
+    amount_mismatch: ["The SMS amount is not the same as the total.", "Lacagta SMS-ka kuma eka wadarta."],
+    reference_required: ["Write the transaction ID.", "Qor lambarka transaction-ka."],
+    unknown_barcode: ["No item with that barcode.", "Alaab barcode-kaas leh ma jirto."],
+    floor_above_price: ["The lowest price can't be above the selling price.", "Qiimaha ugu hooseeya kama sarrayn karo qiimaha iibka."],
+    slug_sku_or_barcode_taken: ["That web address, SKU or barcode is already used.", "Link-gaas, SKU-gaas ama barcode-kaas waa la isticmaalay."],
+    type_remove: ["Type REMOVE to confirm.", "Qor REMOVE si aad u xaqiijiso."],
+    telerivet_api_not_set: ["Add the Telerivet API key and project ID in Settings.", "Ku dar furaha API iyo project ID ee Telerivet Settings-ka."],
+    order_not_found: ["No order with that number.", "Dalab lambarkaas leh ma jiro."],
+    busy: ["Still working on the last step. Wait a moment.", "Weli tallaabadii hore ayaa socota. Wax yar sug."],
+    no_usable_photos: ["No usable photos for these colours.", "Sawir la isticmaali karo oo midabadan ah ma jiro."],
+    too_many_pictures: ["Too many pictures in this job. Remove some first.", "Sawiro aad u badan. Qaar ka saar marka hore."],
+    photos_1_to_12: ["Choose 1 to 12 photos.", "Dooro 1 ilaa 12 sawir."],
+    bad_dates: ["Check the dates.", "Hubi taariikhaha."],
+    bad_phone: ["That phone number is not valid.", "Lambarkaasi sax ma aha."],
+    no_recipients: ["Nobody matches this choice.", "Cidna kuma beegna doorashadan."],
   };
   const v = m[code];
   return v ? L(v[0], v[1]) : L("Something went wrong. Try again.", "Wax ayaa qaldamay. Isku day mar kale.");

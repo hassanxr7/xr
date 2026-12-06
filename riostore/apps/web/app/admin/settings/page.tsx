@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DemoCleanup } from "@/components/admin/DemoCleanup";
 import { errText, useL } from "@/components/admin/Shell";
 import { api, ApiError } from "@/lib/api";
 
@@ -41,6 +42,7 @@ export default function Settings() {
   );
 
   return (
+    <>
     <form onSubmit={save} style={{ display: "grid", gap: 14 }}>
       <div className="ad-top">
         <h1>{L("Settings", "Settings")}</h1>
@@ -126,6 +128,64 @@ export default function Settings() {
           {L("WhatsApp only allows free replies within 24 hours of the customer's last message.", "WhatsApp wuxuu oggol yahay jawaab xor ah oo kaliya 24 saacadood gudahood fariintii u dambeysay ee macmiilka.")}</p>
       </div>
 
+
+      <div className="card">
+        <h2>{L("Mobile money SMS (Telerivet)", "SMS-ka lacagta mobile-ka (Telerivet)")}</h2>
+        <p className="muted">{L("The shop phone runs the Telerivet app and forwards every SMS here. When a customer pays, the till reads the amount from the EVC Plus / Zaad / Sahal / eDahab message and confirms the sale by itself. In Telerivet: Services → Webhook API, with the URL below and this secret.",
+          "Taleefanka dukaanka wuxuu wataa app-ka Telerivet oo SMS kasta halkan u soo gudbiya. Marka macmiil bixiyo, till-ku wuxuu ka akhriyaa lacagta fariinta EVC Plus / Zaad / Sahal / eDahab oo iskiis u xaqiijiyaa iibka. Telerivet-ka: Services → Webhook API, link-ga hoose iyo secret-kan.")}</p>
+        <label className="check"><input type="checkbox" checked={on("telerivet_enabled")} onChange={() => toggle("telerivet_enabled")} /><span>{L("Read payment SMS from the shop phone", "Ka akhri SMS-ka lacagta taleefanka dukaanka")}</span></label>
+        <div className="grid-form">
+          {text("telerivet_webhook_secret", L("Webhook secret (from Telerivet)", "Webhook secret (Telerivet)"))}
+          {text("telerivet_api_key", L("API key (optional: lets the till fetch messages itself)", "API key (ikhtiyaari)"))}
+          {text("telerivet_project_id", "Project ID", "PJ…")}
+          {text("telerivet_phone_id", L("Phone ID (optional, if the project has several phones)", "Phone ID (ikhtiyaari)"), "PN…")}
+          {text("sms_match_minutes", L("Accept payments up to this many minutes old", "Aqbal lacagaha ilaa daqiiqadahan"), "180")}
+          <label className="check"><input type="checkbox" checked={on("sms_auto_confirm_online")} onChange={() => toggle("sms_auto_confirm_online")} /><span>{L("Also confirm online orders when the SMS amount and phone match", "Sidoo kale xaqiiji dalabyada online marka lacagta iyo taleefanku is waafaqaan")}</span></label>
+          <div className="field full"><label htmlFor="sms_senders">{L("Money-service senders (as shown in \"From\" on the phone, comma separated). Messages from anyone else never count as payment.", "Diraha adeegyada lacagta (sida \"From\" ugu muuqdo, comma ku kala saar). Fariin qof kale ka timid lacag looma tirinayo.")}</label>
+            <input id="sms_senders" className="input" value={s.sms_senders || ""} onChange={(e) => set("sms_senders", e.target.value)} /></div>
+        </div>
+        <p className="muted" style={{ fontSize: ".88rem" }}>Webhook URL: <code>{site}/api/payments/telerivet/webhook</code></p>
+      </div>
+
+      <div className="card">
+        <h2>{L("Receipt", "Rasiidka")}</h2>
+        <div className="grid-form">
+          <div className="field"><label htmlFor="receipt_header">{L("Top lines (address, etc.)", "Xariiqyada sare (cinwaan iwm)")}</label><textarea id="receipt_header" className="textarea" rows={3} value={s.receipt_header || ""} onChange={(e) => set("receipt_header", e.target.value)} /></div>
+          <div className="field"><label htmlFor="receipt_paper">{L("Paper width", "Ballaca waraaqda")}</label><select id="receipt_paper" className="select" value={s.receipt_paper} onChange={(e) => set("receipt_paper", e.target.value)}><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
+          {text("receipt_footer_so", L("Bottom line (Somali)", "Xariiqda hoose (Soomaali)"))}
+          {text("receipt_footer_en", L("Bottom line (English)", "Xariiqda hoose (English)"))}
+          <label className="check"><input type="checkbox" checked={on("receipt_auto_print")} onChange={() => toggle("receipt_auto_print")} /><span>{L("Print the receipt as soon as a sale is paid", "Daabac rasiidka marka iibka la bixiyo")}</span></label>
+        </div>
+        <p className="muted" style={{ fontSize: ".88rem" }}>{L("To print without the print window, start Chrome on the till computer with --kiosk-printing and set the receipt printer as default.", "Si aan daaqadda daabacaadda u soo bixin, Chrome-ka till-ka ku fur --kiosk-printing oo printer-ka rasiidka ka dhig default.")}</p>
+      </div>
+
+      <div className="card">
+        <h2>{L("Offers by SMS and WhatsApp", "Dalacsiinta SMS iyo WhatsApp")}</h2>
+        <p className="muted">{L("Used by Customers & offers. Enter the account details Hormuud gives you for its SMS API. Or send through the shop phone with Telerivet (uses the phone's own SMS bundle).",
+          "Waxaa isticmaala Macaamiisha & dalacsiinta. Geli xogta account-ka ee Hormuud kuu siiso API-ga SMS-ka. Ama ku dir taleefanka dukaanka adoo isticmaalaya Telerivet.")}</p>
+        <div className="grid-form">
+          <div className="field"><label htmlFor="sms_provider">{L("Send SMS through", "SMS-ka ku dir")}</label><select id="sms_provider" className="select" value={s.sms_provider} onChange={(e) => set("sms_provider", e.target.value)}><option value="hormuud">Hormuud SMS API</option><option value="telerivet">{L("Shop phone (Telerivet)", "Taleefanka dukaanka (Telerivet)")}</option></select></div>
+          {text("hormuud_sender_id", L("Sender ID (approved by Hormuud)", "Sender ID (Hormuud ay oggolaatay)"), "RIOSTORE")}
+          {text("hormuud_username", L("Hormuud username", "Username-ka Hormuud"))}
+          {text("hormuud_password", L("Hormuud password", "Password-ka Hormuud"))}
+          {text("hormuud_token_url", L("Token address", "Cinwaanka token-ka"))}
+          {text("hormuud_send_url", L("Send address", "Cinwaanka dirista"))}
+          {text("marketing_sms_footer", L("Last line of every offer SMS", "Xariiqda u dambeysa ee SMS kasta"))}
+          {text("whatsapp_marketing_template", L("WhatsApp offer template name (approved by Meta, with {{1}} for the text)", "Magaca template-ka WhatsApp (Meta ay oggolaatay, {{1}} qoraalka)"))}
+          {text("whatsapp_marketing_lang", L("Template language code", "Luqadda template-ka"), "so")}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>{L("AI product studio", "Istuudiyaha AI")}</h2>
+        <p className="muted">{L("Claude (the Anthropic key above) reads the photos and writes the text. Google Gemini draws studio photos and advert photos on models. Get a key at Google AI Studio.", "Claude (furaha Anthropic) ayaa akhriya sawirada oo qora qoraalka. Google Gemini ayaa sawira sawirada istuudiyaha iyo xayeysiiska. Furaha ka hel Google AI Studio.")}</p>
+        <div className="grid-form">
+          {text("gemini_api_key", "Gemini API key")}
+          {text("studio_image_model", L("Image model", "Model-ka sawirka"), "gemini-2.5-flash-image")}
+          <label className="check"><input type="checkbox" checked={on("studio_label_ai")} onChange={() => toggle("studio_label_ai")} /><span>{L("Mark advert photos as AI-made on the shop page", "Ku calaamadee sawirada xayeysiiska in AI sameeyay")}</span></label>
+        </div>
+      </div>
+
       <div className="card">
         <h2>{L("Partner programme", "Barnaamijka partners-ka")}</h2>
         <p className="muted">{L("Used when the partner portal opens (phase 2). Customers a partner brings earn the partner a percentage of everything they buy, for life. The rate grows with the number of active customers.", "Waxaa la isticmaalayaa marka partner portal-ku furmo (marxaladda 2). Macaamiisha partner keeno, partner-ku boqolley ayuu ka helayaa wax kasta oo ay iibsadaan, weligood. Boqolleydu way korodhaa marka dadka firfircoon bataan.")}</p>
@@ -146,5 +206,7 @@ export default function Settings() {
         </div>
       </div>
     </form>
+    <DemoCleanup L={L} />
+    </>
   );
 }

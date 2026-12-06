@@ -149,7 +149,7 @@ def seed_demo() -> None:
             p = Product(
                 slug=slug, name_en=en, name_so=so, category_id=cats[cat].id, gender=gender, garment=garment,
                 color_name=cname, color_hex=hexc, price_cents=price, compare_at_cents=compare, commission_cents=comm,
-                is_featured=i % 3 == 0,
+                is_featured=i % 3 == 0, is_demo=True, cost_cents=round(price * 0.45), min_price_cents=round(price * 0.9),
                 description_en=f"{en} in {cname.lower()}. Demo product: replace it with your own photos and text from the dashboard.",
                 description_so=f"{so}, midab {cname.lower()}. Alaab tusaale ah: ku beddel sawiradaada iyo qoraalkaaga dashboard-ka.",
             )
@@ -163,23 +163,28 @@ def seed_demo() -> None:
 
 
 def worker() -> None:
-    """Background jobs, every 5 minutes: move partner earnings whose returns window has passed into wallets."""
+    """Background jobs. Every minute: fetch payment SMS from Telerivet (backup for its webhook).
+    Every 5 minutes: move partner earnings past the returns window into wallets, close idle chats,
+    and put back the stock of till tickets nobody paid for within a day."""
     import time
 
-    from . import partners
+    from . import chat, orders, partners, sms_pay
 
+    tick = 0
     while True:
         try:
-            from . import chat
-
             with session_factory()() as db:
-                n = partners.release_due(db)
-                chat.close_idle(db)
-            if n:
-                print(f"released {n} commissions", flush=True)
+                sms_pay.poll(db, minutes=30)
+                if tick % 5 == 0:
+                    n = partners.release_due(db)
+                    chat.close_idle(db)
+                    orders.expire_store_tickets(db)
+                    if n:
+                        print(f"released {n} commissions", flush=True)
         except Exception as e:  # keep running; the next round retries
             print(f"worker error: {e}", flush=True)
-        time.sleep(300)
+        tick += 1
+        time.sleep(60)
 
 
 def main() -> None:

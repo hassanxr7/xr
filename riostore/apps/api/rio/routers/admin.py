@@ -165,8 +165,9 @@ def dashboard(staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 # Products and categories
 # ---------------------------------------------------------------------------
-def admin_product(p: Product) -> dict:
-    return {
+def admin_product(p: Product, money: bool = True) -> dict:
+    """money=False for cashiers: the shop's cost never leaves the server for them."""
+    out = {
         "id": p.id, "slug": p.slug, "name_en": p.name_en, "name_so": p.name_so,
         "description_en": p.description_en, "description_so": p.description_so,
         "category_id": p.category_id, "gender": p.gender, "garment": p.garment,
@@ -175,10 +176,19 @@ def admin_product(p: Product) -> dict:
         "is_active": p.is_active, "is_featured": p.is_featured, "showroom_display": p.showroom_display,
         "images": [{"id": i.id, "url": media(i.path), "thumb": media(i.thumb_path or i.path), "sort": i.sort}
                    for i in p.images],
-        "variants": [{"id": v.id, "size": v.size, "sku": v.sku, "stock": v.stock, "sort": v.sort} for v in p.variants],
+        "variants": [{"id": v.id, "size": v.size, "sku": v.sku, "barcode": v.barcode, "stock": v.stock, "sort": v.sort}
+                     for v in p.variants],
         "stock_total": sum(v.stock for v in p.variants),
+        "family": p.family, "is_demo": p.is_demo,
         "created_at": p.created_at.isoformat() if p.created_at else None,
     }
+    if money:
+        out.update({"cost_cents": p.cost_cents, "min_price_cents": p.min_price_cents})
+    return out
+
+
+def _sees_money(staff: Staff) -> bool:
+    return staff.role in ("manager", "admin")
 
 
 def slugify(s: str) -> str:
@@ -194,13 +204,14 @@ def list_products(staff: Staff = Depends(cashier), db: Session = Depends(get_db)
         stmt = stmt.where(or_(Product.name_en.ilike(f"%{q}%"), Product.name_so.ilike(f"%{q}%"), Product.slug.ilike(f"%{q}%")))
     if status != "all":
         stmt = stmt.where(Product.is_active == (status == "active"))
-    return [admin_product(p) for p in db.scalars(stmt.order_by(Product.id.desc())).unique()]
+    return [admin_product(p, _sees_money(staff)) for p in db.scalars(stmt.order_by(Product.id.desc())).unique()]
 
 
 class VariantIn(BaseModel):
     id: int | None = None
     size: str = Field(min_length=1, max_length=20)
     sku: str | None = Field(None, max_length=60)
+    barcode: str | None = Field(None, max_length=64)
     stock: int = Field(ge=0, le=100000)
 
 
@@ -219,6 +230,8 @@ class ProductIn(BaseModel):
     price_cents: int = Field(ge=0, le=10_000_000)
     compare_at_cents: int | None = Field(None, ge=0, le=10_000_000)
     commission_cents: int = Field(0, ge=0, le=10_000_000)
+    cost_cents: int | None = Field(None, ge=0, le=10_000_000)
+    min_price_cents: int | None = Field(None, ge=0, le=10_000_000)
     is_active: bool = True
     is_featured: bool = False
     showroom_display: Literal["auto", "mannequin", "rail", "table", "hidden"] = "auto"
@@ -228,9 +241,11 @@ class ProductIn(BaseModel):
 def _apply_product(db: Session, p: Product, data: ProductIn) -> None:
     if data.commission_cents > data.price_cents:
         raise HTTPException(422, "commission_above_price")
+    if data.min_price_cents is not None and data.min_price_cents > data.price_cents:
+        raise HTTPException(422, "floor_above_price")
     for f in ("name_en", "name_so", "description_en", "description_so", "category_id", "gender", "garment",
               "color_name", "color_hex", "price_cents", "compare_at_cents", "commission_cents", "is_active", "is_featured",
-              "showroom_display"):
+              "showroom_display", "cost_cents", "min_price_cents"):
         setattr(p, f, getattr(data, f))
     p.slug = slugify(data.slug or data.name_en)
     sizes = [v.size.strip().upper() for v in data.variants]
@@ -248,6 +263,7 @@ def _apply_product(db: Session, p: Product, data: ProductIn) -> None:
             v = Variant()
             p.variants.append(v)
         v.size, v.sku, v.stock, v.sort = vin.size.strip().upper(), (vin.sku or None), vin.stock, i
+        v.barcode = (vin.barcode or "").strip() or None
 
 
 def _load_product(db: Session, pid: int) -> Product:
@@ -269,7 +285,7 @@ def create_product(data: ProductIn, request: Request, staff: Staff = Depends(man
         db.flush()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "slug_or_sku_taken")
+        raise HTTPException(409, "slug_sku_or_barcode_taken")
     audit(db, request, staff, "product_created", f"{p.id} {p.name_en}")
     db.commit()
     return admin_product(_load_product(db, p.id))
@@ -277,7 +293,7 @@ def create_product(data: ProductIn, request: Request, staff: Staff = Depends(man
 
 @router.get("/products/{pid}")
 def get_product(pid: int, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
-    return admin_product(_load_product(db, pid))
+    return admin_product(_load_product(db, pid), _sees_money(staff))
 
 
 @router.put("/products/{pid}")
@@ -289,7 +305,7 @@ def update_product(pid: int, data: ProductIn, request: Request, staff: Staff = D
         db.flush()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "slug_or_sku_taken")
+        raise HTTPException(409, "slug_sku_or_barcode_taken")
     audit(db, request, staff, "product_updated", f"{p.id} {p.name_en}")
     db.commit()
     return admin_product(_load_product(db, pid))
@@ -439,8 +455,10 @@ def order_action(oid: int, action: Literal["confirm-payment", "ship", "deliver",
     o = _order(db, oid, lock=True)
     try:
         if action == "confirm-payment":
-            if o.payment_method == "card":
+            if o.payment_method == "card" and o.channel != "store":
                 raise svc.OrderError("card_confirms_itself")
+            if o.channel == "store" and o.payment_method != "card" and staff.role == "cashier":
+                raise svc.OrderError("manager_confirms")  # at the till, cashiers confirm mobile money from the SMS
             svc.mark_paid(db, o, staff, data.payment_ref)
         elif action == "ship":
             svc.ship(db, o, staff, data.note)
@@ -641,65 +659,6 @@ def audit_log(staff: Staff = Depends(admin_only), db: Session = Depends(get_db))
                       .order_by(AuditLog.id.desc()).limit(300)).all()
     return [{"id": a.id, "staff": n, "action": a.action, "detail": a.detail, "ip": a.ip,
              "at": a.created_at.isoformat()} for a, n in rows]
-
-
-# ---------------------------------------------------------------------------
-# Point of sale (walk-in customers)
-# ---------------------------------------------------------------------------
-class PosLine(BaseModel):
-    variant_id: int
-    qty: int = Field(ge=1, le=svc.MAX_QTY)
-
-
-class PosSaleIn(BaseModel):
-    items: list[PosLine] = Field(min_length=1, max_length=svc.MAX_LINES)
-    payment_method: Literal["cash", "evc", "zaad", "sahal", "edahab", "card"]
-    payment_ref: str = Field("", max_length=120)
-    promo_code: str = Field("", max_length=40)
-    customer_name: str = Field("", max_length=120)
-    customer_phone: str = Field("", max_length=32)
-
-
-@router.get("/pos/products")
-def pos_products(staff: Staff = Depends(cashier), db: Session = Depends(get_db), q: str = Query("", max_length=60)):
-    stmt = select(Product).where(Product.is_active).options(selectinload(Product.variants), selectinload(Product.images))
-    if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.outerjoin(Variant).where(or_(Product.name_en.ilike(like), Product.name_so.ilike(like), Variant.sku.ilike(like)))
-    rows = db.scalars(stmt.order_by(Product.name_en).limit(60)).unique()
-    return [{"id": p.id, "name": p.name_en, "name_so": p.name_so, "price_cents": p.price_cents,
-             "image": media((p.images[0].thumb_path or p.images[0].path) if p.images else ""),
-             "variants": [{"id": v.id, "size": v.size, "stock": v.stock, "sku": v.sku} for v in p.variants]} for p in rows]
-
-
-@router.get("/pos/partner")
-def pos_partner(code: str = "", phone: str = "", staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
-    """Who will earn from this sale: the promo code's partner, or the partner who referred this customer."""
-    conf = store_settings.all_settings(db)
-    p = pt.find_partner(db, code) if code.strip() else None
-    via = "code"
-    if not p and phone.strip():
-        digits = svc.phone_digits(phone)[-9:]
-        cust = db.scalar(select(User).where(User.phone.like(f"%{digits}"))) if len(digits) >= 7 else None
-        if cust and cust.referred_by_id:
-            p, via = db.get(User, cust.referred_by_id), "customer"
-    if not p or not p.is_partner or not p.partner_active:
-        raise HTTPException(404, "unknown_promo_code")
-    tier = pt.tier_for(db, p.id, conf)
-    return {"name": p.name, "code": p.partner_code, "rate_bp": tier["rate_bp"], "tier": tier["name"], "via": via}
-
-
-@router.post("/pos/sale")
-def pos_sale(data: PosSaleIn, request: Request, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
-    try:
-        o = svc.create_store_sale(db, [l.model_dump() for l in data.items], staff, data.payment_method, data.promo_code,
-                                  data.customer_name, data.customer_phone, data.payment_ref)
-    except svc.OrderError as e:
-        db.rollback()
-        raise HTTPException(409, {"code": e.code, **e.detail})
-    audit(db, request, staff, "pos_sale", f"{o.number} {o.total_cents}")
-    db.commit()
-    return _with_commissions(db, svc.load(db, o.number))
 
 
 # ---------------------------------------------------------------------------

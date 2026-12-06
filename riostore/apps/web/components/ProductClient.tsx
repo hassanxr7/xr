@@ -57,6 +57,15 @@ export function BuyBox({ p }: { p: ProductDetail }) {
             <span className="swatch" style={{ background: p.color_hex, width: 16, height: 16 }} /> {p.color_name}
           </span>
         </div>
+        {p.colors && p.colors.length > 1 && (
+          <div className="colors" role="group" aria-label={t("product.color")}>
+            {p.colors.map((c) => (
+              <Link key={c.slug} href={`/p/${c.slug}`} className={`color-opt${c.current ? " on" : ""}${c.in_stock ? "" : " out"}`} aria-current={c.current ? "true" : undefined} title={c.color_name} scroll={false}>
+                <span style={{ background: c.color_hex }} /><small>{c.color_name}</small>
+              </Link>
+            ))}
+          </div>
+        )}
         <span className="label">{needSize && !v ? <span className="error">{t("product.chooseSize")}</span> : t("product.size")}</span>
         <div className="sizes" role="group" aria-label={t("product.size")}>
           {p.variants.map((x) => (

@@ -5,7 +5,8 @@ export type LiveEvent =
   | { t: "msg"; c: number; m: ChatMsg; s: string; ai: boolean }
   | { t: "conv"; c: number; s: string; ai: boolean }
   | { t: "typing"; c: number; who: "staff" | "customer" }
-  | { t: "ping"; c: number };
+  | { t: "ping"; c: number }
+  | { t: "sms"; id: number; amount: number | null; status: string; order: number | null };
 
 /** A WebSocket to the API that reconnects by itself. `onState(false)` means: fall back to polling. */
 export function connectLive(path: string, onEvent: (e: LiveEvent) => void, onState: (open: boolean) => void) {

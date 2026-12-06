@@ -43,6 +43,10 @@ class Product(Base):
     price_cents: Mapped[int] = mapped_column(Integer)
     compare_at_cents: Mapped[int | None] = mapped_column(Integer)
     commission_cents: Mapped[int] = mapped_column(Integer, default=0)  # fixed partner payout per unit (phase 2)
+    cost_cents: Mapped[int | None] = mapped_column(Integer)  # what the shop paid per piece (owner and managers only)
+    min_price_cents: Mapped[int | None] = mapped_column(Integer)  # lowest price a cashier may discount to
+    family: Mapped[str | None] = mapped_column(String(40), index=True)  # same piece in other colours
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
     # Where the piece stands in the 3D showroom: auto | mannequin | rail | table | hidden
@@ -64,6 +68,7 @@ class ProductImage(Base):
     path: Mapped[str] = mapped_column(String(255))
     thumb_path: Mapped[str] = mapped_column(String(255), default="")
     sort: Mapped[int] = mapped_column(Integer, default=0)
+    kind: Mapped[str] = mapped_column(String(10), default="product", server_default="product")  # product | model
     product: Mapped[Product] = relationship(back_populates="images")
 
 
@@ -77,6 +82,7 @@ class Variant(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
     size: Mapped[str] = mapped_column(String(20))
     sku: Mapped[str | None] = mapped_column(String(60), unique=True)
+    barcode: Mapped[str | None] = mapped_column(String(64), unique=True)
     stock: Mapped[int] = mapped_column(Integer, default=0)
     sort: Mapped[int] = mapped_column(Integer, default=0)
     product: Mapped[Product] = relationship(back_populates="variants")
@@ -113,6 +119,10 @@ class Staff(Base):
     totp_secret: Mapped[str | None] = mapped_column(String(64))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    pin_hash: Mapped[str | None] = mapped_column(String(255))  # 4-digit PIN for switching at the shop till
+    pin_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    pin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"), index=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
 
@@ -177,7 +187,8 @@ class Order(Base):
     ref_code: Mapped[str] = mapped_column(String(40), default="")  # partner code from a link or typed promo code
     link_partner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     referrer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
-    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"), index=True)
+    cash_tendered_cents: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -200,6 +211,8 @@ class OrderItem(Base):
     qty: Mapped[int] = mapped_column(Integer)
     line_total_cents: Mapped[int] = mapped_column(Integer)
     commission_unit_cents: Mapped[int] = mapped_column(Integer, default=0)
+    list_price_cents: Mapped[int | None] = mapped_column(Integer)  # shelf price before a till discount
+    unit_cost_cents: Mapped[int | None] = mapped_column(Integer)  # cost at the time of sale, for profit
     order: Mapped[Order] = relationship(back_populates="items")
 
 
@@ -366,3 +379,85 @@ class ChatMessage(Base):
     body: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
     staff: Mapped["Staff | None"] = relationship()
+
+
+class TillDevice(Base):
+    """A shop computer a manager has opened as a till: staff on it switch with their name and PIN."""
+    __tablename__ = "till_devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80), default="")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    owner: Mapped[Staff] = relationship()
+
+
+class PaymentSms(Base):
+    """A mobile-money message received on the shop phone (through Telerivet) and the sale it paid for."""
+    __tablename__ = "payment_sms"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    provider: Mapped[str] = mapped_column(String(20), default="telerivet")
+    external_id: Mapped[str] = mapped_column(String(80), unique=True)
+    from_number: Mapped[str] = mapped_column(String(40), default="")
+    to_number: Mapped[str] = mapped_column(String(40), default="")
+    content: Mapped[str] = mapped_column(Text, default="")
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    method: Mapped[str] = mapped_column(String(10), default="")
+    amount_cents: Mapped[int | None] = mapped_column(Integer, index=True)
+    sender_phone: Mapped[str] = mapped_column(String(20), default="")
+    reference: Mapped[str] = mapped_column(String(60), default="")
+    status: Mapped[str] = mapped_column(String(10), default="unmatched", index=True)  # unmatched | matched | ignored
+    note: Mapped[str] = mapped_column(String(200), default="")
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"), index=True)
+    matched_by_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+
+
+class StudioJob(Base):
+    """AI product studio: the photos a manager uploaded, what Claude read from them, and the pictures made."""
+    __tablename__ = "studio_jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(12), default="new")  # new | analyzing | ready | generating | done | failed
+    error: Mapped[str] = mapped_column(String(300), default="")
+    inputs: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{path, thumb, color, angle}]
+    analysis: Mapped[str] = mapped_column(Text, default="{}")  # JSON from Claude, edited by the manager
+    outputs: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{id, kind, color, angle, look, path, thumb, status}]
+    product_ids: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class Contact(Base):
+    """A customer's phone number, saved automatically when a payment from it succeeds (for offers by SMS or WhatsApp)."""
+    __tablename__ = "contacts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), unique=True)  # 252 + 9 digits
+    name: Mapped[str] = mapped_column(String(120), default="")
+    source: Mapped[str] = mapped_column(String(10), default="store")  # store | online | sms
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    opted_out: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    first_seen: Mapped[datetime] = _now()
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Campaign(Base):
+    """An offer sent to many customers at once."""
+    __tablename__ = "campaigns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    channel: Mapped[str] = mapped_column(String(10))  # sms | whatsapp
+    audience: Mapped[str] = mapped_column(String(12))  # all | top_amount | top_orders
+    top_n: Mapped[int | None] = mapped_column(Integer)
+    min_spent_cents: Mapped[int] = mapped_column(Integer, default=0)
+    days: Mapped[int | None] = mapped_column(Integer)
+    message: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="sending")  # sending | done | failed
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    sent: Mapped[int] = mapped_column(Integer, default=0)
+    failed: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str] = mapped_column(String(300), default="")
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _now()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -592,3 +592,14 @@ a.fit-hint:hover { border-color: var(--ocean); }
   @keyframes chat-up { from { transform: translateY(30px); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .chat, .chat-typing i { animation: none; } }
+
+/* Product colours (same piece in other colours) and the AI-image label */
+.gallery .frame { position: relative; }
+.ai-tag { position: absolute; left: 12px; bottom: 12px; padding: 4px 9px; font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(10, 11, 13, .55); backdrop-filter: blur(6px); }
+.colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-opt { display: grid; justify-items: center; gap: 5px; padding: 6px; min-width: 58px; border: 1px solid var(--line); color: inherit; text-decoration: none; transition: border-color .2s; }
+.color-opt span { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.color-opt small { font-size: .7rem; color: var(--muted); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.color-opt:hover { border-color: var(--fg); }
+.color-opt.on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.color-opt.out span { opacity: .45; }

@@ -246,8 +246,8 @@ def test_store_sale_finds_referrer_by_phone(cashier):
     _, v = variant("pleated-skirt")
     info = cashier.get("/api/admin/pos/partner", params={"phone": phone}).json()
     assert info["code"] == code and info["via"] == "customer"
-    r = cashier.post("/api/admin/pos/sale", json={"items": [{"variant_id": v["id"], "qty": 1}], "payment_method": "evc",
-                                                   "payment_ref": "EVC9", "customer_phone": phone})
+    r = cashier.post("/api/admin/pos/sale", json={"items": [{"variant_id": v["id"], "qty": 1}], "payment_method": "cash",
+                                                   "customer_phone": phone})
     assert r.json()["commissions"][0]["code"] == code
 
 

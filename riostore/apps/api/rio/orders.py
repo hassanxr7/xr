@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
-from . import partners
+from . import contacts, partners
 from .models import DeliveryZone, Order, OrderEvent, OrderItem, Product, Staff, User, Variant
 
 MAX_QTY = 20
@@ -87,6 +87,7 @@ def quote(db: Session, items: list[dict], fulfilment: str = "delivery", zone_id:
             "name": {"en": p.name_en, "so": p.name_so}, "unit_price_cents": p.price_cents,
             "line_total_cents": line, "image": (img.thumb_path or img.path) if img else "",
             "commission_unit_cents": p.commission_cents, "stock": v.stock,
+            "cost_cents": p.cost_cents, "min_price_cents": p.min_price_cents,
         })
         q.subtotal_cents += line
     if fulfilment == "delivery" and zone_id:
@@ -149,6 +150,7 @@ def create_order(db: Session, data: dict, user_id: int | None, pickup_enabled: b
             product_id=line["product_id"], variant_id=line["variant_id"], name=line["name"]["en"], size=line["size"],
             image=line["image"], unit_price_cents=line["unit_price_cents"], qty=line["qty"],
             line_total_cents=line["line_total_cents"], commission_unit_cents=line["commission_unit_cents"],
+            list_price_cents=line["unit_price_cents"], unit_cost_cents=line["cost_cents"],
         ))
     partners.attribute(db, order, db.get(User, user_id) if user_id else None, order.ref_code)
     _event(order, "created")
@@ -183,8 +185,13 @@ def mark_paid(db: Session, order: Order, staff: Staff | None = None, ref: str = 
     if ref:
         order.payment_ref = ref[:120]
     _event(order, "paid", order.payment_ref, staff)
+    if order.channel == "store":  # the customer is standing at the till: handed over as soon as the money is in
+        order.status = "delivered"
+        order.delivered_at = order.paid_at
+        _event(order, "delivered", "handed over in store", staff)
     db.flush()
     partners.on_paid(db, order)
+    contacts.record(db, order)
     db.commit()
 
 
@@ -249,15 +256,33 @@ def refund(db: Session, order: Order, staff: Staff, reason: str) -> None:
 
 
 STORE_METHODS = ("cash", "evc", "zaad", "sahal", "edahab", "card")
+WAIT_METHODS = ("evc", "zaad", "sahal", "edahab", "card")  # can be parked until the money arrives
+
+
+def floor_price(line: dict) -> int:
+    """The lowest unit price the till may charge: the product's floor, or the shelf price when none is set."""
+    floor = line.get("min_price_cents")
+    return line["unit_price_cents"] if floor is None else min(floor, line["unit_price_cents"])
 
 
 def create_store_sale(db: Session, items: list[dict], staff: Staff, payment_method: str, promo_code: str = "",
-                      customer_name: str = "", customer_phone: str = "", payment_ref: str = "") -> Order:
-    """A walk-in sale recorded at the till: paid and handed over on the spot.
-    The partner is found from the promo code the customer gives, or from the customer's phone
-    when they already have an account that a partner referred."""
+                      customer_name: str = "", customer_phone: str = "", payment_ref: str = "",
+                      pay_now: bool = True, cash_tendered_cents: int | None = None) -> Order:
+    """A walk-in sale at the till.
+
+    pay_now: paid and handed over on the spot (cash, or money already confirmed).
+    Otherwise the ticket is parked as awaiting_payment with its stock held, while the cashier serves
+    the next customer; "check payment" completes it once the mobile-money SMS arrives.
+    Each item may carry unit_price_cents: a discount, never below the product's floor price.
+    The partner is found from the promo code, or from the customer's phone when a partner referred them."""
     if payment_method not in STORE_METHODS:
         raise OrderError("bad_payment_method")
+    if not pay_now and payment_method not in WAIT_METHODS:
+        raise OrderError("bad_payment_method")
+    prices: dict[int, int] = {}
+    for it in items:
+        if it.get("unit_price_cents") is not None:
+            prices.setdefault(int(it["variant_id"]), int(it["unit_price_cents"]))
     q = quote(db, items, "pickup", None, lock=True)
     if q.problems:
         db.rollback()
@@ -265,6 +290,21 @@ def create_store_sale(db: Session, items: list[dict], staff: Staff, payment_meth
     if not q.lines:
         db.rollback()
         raise OrderError("empty_cart")
+    subtotal = discount = 0
+    for line in q.lines:
+        unit = prices.get(line["variant_id"], line["unit_price_cents"])
+        if unit > line["unit_price_cents"]:
+            unit = line["unit_price_cents"]
+        if unit < floor_price(line):
+            db.rollback()
+            raise OrderError("below_floor", {"variant_id": line["variant_id"], "floor_cents": floor_price(line)})
+        line["charged"] = unit
+        subtotal += line["unit_price_cents"] * line["qty"]
+        discount += (line["unit_price_cents"] - unit) * line["qty"]
+    total = subtotal - discount
+    if pay_now and payment_method == "cash" and cash_tendered_cents is not None and cash_tendered_cents < total:
+        db.rollback()
+        raise OrderError("cash_short", {"total_cents": total})
     phone = clean_phone(customer_phone)
     code = promo_code.strip().upper()
     promo = partners.find_partner(db, code)
@@ -279,10 +319,13 @@ def create_store_sale(db: Session, items: list[dict], staff: Staff, payment_meth
     t = now()
     order = Order(
         number=f"RIO-{seq}", public_token=secrets.token_urlsafe(24), user_id=customer.id if customer else None,
-        channel="store", status="delivered", payment_method=payment_method, payment_ref=payment_ref.strip()[:120],
-        paid_at=t, delivered_at=t, buyer_name=(customer_name.strip() or (customer.name if customer else "Walk-in"))[:120],
-        buyer_phone=phone, fulfilment="pickup", subtotal_cents=q.subtotal_cents, total_cents=q.subtotal_cents,
+        channel="store", status="delivered" if pay_now else "awaiting_payment", payment_method=payment_method,
+        payment_ref=payment_ref.strip()[:120], payer_phone=phone,
+        paid_at=t if pay_now else None, delivered_at=t if pay_now else None,
+        buyer_name=(customer_name.strip() or (customer.name if customer else "Walk-in"))[:120],
+        buyer_phone=phone, fulfilment="pickup", subtotal_cents=subtotal, discount_cents=discount, total_cents=total,
         ref_code=code, staff_id=staff.id,
+        cash_tendered_cents=cash_tendered_cents if payment_method == "cash" else None,
     )
     if promo:
         order.referrer_id = promo.id
@@ -293,14 +336,31 @@ def create_store_sale(db: Session, items: list[dict], staff: Staff, payment_meth
         variants[line["variant_id"]].stock -= line["qty"]
         order.items.append(OrderItem(
             product_id=line["product_id"], variant_id=line["variant_id"], name=line["name"]["en"], size=line["size"],
-            image=line["image"], unit_price_cents=line["unit_price_cents"], qty=line["qty"],
-            line_total_cents=line["line_total_cents"], commission_unit_cents=line["commission_unit_cents"],
+            image=line["image"], unit_price_cents=line["charged"], qty=line["qty"],
+            line_total_cents=line["charged"] * line["qty"], commission_unit_cents=line["commission_unit_cents"],
+            list_price_cents=line["unit_price_cents"], unit_cost_cents=line["cost_cents"],
         ))
-    _event(order, "created", "store sale", staff)
-    _event(order, "paid", f"{payment_method} {payment_ref}".strip(), staff)
-    _event(order, "delivered", "handed over in store", staff)
+    _event(order, "created", "store sale" + (f", discount {discount / 100:.2f}" if discount else ""), staff)
+    if pay_now:
+        _event(order, "paid", f"{payment_method} {payment_ref}".strip(), staff)
+        _event(order, "delivered", "handed over in store", staff)
+    else:
+        _event(order, "waiting", f"waiting for {payment_method} {total / 100:.2f}", staff)
     db.add(order)
     db.flush()
-    partners.on_paid(db, order)
+    if pay_now:
+        partners.on_paid(db, order)
+        contacts.record(db, order)
     db.commit()
     return order
+
+
+def expire_store_tickets(db: Session, hours: int = 24) -> int:
+    """Till tickets nobody paid for: put the stock back on the shelf."""
+    from datetime import timedelta
+
+    stale = db.scalars(select(Order).where(Order.channel == "store", Order.status == "awaiting_payment",
+                                           Order.created_at < now() - timedelta(hours=hours)).options(selectinload(Order.items))).all()
+    for o in stale:
+        cancel(db, o, None, "till ticket not paid within a day")
+    return len(stale)
