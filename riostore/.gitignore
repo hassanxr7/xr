@@ -7,3 +7,4 @@ apps/web/*.tsbuildinfo
 __pycache__/
 .pytest_cache/
 apps/web/public/mediapipe/
+apps/web/public/ocr/

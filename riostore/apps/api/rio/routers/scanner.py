@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 import segno
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
@@ -303,6 +303,9 @@ class ScanIn(BaseModel):
     code: str = Field(min_length=1, max_length=300)
     mode: Literal["sell", "stock", "check"] = "sell"
     qty: int = Field(1, ge=1, le=500)
+    # Numbers the phone read from writing: with strict, an unknown number is not sent to the till (it may be noise).
+    source: Literal["camera", "text", "typed"] = "camera"
+    strict: bool = False
 
 
 @public.post("/scan")
@@ -316,6 +319,9 @@ def scan(data: ScanIn, request: Request, db: Session = Depends(get_db)):
     except codes.CodeError:
         db.commit()
         return {"status": "bad_label", "code": k}
+    if v is None and data.strict:
+        db.commit()
+        return {"status": "no_match", "code": k}
     if v is None:
         # The person at the till confirms which item this new code is on; the phone only scans.
         ev = ScanEvent(device_id=d.id, code=k, variant_id=None, mode=data.mode)
@@ -359,43 +365,6 @@ def _event_item(db: Session, ev: ScanEvent) -> dict | None:
         return None
     v = db.scalar(select(Variant).where(Variant.id == ev.variant_id).options(selectinload(Variant.product).selectinload(Product.images)))
     return item_json(v) if v else None
-
-
-@public.post("/read")
-async def read_text(request: Request, file: UploadFile = File(...), mode: str = Form("sell"), db: Session = Depends(get_db)):
-    """A photo of a handwritten or printed code. Exactly one reading that matches a known code is used as a scan;
-    otherwise the clearest reading goes to the till, where a person confirms the item."""
-    d = device(request, db)
-    rate_limit(request, "scan_read", 30, 60)
-    raw = await file.read()
-    if len(raw) > 12 * 1024 * 1024:
-        raise HTTPException(422, "too_large")
-    from .. import handwriting, store_settings
-    try:
-        readings = handwriting.read_codes(store_settings.all_settings(db), raw)
-    except handwriting.ReadError as e:
-        return {"status": e.args[0] if e.args else "ai_failed"}
-    if not readings:
-        return {"status": "nothing_read"}
-    matches = {}
-    for r in readings:
-        try:
-            v = codes.resolve(db, r["text"])
-        except codes.CodeError:
-            v = None
-        if v is not None:
-            matches.setdefault(v.id, r["text"])
-    if len(matches) == 1:
-        code = next(iter(matches.values()))
-    elif len(matches) > 1:
-        return {"status": "ambiguous", "readings": [r["text"] for r in readings]}
-    else:
-        sure = [r for r in readings if r["sure"]]
-        code = (sure or readings)[0]["text"]
-    out = scan(ScanIn(code=code, mode=mode if mode in ("sell", "stock", "check") else "sell"), request, db)
-    out["read"] = code
-    out["readings"] = [r["text"] for r in readings]
-    return out
 
 
 @public.get("/scan/{sid}")

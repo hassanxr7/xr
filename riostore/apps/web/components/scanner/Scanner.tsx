@@ -7,7 +7,7 @@ import { api, ApiError, money } from "@/lib/api";
 
 type Me = { id: number; name: string; target: string; can_manage: boolean; paired_by: string };
 type Item = { variant_id: number; size: string; stock: number; sku: string | null; name: string; name_so: string; color: string; price_cents: number; image: string; codes?: { code: string; kind: string }[] };
-type Res = { status: string; scan_id?: number; item?: Item; code?: string; added?: number; read?: string; readings?: string[] };
+type Res = { status: string; scan_id?: number; item?: Item; code?: string; added?: number };
 type Mode = "sell" | "stock" | "check";
 type Shown = { res: Res; at: number; code: string; delivered?: "yes" | "no" | "wait" | "rejected" };
 
@@ -61,6 +61,7 @@ export function Scanner() {
   const lastRead = useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const lastTaken = useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const seenAt = useRef<Map<string, number>>(new Map()); // when each code was last in view
+  const lastBarcodeAt = useRef(0);
   const busy = useRef(false);
   const modeRef = useRef<Mode>(mode);
   const qtyRef = useRef(qty);
@@ -126,45 +127,24 @@ export function Scanner() {
       if (res.status === "unknown" && res.scan_id) void watchDelivery(res.scan_id, at, true);
   }, [watchDelivery]);
 
-  const send = useCallback(async (code: string) => {
-    if (busy.current) return;
+  const send = useCallback(async (code: string, text?: { strict: boolean }): Promise<string> => {
+    if (busy.current) return "busy";
     busy.current = true;
     const m = modeRef.current;
     try {
-      show(await api<Res>("/api/scanner/scan", { body: { code, mode: m, qty: m === "stock" ? qtyRef.current : 1 } }), code);
+      const res = await api<Res>("/api/scanner/scan", { body: { code, mode: m, qty: m === "stock" ? qtyRef.current : 1,
+        source: text ? "text" : "camera", strict: text?.strict ?? false } });
+      if (res.status === "no_match") { busy.current = false; return "no_match"; } // a number nobody knows, seen once: wait
+      show(res, code);
+      busy.current = false;
+      return res.status;
     } catch (e) {
       beep("bad");
       if (e instanceof ApiError && e.status === 401) setMe(null);
       else setShown({ res: { status: "error" }, at: Date.now(), code });
     }
     busy.current = false;
-  }, [show]);
-
-  /** A handwritten or printed number: take a still from the camera and let the AI read it. */
-  const [reading, setReading] = useState(false);
-  const readPhoto = useCallback(async () => {
-    const v = video.current;
-    if (!v || !stream.current || busy.current) return;
-    busy.current = true;
-    setReading(true);
-    try {
-      const c = document.createElement("canvas");
-      c.width = v.videoWidth;
-      c.height = v.videoHeight;
-      c.getContext("2d")!.drawImage(v, 0, 0);
-      const blob: Blob = await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no image"))), "image/jpeg", 0.88));
-      const form = new FormData();
-      form.append("file", blob, "tag.jpg");
-      form.append("mode", modeRef.current);
-      const res = await api<Res & { read?: string; readings?: string[] }>("/api/scanner/read", { form });
-      lastTaken.current = { code: res.read || "", at: Date.now() };
-      show(res, res.read || "");
-    } catch {
-      beep("bad");
-      setShown({ res: { status: "error" }, at: Date.now(), code: "" });
-    }
-    setReading(false);
-    busy.current = false;
+    return "error";
   }, [show]);
 
   /** Every decoded value comes here. Pairing QR codes connect the phone; item codes go to the till. */
@@ -172,6 +152,7 @@ export function Scanner() {
     const code = raw.trim();
     if (!code) return;
     const now = Date.now();
+    lastBarcodeAt.current = now;
     // A code that was taken counts again only after it has left the camera's view for a moment.
     // Its timer is refreshed on every sighting, even while a sheet is open, so holding still never adds twice.
     const taken = seenAt.current.get(code);
@@ -197,6 +178,47 @@ export function Scanner() {
     lastTaken.current = { code, at: now };
     void send(code);
   }, [pair, send]);
+
+  // Numbers written on tags are read automatically, like barcodes: a number must be read the same way twice in a
+  // row to count; one nobody knows goes to the till only after it has been read the same way three times.
+  const [textReady, setTextReady] = useState(false);
+  useEffect(() => {
+    if (!running || !me) return;
+    let alive = true;
+    let reader: Awaited<ReturnType<typeof import("./textReader").startReader>> | null = null;
+    let last = { text: "", n: 0 };
+    const loop = async () => {
+      if (!alive) return;
+      const v = video.current;
+      const quiet = Date.now() - lastBarcodeAt.current > 1500;
+      if (reader && v && quiet && !busy.current && !pausedRef.current && document.visibilityState === "visible") {
+        try {
+          const hits = await reader.read(v);
+          const top = hits[0]?.text || "";
+          last = top && top === last.text ? { text: top, n: last.n + 1 } : { text: top, n: top ? 1 : 0 };
+          if (top) {
+            const now = Date.now();
+            const taken = seenAt.current.get(top);
+            if (taken !== undefined) seenAt.current.set(top, now);
+            const fresh = taken === undefined || now - taken >= SAME_CODE_PAUSE;
+            if (fresh && last.n >= 2 && Date.now() - lastBarcodeAt.current > 1500) {
+              seenAt.current.set(top, now);
+              const st = await send(top, { strict: last.n < 3 });
+              if (st === "no_match" || st === "busy") seenAt.current.delete(top); // not used: may still go to the till next read
+            }
+          }
+        } catch {}
+      }
+      if (alive) setTimeout(loop, 450);
+    };
+    import("./textReader").then((m) => m.startReader()).then((r) => {
+      if (!alive) { r.stop(); return; }
+      reader = r;
+      setTextReady(true);
+      void loop();
+    }).catch(() => setTextReady(false));
+    return () => { alive = false; reader?.stop(); setTextReady(false); };
+  }, [running, me, send]);
 
   const stopCamera = useCallback(() => {
     stopDecode.current();
@@ -301,10 +323,6 @@ export function Scanner() {
           : shown?.delivered === "rejected" ? { cls: "bad", text: L("The till did not accept this code", "Till-ku ma aqbalin code-kan") }
           : shown?.delivered === "no" ? { cls: "bad", text: L("Nobody confirmed it at the till. Is the Shop till page open?", "Till-ka laguma xaqiijin. Bogga Iibka dukaanka ma furan yahay?") }
           : { cls: "wait", text: L("New code: waiting for the till to confirm the item", "Code cusub: till-ka ayaa xaqiijinaya alaabta") };
-      case "nothing_read": return { cls: "bad", text: L("No number could be read. Hold closer, in good light, and try again.", "Lambar lama akhriyin. U dhawee, iftiin fiican, oo mar kale isku day.") };
-      case "ambiguous": return { cls: "warn", text: L(`More than one item code in the photo (${(r.readings || []).join(", ")}). Photograph one tag only.`, `Sawirka waxaa ku jira code ka badan hal (${(r.readings || []).join(", ")}). Hal calaamad oo kaliya sawir.`) };
-      case "ai_not_set_up": return { cls: "warn", text: L("Reading handwriting needs the Anthropic key in Settings. Type the number instead.", "Akhrinta qoraalka gacanta waxay u baahan tahay furaha Anthropic ee Settings. Lambarka qor.") };
-      case "ai_failed": return { cls: "bad", text: L("Could not read it right now. Try again or type the number.", "Hadda lama akhriyin. Mar kale isku day ama lambarka qor.") };
       default: return { cls: "bad", text: L("No connection. Check the internet.", "Xiriir ma jiro. Hubi internet-ka.") };
     }
   })();
@@ -345,7 +363,7 @@ export function Scanner() {
         {running && <b className="sc-laser" />}
       </div>
       <p className="sc-help">{!running ? (camErr || L("Starting camera…", "Kamarada ayaa bilaabanaysa…"))
-        : mode === "sell" ? L("Point at the QR label or barcode", "Ku toosi QR-ka ama barcode-ka")
+        : mode === "sell" ? (textReady ? L("Point at the QR label, barcode or written number", "Ku toosi QR-ka, barcode-ka ama lambarka qoran") : L("Point at the QR label or barcode", "Ku toosi QR-ka ama barcode-ka"))
         : mode === "stock" ? L(`Each scan adds ${qty} to stock`, `Scan kasta stock-ga ${qty} ayuu ku darayaa`)
         : L("Scan to see the item and its stock", "Scan garee si aad u aragto alaabta iyo stock-geeda")}</p>
       {camErr && <button className="sc-btn center" onClick={() => void startCamera()}>{L("Start camera", "Bilow kamarada")}</button>}
@@ -361,7 +379,7 @@ export function Scanner() {
                 <span className="tabnum sc-price">{money(it.price_cents)}</span>
               </div>
             </>
-          ) : <div className="sc-card-body"><b className="sc-code">{r.code || r.read || ""}</b>{r.read && <span>{L("Read from the photo", "Sawirka laga akhriyay")}</span>}</div>}
+          ) : <div className="sc-card-body"><b className="sc-code">{r.code || ""}</b></div>}
           {status && (
             <div className={`sc-status ${status.cls}`}>
               {status.cls === "ok" ? "✓" : status.cls === "wait" ? <span className="sc-spin" /> : status.cls === "bad" ? "!" : "•"} {status.text}
@@ -381,11 +399,6 @@ export function Scanner() {
             <button onClick={() => setQty((q) => Math.min(500, q + 1))} aria-label="+">+</button>
           </div>
         )}
-        <button className={`sc-shutter${reading ? " busy" : ""}`} onClick={readPhoto} disabled={!running || reading}
-          aria-label={L("Read a handwritten number", "Akhri lambar gacan ku qoran")}>
-          {reading ? <span className="sc-spin" /> : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M13.5 6.5l3 3" /></svg>}
-          <span>{reading ? L("Reading…", "Waa la akhrinayaa…") : L("Read writing", "Akhri qoraalka")}</span>
-        </button>
         <div className="sc-modes" role="tablist">
           <button role="tab" aria-selected={mode === "sell"} onClick={() => setMode("sell")}>{L("Sell", "Iib")}</button>
           {me?.can_manage && <button role="tab" aria-selected={mode === "stock"} onClick={() => setMode("stock")}>{L("Stock in", "Stock geli")}</button>}

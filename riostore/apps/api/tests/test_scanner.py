@@ -132,8 +132,7 @@ def test_premier_wallet_is_a_till_method():
     assert "premier" in m.get("/api/admin/pos/config").json()["logos"]
 
 
-def test_handwritten_code_is_read_from_a_photo(monkeypatch):
-    from rio import handwriting
+def test_numbers_read_from_writing_only_reach_the_till_when_asked():
     m, _ = manager_client()
     m.post("/api/admin/till/open", json={"name": "Paper till"})
     vid = stocked("oversized-hoodie", 4)
@@ -141,24 +140,16 @@ def test_handwritten_code_is_read_from_a_photo(monkeypatch):
     phone = make_client()
     token = m.post("/api/admin/scanner/pairing").json()["url"].split("pair=")[1]
     phone.post("/api/scanner/pair", json={"token": token})
-    photo = {"file": ("tag.jpg", b"jpeg-bytes", "image/jpeg")}
-
-    # one reading matches a known code: it counts as a scan of that item
-    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "4471", "sure": True}, {"text": "$29", "sure": True}])
-    r = phone.post("/api/scanner/read", files=photo, data={"mode": "sell"}).json()
-    assert r["status"] == "sent" and r["item"]["variant_id"] == vid and r["read"] == "4471"
-    # a number nobody knows goes to the till to be confirmed
-    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "9902", "sure": True}])
-    r = phone.post("/api/scanner/read", files=photo).json()
-    assert r["status"] == "unknown" and r["code"] == "9902"
-    # two different known items in one photo: refuse to guess
-    other = stocked("linen-shirt", 3)
-    m.post(f"/api/admin/variants/{other}/codes", json={"code": "5582", "confirm": True})
-    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "4471", "sure": True}, {"text": "5582", "sure": True}])
-    assert phone.post("/api/scanner/read", files=photo).json()["status"] == "ambiguous"
-    # no AI key: say so (the phone then offers typing)
-    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: (_ for _ in ()).throw(handwriting.ReadError("ai_not_set_up")))
-    assert phone.post("/api/scanner/read", files=photo).json()["status"] == "ai_not_set_up"
+    # a known handwritten number is a normal scan
+    r = phone.post("/api/scanner/scan", json={"code": "4471", "source": "text", "strict": True}).json()
+    assert r["status"] == "sent" and r["item"]["variant_id"] == vid
+    # an unknown number read once is ignored (could be any writing in view) ...
+    r = phone.post("/api/scanner/scan", json={"code": "9902", "source": "text", "strict": True}).json()
+    assert r["status"] == "no_match"
+    assert not [x for x in m.get("/api/admin/scanner/pending").json()["scans"] if x.get("code") == "9902"]
+    # ... and goes to the till once the phone is sure it keeps seeing it
+    r = phone.post("/api/scanner/scan", json={"code": "9902", "source": "text", "strict": False}).json()
+    assert r["status"] == "unknown"
 
 
 def test_codes_written_a_little_differently_still_find_the_one_item():
