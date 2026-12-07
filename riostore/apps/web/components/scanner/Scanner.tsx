@@ -283,7 +283,7 @@ export function Scanner() {
     setCamErr("");
     if (stream.current) return;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
       stream.current = s;
       const v = video.current!;
       v.srcObject = s;
@@ -295,34 +295,30 @@ export function Scanner() {
       setTorch(caps.torch ? false : null);
       if (caps.focusMode?.includes("continuous")) track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
 
+      // zxing-cpp reads every frame (one cascade step each); the phone's own detector, when it has one, helps too.
+      const { startCodeReader } = await import("./codeReader");
+      const zx = await startCodeReader();
       const BD = (window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> } }).BarcodeDetector;
-      const wanted = ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf"];
-      const supported = BD?.getSupportedFormats ? await BD.getSupportedFormats().catch(() => []) : [];
-      if (BD && supported.includes("qr_code")) {
-        const det = new BD({ formats: wanted.filter((f) => supported.includes(f)) });
-        let alive = true;
-        const loop = async () => {
-          if (!alive) return;
-          if (v.readyState >= 2) {
-            try { for (const r of await det.detect(v)) onRead(r.rawValue, r.format); } catch {}
-          }
-          setTimeout(loop, 110);
-        };
-        void loop();
-        stopDecode.current = () => { alive = false; };
-      } else {
-        const [{ BrowserMultiFormatReader }, lib] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
-        const F = lib.BarcodeFormat;
-        const names: Record<number, string> = { [F.QR_CODE]: "qr_code", [F.CODE_128]: "code_128", [F.CODE_39]: "code_39", [F.EAN_13]: "ean_13", [F.EAN_8]: "ean_8", [F.UPC_A]: "upc_a", [F.UPC_E]: "upc_e", [F.ITF]: "itf" };
-        const hints = new Map();
-        hints.set(lib.DecodeHintType.POSSIBLE_FORMATS, Object.keys(names).map(Number));
-        hints.set(lib.DecodeHintType.TRY_HARDER, true);
-        const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 90, delayBetweenScanSuccess: 90 });
-        const controls = await reader.decodeFromStream(s, v, (result) => {
-          if (result) onRead(result.getText(), names[result.getBarcodeFormat()] || "other");
-        });
-        stopDecode.current = () => controls.stop();
-      }
+      const supported = BD?.getSupportedFormats ? await BD.getSupportedFormats().catch(() => [] as string[]) : [];
+      const native = BD && supported.includes("qr_code")
+        ? new BD({ formats: ["qr_code", "data_matrix", "code_128", "code_39", "code_93", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar"].filter((f) => supported.includes(f)) })
+        : null;
+      let alive = true;
+      let tick = 0;
+      const loop = async () => {
+        if (!alive) return;
+        if (v.readyState >= 2 && document.visibilityState === "visible") {
+          try {
+            const found = await zx.read(v);
+            for (const r of found) onRead(r.text, r.format);
+            if (!found.length && native && tick % 2 === 0) for (const r of await native.detect(v)) onRead(r.rawValue, r.format);
+          } catch {}
+          tick++;
+        }
+        if (alive) setTimeout(loop, 60);
+      };
+      void loop();
+      stopDecode.current = () => { alive = false; };
     } catch (e) {
       stopCamera();
       const n = (e as { name?: string })?.name;

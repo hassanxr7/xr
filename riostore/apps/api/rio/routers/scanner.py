@@ -243,8 +243,10 @@ def labels(data: LabelsIn, staff: Staff = Depends(manager), db: Session = Depend
         if v is None:
             continue
         k = codes.rio_code_for(db, v, staff)
-        url = f"{site}/i/{k}"
-        svg = segno.make(url, error="q").svg_inline(scale=4, border=0, dark="#000", light="#fff")
+        # Capitals let the QR use its compact alphanumeric mode: 25x25 squares instead of 33x33, so each square
+        # prints about a third bigger on the same label and cameras read it from further, blurrier and more tilted.
+        url = f"{site}/I/{k}".upper()
+        svg = segno.make(url, error="m").svg_inline(scale=4, border=0, dark="#000", light="#fff")
         out.append({"variant_id": v.id, "code": k, "url": url, "svg": svg, "name": v.product.name_en,
                     "name_so": v.product.name_so, "size": v.size, "color": v.product.color_name,
                     "price_cents": v.product.price_cents, "copies": it.copies})

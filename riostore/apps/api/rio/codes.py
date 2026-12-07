@@ -37,7 +37,7 @@ def new_rio_code() -> str:
 def key(raw: str) -> str:
     """The stored form of a scanned or typed code. A Rio QR holds a link (…/i/R…); only the code part counts."""
     s = (raw or "").strip()
-    m = re.search(r"/i/([A-Za-z0-9]+)/?(?:[?#].*)?$", s)
+    m = re.search(r"/i/([A-Za-z0-9]+)/?(?:[?#].*)?$", s, re.I)
     if m:
         s = m.group(1)
     s = re.sub(r"\s+", "", s).upper()

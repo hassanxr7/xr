@@ -26,7 +26,9 @@ def test_labels_scan_and_linking_never_mix_items():
     a, b = variants("classic-kameez")[:2]
     stocked("classic-kameez", 10)
     lab = m.post("/api/admin/labels", json={"items": [{"variant_id": a, "copies": 2}]}).json()[0]
-    assert lab["code"].startswith("R") and "<svg" in lab["svg"] and lab["url"].endswith("/i/" + lab["code"])
+    assert lab["code"].startswith("R") and "<svg" in lab["svg"] and lab["url"].endswith("/I/" + lab["code"])
+    import segno
+    assert segno.make(lab["url"], error="m").version <= 3  # compact enough to print large
     # the same size always keeps the same label
     assert m.post("/api/admin/labels", json={"items": [{"variant_id": a}]}).json()[0]["code"] == lab["code"]
     found = m.get("/api/admin/pos/scan", params={"code": lab["url"]}).json()
