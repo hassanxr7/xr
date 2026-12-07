@@ -160,3 +160,31 @@
 }
 .sc-shutter:disabled { opacity: .6; }
 .sc-shutter.busy { border-color: rgba(255, 255, 255, .3); color: #fff; }
+
+/* Red alarm while something is being read */
+.sc-frame.busy i { border-color: #ff3b30 !important; filter: drop-shadow(0 0 14px rgba(255, 59, 48, .95)) !important; animation: sc-alarm-pulse .6s ease-in-out infinite alternate; }
+.sc-frame.busy .sc-laser { background: linear-gradient(90deg, transparent, #ff6b61, transparent); box-shadow: 0 0 16px 4px rgba(255, 59, 48, .7); animation-duration: .9s; }
+.sc-frame.busy { box-shadow: 0 0 0 100vmax rgba(60, 0, 0, .28); }
+@keyframes sc-alarm-pulse { from { opacity: 1; } to { opacity: .45; } }
+.sc-alarm {
+  position: absolute; z-index: 5; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 999px;
+  background: #ff3b30; color: #fff; font-weight: 800; font-size: .8rem; letter-spacing: .1em; white-space: nowrap; box-shadow: 0 0 0 0 rgba(255, 59, 48, .7);
+  animation: sc-alarm-ring 1s infinite;
+}
+.sc-alarm i { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: sc-alarm-pulse .5s infinite alternate; }
+@keyframes sc-alarm-ring { 70% { box-shadow: 0 0 0 14px rgba(255, 59, 48, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); } }
+
+/* Sent: the whole screen confirms it */
+.sc-sent {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(61, 220, 132, .55), rgba(10, 60, 30, .78) 60%); animation: sc-sent 1.4s ease-out forwards;
+}
+.sc-sent-check {
+  width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-size: 4.2rem; font-weight: 800; color: #0b3d22;
+  background: #3ddc84; box-shadow: 0 0 0 10px rgba(61, 220, 132, .3), 0 20px 60px rgba(0, 0, 0, .4); animation: sc-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+.sc-sent b { font-size: 1.6rem; color: #fff; letter-spacing: -.01em; }
+.sc-sent small { font-size: 1rem; color: rgba(255, 255, 255, .85); max-width: 80vw; }
+@keyframes sc-pop { from { transform: scale(.3); opacity: 0; } }
+@keyframes sc-sent { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }

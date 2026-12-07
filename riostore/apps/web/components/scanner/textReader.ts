@@ -9,11 +9,14 @@ type Worker = {
   terminate: () => Promise<unknown>;
 };
 
-export type Reading = { text: string; conf: number };
+export type Reading = { text: string; conf: number; letters: boolean };
 
-// An item number: 3 to 14 letters/digits/dashes with at least 3 digits (so words and sizes like XL do not count).
-const ITEM_NUMBER = /^[A-Z0-9-]{3,14}$/;
-const digits = (s: string) => (s.match(/\d/g) || []).length;
+// Any code people write: letters, digits and marks such as - . / _ # together (RS-12.5/A, 4471, AB#20).
+// Prices ($36.00, 36.00) and lone sizes (S, XL, 38) are not codes.
+const CODE = /^[A-Z0-9][A-Z0-9.\-/_#:+]{1,30}[A-Z0-9]$/;
+const PRICE = /^\$|^\d{1,5}[.,]\d{2}\$?$|USD$/;
+const SIZE = /^(XXS|XS|S|M|L|XL|XXL|XXXL|\d{1,2}|\d{1,2}Y)$/;
+const tidy = (s: string) => s.trim().toUpperCase().replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, "");
 
 /** Black ink on white, whatever the lighting: each pixel is compared with the brightness around it (Bradley's
  *  adaptive threshold). Dark tables, shadows and coloured cloth around the tag become white; only ink stays black. */
@@ -60,8 +63,7 @@ export async function startReader(): Promise<{ read: (video: HTMLVideoElement) =
     logger: () => {},
   })) as unknown as Worker;
   await worker.setParameters({
-    tessedit_char_whitelist: "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ-$.",
-    tessedit_pageseg_mode: "11", // sparse text: numbers anywhere on a tag
+    tessedit_pageseg_mode: "11", // sparse text: codes anywhere on a tag
   });
   const canvas = document.createElement("canvas");
   // Tags are rarely held straight and the reader needs level lines, so each pass tries the next angle.
@@ -89,16 +91,25 @@ export async function startReader(): Promise<{ read: (video: HTMLVideoElement) =
     ctx.restore();
     inkOnly(ctx, size, size);
     const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
-    const words = (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)));
+    const lines = (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
     const out: Reading[] = [];
-    for (const w of words) {
-      const t = w.text.trim().toUpperCase();
-      if (t.includes("$") || t.includes(".")) continue; // prices
-      const clean = t.replace(/^-+|-+$/g, "");
-      if (ITEM_NUMBER.test(clean) && digits(clean) >= 3 && w.confidence >= 55) out.push({ text: clean, conf: w.confidence });
+    const add = (raw: string, conf: number, hasDigit: boolean) => {
+      const t = tidy(raw);
+      if (conf < 55 || t.length < 3 || PRICE.test(t) || SIZE.test(t) || !CODE.test(t)) return;
+      if (!out.some((o) => o.text === t)) out.push({ text: t, conf, letters: !hasDigit });
+    };
+    for (const l of lines) {
+      const ws = l.words.filter((w) => w.confidence >= 45);
+      // the whole line as one code ("SKU 44 71" -> SKU4471), then each word
+      if (ws.length > 1 && ws.length <= 4) {
+        const joined = ws.map((w) => tidy(w.text)).filter((x) => x && !PRICE.test(x)).join("");
+        add(joined, Math.min(...ws.map((w) => w.confidence)), /\d/.test(joined));
+      }
+      for (const w of ws) add(w.text, w.confidence, /\d/.test(w.text));
     }
     if (out.length) turn--; // found something: read again at this angle to confirm it
-    return out.sort((a, b) => b.conf - a.conf);
+    // codes with digits first (they are what people write on tags), then by confidence
+    return out.sort((a, b) => Number(a.letters) - Number(b.letters) || b.conf - a.conf);
   };
   return { read, stop: () => { void worker.terminate(); } };
 }

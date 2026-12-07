@@ -9,7 +9,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -50,6 +54,22 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " RioScanner/1");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+
+        // The scanner page asks the phone to vibrate on every scan (browsers block vibration until the first tap).
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void vibrate(String pattern) {
+                try {
+                    String[] parts = pattern.split(",");
+                    long[] p = new long[Math.min(parts.length, 8)];
+                    for (int i = 0; i < p.length; i++) p[i] = Math.max(0, Math.min(1000, Long.parseLong(parts[i].trim())));
+                    Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                    if (v == null) return;
+                    if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1));
+                    else v.vibrate(p, -1);
+                } catch (Exception ignored) { }
+            }
+        }, "RioApp");
 
         web.setWebViewClient(new WebViewClient() {
             @Override

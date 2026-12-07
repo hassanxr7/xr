@@ -17,6 +17,15 @@ const SAME_CODE_PAUSE = 2200; // ms before the same label counts again (holding 
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string; format: string }[]> };
 
+/** Vibrate: through the Rio Scanner app when installed (always allowed), otherwise the browser. */
+function buzz(pattern: number[]) {
+  try {
+    const app = (window as unknown as { RioApp?: { vibrate: (p: string) => void } }).RioApp;
+    if (app) { app.vibrate(pattern.join(",")); return; }
+  } catch {}
+  try { navigator.vibrate?.(pattern.slice(1)); } catch {}
+}
+
 function beep(kind: "ok" | "bad" | "info") {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -36,7 +45,7 @@ function beep(kind: "ok" | "bad" | "info") {
     });
     setTimeout(() => a.close(), 600);
   } catch {}
-  try { navigator.vibrate?.(kind === "bad" ? [60, 60, 60] : 35); } catch {}
+  buzz(kind === "ok" ? [0, 70, 60, 70] : kind === "bad" ? [0, 220] : [0, 40]);
 }
 
 export function Scanner() {
@@ -55,6 +64,14 @@ export function Scanner() {
   const [pairErr, setPairErr] = useState("");
   const [count, setCount] = useState(0);
   const [pulse, setPulse] = useState(0);
+  const [detecting, setDetecting] = useState(false); // something is in view and being read: red alarm
+  const detectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [sentFlash, setSentFlash] = useState<{ at: number; text: string } | null>(null);
+  const spotted = useCallback(() => {
+    setDetecting(true);
+    clearTimeout(detectTimer.current);
+    detectTimer.current = setTimeout(() => setDetecting(false), 1300);
+  }, []);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const stopDecode = useRef<() => void>(() => {});
@@ -119,6 +136,12 @@ export function Scanner() {
 
   const show = useCallback((res: Res, code: string) => {
       const at = Date.now();
+      setDetecting(false);
+      if (res.status === "sent" || res.status === "stocked") {
+        const it = res.item;
+        setSentFlash({ at, text: it ? `${it.name} · ${it.size}` : code });
+        setTimeout(() => setSentFlash((f) => (f && f.at === at ? null : f)), 1400);
+      }
       setPulse(at);
       const good = res.status === "sent" || res.status === "stocked" || res.status === "found";
       beep(good ? "ok" : res.status === "unknown" ? "info" : "bad");
@@ -127,13 +150,13 @@ export function Scanner() {
       if (res.status === "unknown" && res.scan_id) void watchDelivery(res.scan_id, at, true);
   }, [watchDelivery]);
 
-  const send = useCallback(async (code: string, text?: { strict: boolean }): Promise<string> => {
+  const send = useCallback(async (code: string, text?: { strict: boolean; alternatives?: string[] }): Promise<string> => {
     if (busy.current) return "busy";
     busy.current = true;
     const m = modeRef.current;
     try {
       const res = await api<Res>("/api/scanner/scan", { body: { code, mode: m, qty: m === "stock" ? qtyRef.current : 1,
-        source: text ? "text" : "camera", strict: text?.strict ?? false } });
+        source: text ? "text" : "camera", strict: text?.strict ?? false, alternatives: text?.alternatives ?? [] } });
       if (res.status === "no_match") { busy.current = false; return "no_match"; } // a number nobody knows, seen once: wait
       show(res, code);
       busy.current = false;
@@ -153,6 +176,7 @@ export function Scanner() {
     if (!code) return;
     const now = Date.now();
     lastBarcodeAt.current = now;
+    spotted();
     // A code that was taken counts again only after it has left the camera's view for a moment.
     // Its timer is refreshed on every sighting, even while a sheet is open, so holding still never adds twice.
     const taken = seenAt.current.get(code);
@@ -195,6 +219,7 @@ export function Scanner() {
         try {
           const hits = await reader.read(v);
           const top = hits[0]?.text || "";
+          if (top) spotted();
           last = top && top === last.text ? { text: top, n: last.n + 1 } : { text: top, n: top ? 1 : 0 };
           if (top) {
             const now = Date.now();
@@ -203,7 +228,8 @@ export function Scanner() {
             const fresh = taken === undefined || now - taken >= SAME_CODE_PAUSE;
             if (fresh && last.n >= 2 && Date.now() - lastBarcodeAt.current > 1500) {
               seenAt.current.set(top, now);
-              const st = await send(top, { strict: last.n < 3 });
+              // Letters-only text (a brand, a word) may match a known code but never becomes a new one.
+              const st = await send(top, { strict: last.n < 3 || hits[0].letters, alternatives: hits.slice(1, 6).map((h) => h.text) });
               if (st === "no_match" || st === "busy") seenAt.current.delete(top); // not used: may still go to the till next read
             }
           }
@@ -358,7 +384,15 @@ export function Scanner() {
         <span className="sc-count tabnum" aria-label={L("Scans", "Scan-yada")}>{count}</span>
       </header>
 
-      <div key={pulse} className={`sc-frame${pulse ? " hit" : ""}`} aria-hidden>
+      {detecting && !sentFlash && <div className="sc-alarm" role="status"><i />{L("SCANNING", "WAA LA AKHRINAYAA")}</div>}
+      {sentFlash && (
+        <div key={sentFlash.at} className="sc-sent" role="status">
+          <span className="sc-sent-check">✓</span>
+          <b>{mode === "stock" ? L("Added to stock", "Stock-ga waa lagu daray") : L("Sent", "Waa la diray")}</b>
+          <small>{sentFlash.text}</small>
+        </div>
+      )}
+      <div key={pulse} className={`sc-frame${pulse ? " hit" : ""}${detecting && !sentFlash ? " busy" : ""}`} aria-hidden>
         <i /><i /><i /><i />
         {running && <b className="sc-laser" />}
       </div>

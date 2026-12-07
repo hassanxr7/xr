@@ -306,6 +306,8 @@ class ScanIn(BaseModel):
     # Numbers the phone read from writing: with strict, an unknown number is not sent to the till (it may be noise).
     source: Literal["camera", "text", "typed"] = "camera"
     strict: bool = False
+    # Other readings of the same tag (text only): used when the main reading is not a known code.
+    alternatives: list[str] = Field(default_factory=list, max_length=6)
 
 
 @public.post("/scan")
@@ -319,6 +321,17 @@ def scan(data: ScanIn, request: Request, db: Session = Depends(get_db)):
     except codes.CodeError:
         db.commit()
         return {"status": "bad_label", "code": k}
+    if v is None and data.source == "text" and data.alternatives:
+        found: dict[int, tuple[str, Variant]] = {}
+        for alt in data.alternatives[:6]:
+            try:
+                av = codes.resolve(db, alt[:120])
+            except codes.CodeError:
+                av = None
+            if av is not None:
+                found.setdefault(av.id, (codes.key(alt), av))
+        if len(found) == 1:  # exactly one registered item on the tag: that is the one
+            k, v = next(iter(found.values()))
     if v is None and data.strict:
         db.commit()
         return {"status": "no_match", "code": k}

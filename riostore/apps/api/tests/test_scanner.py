@@ -168,3 +168,26 @@ def test_codes_written_a_little_differently_still_find_the_one_item():
         db.commit()
     assert m.get("/api/admin/pos/scan", params={"code": "QX-71"}).status_code == 404  # could be either: no guess
     assert m.get("/api/admin/pos/scan", params={"code": "qx-7l"}).json()["variant_id"] == b  # exact still works
+
+
+def test_any_written_code_style_and_alternatives():
+    m, _ = manager_client()
+    m.post("/api/admin/till/open", json={"name": "Mixed till"})
+    a, b = variants("rio-runner")[:2]
+    stocked("rio-runner", 6)
+    assert m.post(f"/api/admin/variants/{a}/codes", json={"code": "RS-12.5/A", "confirm": True}).json()["ok"]
+    phone = make_client()
+    phone.post("/api/scanner/pair", json={"token": m.post("/api/admin/scanner/pairing").json()["url"].split("pair=")[1]})
+    # letters, digits and marks together, written a little differently
+    for written in ("RS-12.5/A", "rs-12.5/a", "RS 12.5 A", "R5-12.5/A"):
+        r = phone.post("/api/scanner/scan", json={"code": written, "source": "text", "strict": True}).json()
+        assert r["status"] == "sent" and r["item"]["variant_id"] == a, written
+    # the main reading is noise but one alternative is a registered code: that item
+    r = phone.post("/api/scanner/scan", json={"code": "COTTON", "source": "text", "strict": True,
+                                               "alternatives": ["MADE", "RS-12.5/A"]}).json()
+    assert r["status"] == "sent" and r["item"]["variant_id"] == a
+    # two different registered items in one picture: no guess
+    m.post(f"/api/admin/variants/{b}/codes", json={"code": "ZQ-88", "confirm": True})
+    r = phone.post("/api/scanner/scan", json={"code": "COTTON", "source": "text", "strict": True,
+                                               "alternatives": ["RS-12.5/A", "ZQ-88"]}).json()
+    assert r["status"] == "no_match"
