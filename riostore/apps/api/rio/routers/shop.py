@@ -222,7 +222,7 @@ class CheckoutIn(BaseModel):
     recipient_name: str = Field("", max_length=120)
     recipient_phone: str = Field("", max_length=32)
     gift_message: str = Field("", max_length=500)
-    payment_method: Literal["evc", "zaad", "sahal", "edahab", "card"]
+    payment_method: Literal["evc", "zaad", "sahal", "edahab", "premier", "card"]
     payer_phone: str = Field("", max_length=32)
     payment_ref: str = Field("", max_length=120)
     ref_code: str = Field("", max_length=40)

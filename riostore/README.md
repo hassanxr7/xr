@@ -175,5 +175,13 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - **Runway, 3D store, Fit Room with live try-on**, SEO metadata, sitemap and robots.txt.
 - The server's database was migrated by its own numbering; `migrations/env.py` recognises it and continues with the shared migrations, keeping its data.
 
+### Scanner, QR labels and codes (phase 7)
+- **Item codes**: a size can be known by its SKU, a maker's barcode, a handwritten number and a Rio QR label, all at once. A code belongs to one size only; codes that could be confused (O/0, I/1, S/5, Z/2, B/8, spaces, dashes) are matched only when they point at exactly one item, and a confusable new code is refused.
+- **QR labels**: Dashboard → QR labels → choose items and copies → print on a 50 × 30 mm label printer or an A4 sheet. A customer who scans a label lands on the product (`/i/CODE`).
+- **Phone scanner**: Shop till → Phone scanner shows a pairing QR. The phone (Android app, or `riostore.net/scan` in the browser) scans it once, then every scan lands in the sale open on that till, live; the till also collects any scan it missed every few seconds. Modes: Sell, Stock in (manager-paired phones), Check. "Read writing" photographs a handwritten number and the AI (Anthropic key) reads it.
+- **New codes are confirmed at the till**: when a scanned code is unknown, the till shows "Is this the same item?"; the person there picks the item and confirms, and the code is linked for good.
+- **Android app**: built by GitHub Actions (`.github/workflows/android-scanner.yml`) from `apps/android` and published as the release file behind `riostore.net/download/rio-scanner.apk`.
+- **Auto-deploy**: every push to the branch updates the server (`.github/workflows/deploy-riostore.yml`, set up once with `setup-autodeploy.sh`).
+
 ### Next phases
 7. iPhone and Android apps (Capacitor) · 8. riostore.ltd integration, Google/Instagram/TikTok feeds.

@@ -255,7 +255,7 @@ def refund(db: Session, order: Order, staff: Staff, reason: str) -> None:
     db.commit()
 
 
-STORE_METHODS = ("cash", "evc", "zaad", "sahal", "edahab", "card")
+STORE_METHODS = ("cash", "evc", "zaad", "sahal", "edahab", "premier", "card")
 WAIT_METHODS = ("evc", "zaad", "sahal", "edahab", "card")  # can be parked until the money arrives
 
 

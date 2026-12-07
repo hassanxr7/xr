@@ -59,6 +59,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, [me, path]);
   useEffect(() => setOpen(false), [path]);
+  // A cashier works the till: their screen opens on it, and other parts of the dashboard are out of the way.
+  useEffect(() => {
+    if (me?.role === "cashier" && !CASHIER_PAGES.some((p) => path === p || path.startsWith(p + "/"))) router.replace("/admin/pos");
+  }, [me, path, router]);
 
   const switched = () => window.location.assign("/admin/pos");
   if (isLogin || isPrint) return <>{children}</>;
@@ -75,6 +79,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/sms", label: L("Payment SMS", "SMS-ka lacagta"), role: "manager" },
     { href: "/admin/products", label: L("Products", "Alaabta"), role: "cashier", group: L("Catalogue", "Alaabta") },
     { href: "/admin/studio", label: L("AI product studio", "Istuudiyaha AI"), role: "manager" },
+    { href: "/admin/labels", label: L("QR labels", "Calaamadaha QR"), role: "manager" },
     { href: "/admin/stock", label: L("Stock & profit", "Stock & faa'iido"), role: "admin" },
     { href: "/admin/categories", label: L("Categories", "Qaybaha"), role: "manager" },
     { href: "/admin/zones", label: L("Delivery cities", "Magaalooyinka keenista"), role: "cashier" },
@@ -119,7 +124,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <button type="button" className="ad-lock" onClick={lock}>{L("Lock till", "Xir till-ka")}</button>
             </div>
           )}
-          {nav.filter((n) => can(n.role)).map((n) => (
+          {nav.filter((n) => can(n.role) && (me.role !== "cashier" || CASHIER_PAGES.includes(n.href))).map((n) => (
             <div key={n.href}>
               {n.group && <div className="grp">{n.group}</div>}
               <Link href={n.href} aria-current={(n.href === "/admin" ? path === n.href : path.startsWith(n.href)) ? "page" : undefined}>
@@ -151,7 +156,10 @@ export const STATUS: Record<string, [string, string]> = {
   refunded: ["Refunded", "La celiyay"],
 };
 
-export const PAY: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", card: "Card", cash: "Cash" };
+// The only pages a cashier sees (receipts open from the till).
+const CASHIER_PAGES = ["/admin/pos", "/admin/sales", "/admin/account", "/admin/receipt"];
+
+export const PAY: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", premier: "Premier Wallet", card: "Card", cash: "Cash" };
 
 export function errText(code: string, L: (en: string, so: string) => string) {
   const m: Record<string, [string, string]> = {

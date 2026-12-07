@@ -1,0 +1,419 @@
+"use client";
+
+import "./scanner.css";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useL } from "@/components/Providers";
+import { api, ApiError, money } from "@/lib/api";
+
+type Me = { id: number; name: string; target: string; can_manage: boolean; paired_by: string };
+type Item = { variant_id: number; size: string; stock: number; sku: string | null; name: string; name_so: string; color: string; price_cents: number; image: string; codes?: { code: string; kind: string }[] };
+type Res = { status: string; scan_id?: number; item?: Item; code?: string; added?: number; read?: string; readings?: string[] };
+type Mode = "sell" | "stock" | "check";
+type Shown = { res: Res; at: number; code: string; delivered?: "yes" | "no" | "wait" | "rejected" };
+
+// 1D barcodes are easier to misread than QR, so they must read the same twice in a row before they count.
+const ONE_D = new Set(["code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar"]);
+const SAME_CODE_PAUSE = 2200; // ms before the same label counts again (holding the phone still never adds twice)
+
+type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string; format: string }[]> };
+
+function beep(kind: "ok" | "bad" | "info") {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const a = new Ctx();
+    const tones = kind === "ok" ? [1320, 1760] : kind === "bad" ? [330, 220] : [990];
+    tones.forEach((f, i) => {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.frequency.value = f;
+      const t = a.currentTime + i * 0.09;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g).connect(a.destination);
+      o.start(t);
+      o.stop(t + 0.13);
+    });
+    setTimeout(() => a.close(), 600);
+  } catch {}
+  try { navigator.vibrate?.(kind === "bad" ? [60, 60, 60] : 35); } catch {}
+}
+
+export function Scanner() {
+  const L = useL();
+  const Lr = useRef(L);
+  Lr.current = L;
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [mode, setMode] = useState<Mode>("sell");
+  const [qty, setQty] = useState(1);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [camErr, setCamErr] = useState("");
+  const [running, setRunning] = useState(false);
+  const [torch, setTorch] = useState<boolean | null>(null);
+  const [manual, setManual] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [pairErr, setPairErr] = useState("");
+  const [count, setCount] = useState(0);
+  const [pulse, setPulse] = useState(0);
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const stopDecode = useRef<() => void>(() => {});
+  const lastRead = useRef<{ code: string; at: number }>({ code: "", at: 0 });
+  const lastTaken = useRef<{ code: string; at: number }>({ code: "", at: 0 });
+  const seenAt = useRef<Map<string, number>>(new Map()); // when each code was last in view
+  const busy = useRef(false);
+  const modeRef = useRef<Mode>(mode);
+  const qtyRef = useRef(qty);
+  const meRef = useRef<Me | null | undefined>(me);
+  const pausedRef = useRef(false);
+  modeRef.current = mode;
+  qtyRef.current = qty;
+  meRef.current = me;
+  pausedRef.current = manual;
+
+  const loadMe = useCallback(() => api<Me>("/api/scanner/me").then(setMe).catch(() => setMe(null)), []);
+
+  const pair = useCallback(async (token: string) => {
+    setPairErr("");
+    try {
+      const name = /android/i.test(navigator.userAgent) ? "Android phone" : /iphone|ipad/i.test(navigator.userAgent) ? "iPhone" : "Phone";
+      const d = await api<Me>("/api/scanner/pair", { body: { token, name } });
+      setMe(d);
+      beep("ok");
+      history.replaceState(null, "", "/scan");
+    } catch (e) {
+      beep("bad");
+      const L = Lr.current;
+      setPairErr(e instanceof ApiError && e.code === "pairing_expired"
+        ? L("That pairing code has expired or was used. Make a new one at the till.", "Code-kaas wuu dhacay ama horay ayaa loo isticmaalay. Mid cusub ka samee till-ka.")
+        : L("Could not connect. Check the internet and try again.", "Lama xirmi karin. Hubi internet-ka oo mar kale isku day."));
+    }
+  }, []);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const t = new URLSearchParams(location.search).get("pair");
+    if (t) void pair(t); else void loadMe();
+  }, [pair, loadMe]);
+
+  const watchDelivery = useCallback(async (scanId: number, at: number, waitLong = false) => {
+    const tries = waitLong ? 150 : 16;
+    for (let i = 0; i < tries; i++) {
+      await new Promise((r) => setTimeout(r, i < 4 ? 250 : waitLong ? 800 : 500));
+      try {
+        const r = await api<{ added: boolean; rejected: boolean; item: Item | null }>(`/api/scanner/scan/${scanId}`);
+        if (r.added) {
+          if (waitLong) beep("ok");
+          setShown((s) => (s && s.at === at ? { ...s, delivered: "yes", res: { ...s.res, item: r.item || s.res.item } } : s));
+          return;
+        }
+        if (r.rejected) { setShown((s) => (s && s.at === at ? { ...s, delivered: "rejected" } : s)); beep("bad"); return; }
+      } catch {}
+    }
+    setShown((s) => (s && s.at === at ? { ...s, delivered: "no" } : s));
+    beep("bad");
+  }, []);
+
+  const show = useCallback((res: Res, code: string) => {
+      const at = Date.now();
+      setPulse(at);
+      const good = res.status === "sent" || res.status === "stocked" || res.status === "found";
+      beep(good ? "ok" : res.status === "unknown" ? "info" : "bad");
+      setShown({ res, at, code, delivered: res.status === "sent" || res.status === "unknown" ? "wait" : undefined });
+      if (res.status === "sent" && res.scan_id) { setCount((c) => c + 1); void watchDelivery(res.scan_id, at); }
+      if (res.status === "unknown" && res.scan_id) void watchDelivery(res.scan_id, at, true);
+  }, [watchDelivery]);
+
+  const send = useCallback(async (code: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    const m = modeRef.current;
+    try {
+      show(await api<Res>("/api/scanner/scan", { body: { code, mode: m, qty: m === "stock" ? qtyRef.current : 1 } }), code);
+    } catch (e) {
+      beep("bad");
+      if (e instanceof ApiError && e.status === 401) setMe(null);
+      else setShown({ res: { status: "error" }, at: Date.now(), code });
+    }
+    busy.current = false;
+  }, [show]);
+
+  /** A handwritten or printed number: take a still from the camera and let the AI read it. */
+  const [reading, setReading] = useState(false);
+  const readPhoto = useCallback(async () => {
+    const v = video.current;
+    if (!v || !stream.current || busy.current) return;
+    busy.current = true;
+    setReading(true);
+    try {
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext("2d")!.drawImage(v, 0, 0);
+      const blob: Blob = await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no image"))), "image/jpeg", 0.88));
+      const form = new FormData();
+      form.append("file", blob, "tag.jpg");
+      form.append("mode", modeRef.current);
+      const res = await api<Res & { read?: string; readings?: string[] }>("/api/scanner/read", { form });
+      lastTaken.current = { code: res.read || "", at: Date.now() };
+      show(res, res.read || "");
+    } catch {
+      beep("bad");
+      setShown({ res: { status: "error" }, at: Date.now(), code: "" });
+    }
+    setReading(false);
+    busy.current = false;
+  }, [show]);
+
+  /** Every decoded value comes here. Pairing QR codes connect the phone; item codes go to the till. */
+  const onRead = useCallback((raw: string, format: string) => {
+    const code = raw.trim();
+    if (!code) return;
+    const now = Date.now();
+    // A code that was taken counts again only after it has left the camera's view for a moment.
+    // Its timer is refreshed on every sighting, even while a sheet is open, so holding still never adds twice.
+    const taken = seenAt.current.get(code);
+    if (taken !== undefined) {
+      seenAt.current.set(code, now);
+      if (now - taken < SAME_CODE_PAUSE) return;
+    }
+    if (pausedRef.current || busy.current) return;
+    const pairMatch = code.match(/\/scan\?pair=([A-Za-z0-9_-]{10,})/);
+    if (pairMatch) {
+      seenAt.current.set(code, now);
+      void pair(pairMatch[1]);
+      return;
+    }
+    if (!meRef.current) return;
+    if (ONE_D.has(format)) {
+      const prev = lastRead.current;
+      lastRead.current = { code, at: now };
+      if (prev.code !== code || now - prev.at > 1000) return; // 1D barcodes must read the same twice in a row
+    }
+    if (seenAt.current.size > 300) seenAt.current.clear();
+    seenAt.current.set(code, now);
+    lastTaken.current = { code, at: now };
+    void send(code);
+  }, [pair, send]);
+
+  const stopCamera = useCallback(() => {
+    stopDecode.current();
+    stopDecode.current = () => {};
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    setRunning(false);
+    setTorch(null);
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    setCamErr("");
+    if (stream.current) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      stream.current = s;
+      const v = video.current!;
+      v.srcObject = s;
+      v.setAttribute("playsinline", "true");
+      await v.play();
+      setRunning(true);
+      const track = s.getVideoTracks()[0];
+      const caps = (track.getCapabilities?.() || {}) as { torch?: boolean; focusMode?: string[] };
+      setTorch(caps.torch ? false : null);
+      if (caps.focusMode?.includes("continuous")) track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+
+      const BD = (window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> } }).BarcodeDetector;
+      const wanted = ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf"];
+      const supported = BD?.getSupportedFormats ? await BD.getSupportedFormats().catch(() => []) : [];
+      if (BD && supported.includes("qr_code")) {
+        const det = new BD({ formats: wanted.filter((f) => supported.includes(f)) });
+        let alive = true;
+        const loop = async () => {
+          if (!alive) return;
+          if (v.readyState >= 2) {
+            try { for (const r of await det.detect(v)) onRead(r.rawValue, r.format); } catch {}
+          }
+          setTimeout(loop, 110);
+        };
+        void loop();
+        stopDecode.current = () => { alive = false; };
+      } else {
+        const [{ BrowserMultiFormatReader }, lib] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
+        const F = lib.BarcodeFormat;
+        const names: Record<number, string> = { [F.QR_CODE]: "qr_code", [F.CODE_128]: "code_128", [F.CODE_39]: "code_39", [F.EAN_13]: "ean_13", [F.EAN_8]: "ean_8", [F.UPC_A]: "upc_a", [F.UPC_E]: "upc_e", [F.ITF]: "itf" };
+        const hints = new Map();
+        hints.set(lib.DecodeHintType.POSSIBLE_FORMATS, Object.keys(names).map(Number));
+        hints.set(lib.DecodeHintType.TRY_HARDER, true);
+        const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 90, delayBetweenScanSuccess: 90 });
+        const controls = await reader.decodeFromStream(s, v, (result) => {
+          if (result) onRead(result.getText(), names[result.getBarcodeFormat()] || "other");
+        });
+        stopDecode.current = () => controls.stop();
+      }
+    } catch (e) {
+      stopCamera();
+      const n = (e as { name?: string })?.name;
+      const L = Lr.current;
+      setCamErr(n === "NotAllowedError"
+        ? L("Camera permission is off. Allow the camera for this app, then tap Start.", "Ogolaanshaha kamaradu waa dansan yahay. U oggolow kamarada app-kan, kadib taabo Bilow.")
+        : L("The camera could not start. Close other apps using it and try again.", "Kamaradu ma bilaabmin. Xir app-yada kale ee isticmaalaya oo mar kale isku day."));
+    }
+  }, [onRead, stopCamera]);
+
+  useEffect(() => {
+    void startCamera();
+    const onVis = () => { if (document.visibilityState === "hidden") stopCamera(); else void startCamera(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { document.removeEventListener("visibilitychange", onVis); stopCamera(); };
+  }, [startCamera, stopCamera]);
+
+  const toggleTorch = async () => {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || torch === null) return;
+    try { await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }); setTorch(!torch); } catch {}
+  };
+
+  const unpair = async () => {
+    if (!window.confirm(L("Disconnect this phone from the till?", "Ka goo taleefankan till-ka?"))) return;
+    await api("/api/scanner/unpair", { method: "POST" }).catch(() => {});
+    setMe(null);
+    setShown(null);
+  };
+
+  const r = shown?.res;
+  const it = r?.item;
+  const title = it ? `${it.name}` : "";
+  const status = (() => {
+    if (!r) return null;
+    switch (r.status) {
+      case "sent":
+        return shown?.delivered === "yes" ? { cls: "ok", text: L(`Added to the sale on ${me?.target || "the till"}`, `Waxaa lagu daray iibka ${me?.target || "till-ka"}`) }
+          : shown?.delivered === "no" ? { cls: "bad", text: L("The till did not take it. Is the Shop till page open on that computer?", "Till-ku ma qaadan. Bogga Iibka dukaanka ma ka furan yahay kombiyuutarkaas?") }
+          : { cls: "wait", text: L("Sending to the till…", "Waxaa loo dirayaa till-ka…") };
+      case "stocked": return { cls: "ok", text: L(`+${r.added} in stock · now ${it?.stock}`, `+${r.added} stock · hadda ${it?.stock}`) };
+      case "found": return { cls: "info", text: L(`${it?.stock} in stock`, `${it?.stock} ayaa stock-ga ku jira`) };
+      case "out_of_stock": return { cls: "bad", text: L("Out of stock: not added", "Stock ma jiro: lama darin") };
+      case "inactive": return { cls: "bad", text: L("This item is hidden in the shop", "Alaabtan dukaanka waa ka qarsoon tahay") };
+      case "bad_label": return { cls: "bad", text: L("The label did not read cleanly. Scan it again, closer and straight.", "Calaamaddu si fiican looma akhriyin. Mar kale scan garee, u dhawee oo toosi.") };
+      case "unknown":
+        return shown?.delivered === "yes" ? { cls: "ok", text: L("Confirmed at the till", "Till-ka ayaa lagu xaqiijiyay") }
+          : shown?.delivered === "rejected" ? { cls: "bad", text: L("The till did not accept this code", "Till-ku ma aqbalin code-kan") }
+          : shown?.delivered === "no" ? { cls: "bad", text: L("Nobody confirmed it at the till. Is the Shop till page open?", "Till-ka laguma xaqiijin. Bogga Iibka dukaanka ma furan yahay?") }
+          : { cls: "wait", text: L("New code: waiting for the till to confirm the item", "Code cusub: till-ka ayaa xaqiijinaya alaabta") };
+      case "nothing_read": return { cls: "bad", text: L("No number could be read. Hold closer, in good light, and try again.", "Lambar lama akhriyin. U dhawee, iftiin fiican, oo mar kale isku day.") };
+      case "ambiguous": return { cls: "warn", text: L(`More than one item code in the photo (${(r.readings || []).join(", ")}). Photograph one tag only.`, `Sawirka waxaa ku jira code ka badan hal (${(r.readings || []).join(", ")}). Hal calaamad oo kaliya sawir.`) };
+      case "ai_not_set_up": return { cls: "warn", text: L("Reading handwriting needs the Anthropic key in Settings. Type the number instead.", "Akhrinta qoraalka gacanta waxay u baahan tahay furaha Anthropic ee Settings. Lambarka qor.") };
+      case "ai_failed": return { cls: "bad", text: L("Could not read it right now. Try again or type the number.", "Hadda lama akhriyin. Mar kale isku day ama lambarka qor.") };
+      default: return { cls: "bad", text: L("No connection. Check the internet.", "Xiriir ma jiro. Hubi internet-ka.") };
+    }
+  })();
+
+  // ------------------------------------------------------------------ pairing screen
+  if (me === null) {
+    return (
+      <main className="sc sc-pair">
+        <video ref={video} className="sc-video" muted playsInline />
+        <div className="sc-shade" />
+        <header className="sc-top"><span className="sc-logo">rio<i>.</i></span><span className="sc-chip">Scanner</span></header>
+        <section className="sc-pair-card">
+          <div className="sc-orbit" aria-hidden><span /><span /><span /></div>
+          <h1>{L("Connect to a till", "Ku xir till")}</h1>
+          <p>{L("On the shop computer open Shop till → Phone scanner, then point this camera at the code on the screen.",
+            "Kombiyuutarka dukaanka ka fur Iibka dukaanka → Scanner-ka taleefanka, kadib kamaradan ku toosi code-ka shaashadda.")}</p>
+          {pairErr && <p className="sc-err">{pairErr}</p>}
+          {camErr && <><p className="sc-err">{camErr}</p><button className="sc-btn" onClick={() => void startCamera()}>{L("Start camera", "Bilow kamarada")}</button></>}
+        </section>
+        <div className="sc-frame small" aria-hidden><i /><i /><i /><i /><b className="sc-laser" /></div>
+      </main>
+    );
+  }
+
+  return (
+    <main className={`sc mode-${mode}`}>
+      <video ref={video} className="sc-video" muted playsInline />
+      <div className="sc-shade" />
+
+      <header className="sc-top">
+        <span className="sc-logo">rio<i>.</i></span>
+        {me && <button className="sc-chip live" onClick={unpair} title={L("Tap to disconnect", "Taabo si aad u gooso")}><span className="dot" />{me.target}</button>}
+        <span className="sc-count tabnum" aria-label={L("Scans", "Scan-yada")}>{count}</span>
+      </header>
+
+      <div key={pulse} className={`sc-frame${pulse ? " hit" : ""}`} aria-hidden>
+        <i /><i /><i /><i />
+        {running && <b className="sc-laser" />}
+      </div>
+      <p className="sc-help">{!running ? (camErr || L("Starting camera…", "Kamarada ayaa bilaabanaysa…"))
+        : mode === "sell" ? L("Point at the QR label or barcode", "Ku toosi QR-ka ama barcode-ka")
+        : mode === "stock" ? L(`Each scan adds ${qty} to stock`, `Scan kasta stock-ga ${qty} ayuu ku darayaa`)
+        : L("Scan to see the item and its stock", "Scan garee si aad u aragto alaabta iyo stock-geeda")}</p>
+      {camErr && <button className="sc-btn center" onClick={() => void startCamera()}>{L("Start camera", "Bilow kamarada")}</button>}
+
+      {shown && r && (
+        <section key={shown.at} className={`sc-card ${status?.cls || ""}`} aria-live="polite">
+          {it ? (
+            <>
+              {it.image ? <img src={it.image} alt="" /> : <span className="sc-noimg" />}
+              <div className="sc-card-body">
+                <b>{title}</b>
+                <span>{L("Size", "Cabbir")} <strong>{it.size}</strong>{it.color ? ` · ${it.color}` : ""}</span>
+                <span className="tabnum sc-price">{money(it.price_cents)}</span>
+              </div>
+            </>
+          ) : <div className="sc-card-body"><b className="sc-code">{r.code || r.read || ""}</b>{r.read && <span>{L("Read from the photo", "Sawirka laga akhriyay")}</span>}</div>}
+          {status && (
+            <div className={`sc-status ${status.cls}`}>
+              {status.cls === "ok" ? "✓" : status.cls === "wait" ? <span className="sc-spin" /> : status.cls === "bad" ? "!" : "•"} {status.text}
+            </div>
+          )}
+          {r.status === "sent" && shown.delivered === "no" && it && (
+            <button className="sc-btn small" onClick={() => { lastTaken.current = { code: "", at: 0 }; void send(shown.code); }}>{L("Try again", "Mar kale isku day")}</button>
+          )}
+        </section>
+      )}
+
+      <footer className="sc-bottom">
+        {mode === "stock" && (
+          <div className="sc-qty">
+            <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="-">−</button>
+            <b className="tabnum">{qty}</b>
+            <button onClick={() => setQty((q) => Math.min(500, q + 1))} aria-label="+">+</button>
+          </div>
+        )}
+        <button className={`sc-shutter${reading ? " busy" : ""}`} onClick={readPhoto} disabled={!running || reading}
+          aria-label={L("Read a handwritten number", "Akhri lambar gacan ku qoran")}>
+          {reading ? <span className="sc-spin" /> : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M13.5 6.5l3 3" /></svg>}
+          <span>{reading ? L("Reading…", "Waa la akhrinayaa…") : L("Read writing", "Akhri qoraalka")}</span>
+        </button>
+        <div className="sc-modes" role="tablist">
+          <button role="tab" aria-selected={mode === "sell"} onClick={() => setMode("sell")}>{L("Sell", "Iib")}</button>
+          {me?.can_manage && <button role="tab" aria-selected={mode === "stock"} onClick={() => setMode("stock")}>{L("Stock in", "Stock geli")}</button>}
+          <button role="tab" aria-selected={mode === "check"} onClick={() => setMode("check")}>{L("Check", "Hubi")}</button>
+        </div>
+        <div className="sc-tools">
+          <button onClick={() => setManual(true)} aria-label={L("Type a code", "Qor code")}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
+          </button>
+          {torch !== null && (
+            <button className={torch ? "on" : ""} onClick={toggleTorch} aria-label={L("Light", "Iftiin")}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M7 2h10l-2 6v12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V8z" /><path d="M12 12v3" /></svg>
+            </button>
+          )}
+        </div>
+      </footer>
+
+      {manual && (
+        <div className="sc-sheet" onClick={(e) => { if (e.target === e.currentTarget) setManual(false); }}>
+          <form className="sc-sheet-in" onSubmit={(e) => { e.preventDefault(); const c = typed.trim(); if (c) { setManual(false); setTyped(""); lastTaken.current = { code: c, at: Date.now() }; void send(c); } }}>
+            <h2>{L("Type the code", "Qor code-ka")}</h2>
+            <input autoFocus className="sc-input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={L("SKU or code on the label", "SKU ama code-ka calaamadda")} autoCapitalize="characters" spellCheck={false} />
+            <button className="sc-btn" type="submit" disabled={!typed.trim()}>{L("Send", "Dir")}</button>
+          </form>
+        </div>
+      )}
+
+    </main>
+  );
+}
+

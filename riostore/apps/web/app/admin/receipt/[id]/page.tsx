@@ -12,7 +12,7 @@ type R = {
   payment_method: string; payment_ref: string; payer_phone: string; cash_tendered_cents: number | null; change_cents: number | null;
   qr_svg: string;
 };
-const PAY: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", card: "Card / Kaar", cash: "Cash / Caddaan" };
+const PAY: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", premier: "Premier Wallet", card: "Card / Kaar", cash: "Cash / Caddaan" };
 
 function Receipt() {
   const { id } = useParams<{ id: string }>();

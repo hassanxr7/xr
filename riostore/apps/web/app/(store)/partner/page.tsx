@@ -23,7 +23,7 @@ type Wallet = {
   withdrawals: { id: number; amount_cents: number; method: string; account: string; status: string; reference: string; note: string; created_at: string }[];
 };
 
-const METHODS: [string, string][] = [["evc", "EVC Plus"], ["zaad", "Zaad"], ["sahal", "Sahal"], ["edahab", "eDahab"], ["bank", "Bank"], ["usdt", "USDT"]];
+const METHODS: [string, string][] = [["evc", "EVC Plus"], ["zaad", "Zaad"], ["sahal", "Sahal"], ["edahab", "eDahab"], ["premier", "Premier Wallet"], ["bank", "Bank"], ["usdt", "USDT"]];
 const pct = (bp: number | null | undefined) => `${((bp ?? 0) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 

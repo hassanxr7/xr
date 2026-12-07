@@ -1,0 +1,179 @@
+"""Item codes (SKU / barcode / Rio QR, one size each) and the phone scanner that feeds the open till."""
+from rio import codes
+from rio.db import session_factory
+from rio.models import Product, ScanEvent, Variant
+from tests.conftest import make_client
+from tests.test_till_pos import manager_client, stocked
+
+
+def variants(slug: str) -> list[int]:
+    with session_factory()() as db:
+        p = db.query(Product).filter(Product.slug == slug).one()
+        return [v.id for v in sorted(p.variants, key=lambda v: v.id)]
+
+
+def test_rio_codes_carry_a_check_character():
+    k = codes.new_rio_code()
+    assert codes.rio_valid(k)
+    broken = k[:5] + ("0" if k[5] != "0" else "1") + k[6:]
+    assert not codes.rio_valid(broken)
+    assert codes.key(f"https://riostore.net/i/{k}") == k
+    assert codes.key(f"  {k.lower()} ") == k
+
+
+def test_labels_scan_and_linking_never_mix_items():
+    m, _ = manager_client()
+    a, b = variants("classic-kameez")[:2]
+    stocked("classic-kameez", 10)
+    lab = m.post("/api/admin/labels", json={"items": [{"variant_id": a, "copies": 2}]}).json()[0]
+    assert lab["code"].startswith("R") and "<svg" in lab["svg"] and lab["url"].endswith("/i/" + lab["code"])
+    # the same size always keeps the same label
+    assert m.post("/api/admin/labels", json={"items": [{"variant_id": a}]}).json()[0]["code"] == lab["code"]
+    found = m.get("/api/admin/pos/scan", params={"code": lab["url"]}).json()
+    assert found["variant_id"] == a
+    broken = lab["code"][:-1] + ("0" if lab["code"][-1] != "0" else "1")
+    assert m.get("/api/admin/pos/scan", params={"code": broken}).json()["detail"] == "bad_label"
+    assert m.get("/api/i/" + lab["code"]).json()["slug"] == "classic-kameez"
+
+    # a maker's barcode joins size A only after confirming it is the same item
+    r = m.post(f"/api/admin/variants/{a}/codes", json={"code": "6291041500213"})
+    assert r.status_code == 409 and r.json()["detail"] == "confirm_same_item"
+    r = m.post(f"/api/admin/variants/{a}/codes", json={"code": "6291041500213", "confirm": True}).json()
+    assert r["ok"] and {c["code"] for c in r["item"]["codes"]} >= {"6291041500213", lab["code"]}
+    assert m.post(f"/api/admin/variants/{a}/codes", json={"code": "6291041500213", "confirm": True}).json()["already"]
+    # the same barcode can never be given to another size
+    r = m.post(f"/api/admin/variants/{b}/codes", json={"code": "6291041500213", "confirm": True})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "code_taken"
+    assert m.get("/api/admin/pos/scan", params={"code": "6291041500213"}).json()["variant_id"] == a
+    # nor can another size's Rio label
+    r = m.post(f"/api/admin/variants/{b}/codes", json={"code": lab["code"], "confirm": True})
+    assert r.json()["detail"]["code"] == "code_taken"
+
+
+def test_phone_scans_land_in_the_open_till():
+    m, _ = manager_client()
+    m.post("/api/admin/till/open", json={"name": "Scan till"})
+    target = m.get("/api/admin/scanner/target").json()["target"]
+    assert target.startswith("till:")
+    vid = stocked("denim-jacket", 5)
+    lab = m.post("/api/admin/labels", json={"items": [{"variant_id": vid}]}).json()[0]
+
+    phone = make_client()
+    assert phone.get("/api/scanner/me").status_code == 401
+    assert phone.post("/api/scanner/scan", json={"code": lab["code"]}).status_code == 401
+    pairing = m.post("/api/admin/scanner/pairing").json()
+    token = pairing["url"].split("pair=")[1]
+    me = phone.post("/api/scanner/pair", json={"token": token, "name": "Shop phone"}).json()
+    assert me["name"] == "Shop phone" and me["can_manage"] and me["target"] == "Scan till"
+    # a pairing code works once
+    assert make_client().post("/api/scanner/pair", json={"token": token}).status_code == 410
+
+    r = phone.post("/api/scanner/scan", json={"code": lab["url"], "mode": "sell"}).json()
+    assert r["status"] == "sent" and r["item"]["variant_id"] == vid
+    assert phone.get(f"/api/scanner/scan/{r['scan_id']}").json()["added"] is False
+    pend = m.get("/api/admin/scanner/pending").json()
+    assert [x["scan_id"] for x in pend["scans"]] == [r["scan_id"]] and pend["scans"][0]["product"]["variants"]
+    m.post("/api/admin/scanner/ack", json={"scan_id": r["scan_id"]})
+    assert phone.get(f"/api/scanner/scan/{r['scan_id']}").json()["added"] is True
+    assert m.get("/api/admin/scanner/pending").json()["scans"] == []
+    with session_factory()() as db:
+        assert db.get(ScanEvent, r["scan_id"]).variant_id == vid
+
+    # a new code goes to the till; the person there confirms the item, the phone then shows it added
+    u = phone.post("/api/scanner/scan", json={"code": "SKU-DJ-S-NEW"}).json()
+    assert u["status"] == "unknown" and u["scan_id"]
+    waiting = [x for x in m.get("/api/admin/scanner/pending").json()["scans"] if x["scan_id"] == u["scan_id"]]
+    assert waiting and waiting[0]["product"] is None and waiting[0]["code"] == "SKU-DJ-S-NEW"
+    assert m.post(f"/api/admin/variants/{vid}/codes", json={"code": "SKU-DJ-S-NEW", "confirm": True}).json()["ok"]
+    m.post("/api/admin/scanner/ack", json={"scan_id": u["scan_id"]})
+    st = phone.get(f"/api/scanner/scan/{u['scan_id']}").json()
+    assert st["added"] and st["item"]["variant_id"] == vid
+    # refused at the till: the phone is told
+    u2 = phone.post("/api/scanner/scan", json={"code": "JUNK-CODE-9"}).json()
+    m.post("/api/admin/scanner/ack", json={"scan_id": u2["scan_id"], "rejected": True})
+    assert phone.get(f"/api/scanner/scan/{u2['scan_id']}").json()["rejected"]
+    bad = lab["code"][:-1] + ("0" if lab["code"][-1] != "0" else "1")
+    assert phone.post("/api/scanner/scan", json={"code": bad}).json()["status"] == "bad_label"
+
+    # stock in by scanning (manager-paired phone)
+    r = phone.post("/api/scanner/scan", json={"code": lab["code"], "mode": "stock", "qty": 3}).json()
+    assert r["status"] == "stocked" and r["item"]["stock"] == 8
+    assert phone.post("/api/scanner/scan", json={"code": "sku-dj-s-new", "mode": "check"}).json()["status"] == "found"
+
+    # the manager can see and remove the phone; it then stops working
+    devices = m.get("/api/admin/scanner/devices").json()
+    did = next(d["id"] for d in devices if d["name"] == "Shop phone")
+    m.delete(f"/api/admin/scanner/devices/{did}")
+    assert phone.post("/api/scanner/scan", json={"code": lab["code"]}).status_code == 401
+
+
+def test_cashier_paired_phone_cannot_change_stock_or_codes(cashier):
+    vid = stocked("silk-abaya", 4)
+    pairing = cashier.post("/api/admin/scanner/pairing").json()
+    phone = make_client()
+    me = phone.post("/api/scanner/pair", json={"token": pairing["url"].split("pair=")[1]}).json()
+    assert me["can_manage"] is False
+    sku = "SA-TEST-1"
+    with session_factory()() as db:
+        db.get(Variant, vid).sku = sku
+        db.commit()
+    assert phone.post("/api/scanner/scan", json={"code": sku, "mode": "stock"}).status_code == 403
+    # the cashier at the till may link a new code (after confirming it is the same item)
+    assert cashier.post(f"/api/admin/variants/{vid}/codes", json={"code": "X-123", "confirm": True}).json()["ok"]
+    assert phone.post("/api/scanner/scan", json={"code": sku}).json()["status"] == "sent"
+
+
+def test_premier_wallet_is_a_till_method():
+    m, _ = manager_client()
+    vid = stocked("linen-shirt", 3)
+    r = m.post("/api/admin/pos/sale", json={"items": [{"variant_id": vid, "qty": 1}], "payment_method": "premier",
+                                             "pay_now": True, "payment_ref": "PW123"})
+    assert r.status_code == 200 and r.json()["payment_method"] == "premier"
+    assert "premier" in m.get("/api/admin/pos/config").json()["logos"]
+
+
+def test_handwritten_code_is_read_from_a_photo(monkeypatch):
+    from rio import handwriting
+    m, _ = manager_client()
+    m.post("/api/admin/till/open", json={"name": "Paper till"})
+    vid = stocked("oversized-hoodie", 4)
+    assert m.post(f"/api/admin/variants/{vid}/codes", json={"code": "4471", "confirm": True}).json()["ok"]
+    phone = make_client()
+    token = m.post("/api/admin/scanner/pairing").json()["url"].split("pair=")[1]
+    phone.post("/api/scanner/pair", json={"token": token})
+    photo = {"file": ("tag.jpg", b"jpeg-bytes", "image/jpeg")}
+
+    # one reading matches a known code: it counts as a scan of that item
+    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "4471", "sure": True}, {"text": "$29", "sure": True}])
+    r = phone.post("/api/scanner/read", files=photo, data={"mode": "sell"}).json()
+    assert r["status"] == "sent" and r["item"]["variant_id"] == vid and r["read"] == "4471"
+    # a number nobody knows goes to the till to be confirmed
+    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "9902", "sure": True}])
+    r = phone.post("/api/scanner/read", files=photo).json()
+    assert r["status"] == "unknown" and r["code"] == "9902"
+    # two different known items in one photo: refuse to guess
+    other = stocked("linen-shirt", 3)
+    m.post(f"/api/admin/variants/{other}/codes", json={"code": "5582", "confirm": True})
+    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: [{"text": "4471", "sure": True}, {"text": "5582", "sure": True}])
+    assert phone.post("/api/scanner/read", files=photo).json()["status"] == "ambiguous"
+    # no AI key: say so (the phone then offers typing)
+    monkeypatch.setattr(handwriting, "read_codes", lambda conf, raw: (_ for _ in ()).throw(handwriting.ReadError("ai_not_set_up")))
+    assert phone.post("/api/scanner/read", files=photo).json()["status"] == "ai_not_set_up"
+
+
+def test_codes_written_a_little_differently_still_find_the_one_item():
+    m, _ = manager_client()
+    a, b = variants("pleated-skirt")[:2]
+    assert m.post(f"/api/admin/variants/{a}/codes", json={"code": "PS-1050", "confirm": True}).json()["ok"]
+    for typed in ("ps1050", "PS 1050", "P5-1O5O", "ps-io50"):
+        assert m.get("/api/admin/pos/scan", params={"code": typed}).json()["variant_id"] == a, typed
+    # a code that could be confused with another item's code is refused from the start
+    r = m.post(f"/api/admin/variants/{b}/codes", json={"code": "P5-1050", "confirm": True})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "code_taken"
+    # and if two items' SKUs could be read the same way, nothing is guessed
+    with session_factory()() as db:
+        db.get(Variant, a).sku = "QX-7I"
+        db.get(Variant, b).sku = "QX-7L"
+        db.commit()
+    assert m.get("/api/admin/pos/scan", params={"code": "QX-71"}).status_code == 404  # could be either: no guess
+    assert m.get("/api/admin/pos/scan", params={"code": "qx-7l"}).json()["variant_id"] == b  # exact still works

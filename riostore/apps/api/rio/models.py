@@ -462,3 +462,51 @@ class Campaign(Base):
     staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ItemCode(Base):
+    """Any code that names one size of one product: its SKU label, a maker's barcode, or a Rio QR label."""
+    __tablename__ = "item_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(80), unique=True)
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variants.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10), default="barcode")  # rio | barcode | sku
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _now()
+    variant: Mapped[Variant] = relationship()
+
+
+class ScannerDevice(Base):
+    """A phone paired with one till (or one staff screen) by scanning the pairing QR shown at the till."""
+    __tablename__ = "scanner_devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(80), default="")
+    target: Mapped[str] = mapped_column(String(40))  # "till:12" or "staff:3": the screen its scans go to
+    paired_by_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"))
+    can_manage: Mapped[bool] = mapped_column(Boolean, default=False)  # paired by a manager: may add stock, link codes
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    paired_by: Mapped[Staff] = relationship()
+
+
+class ScannerPairing(Base):
+    __tablename__ = "scanner_pairings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    target: Mapped[str] = mapped_column(String(40))
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"))
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ScanEvent(Base):
+    __tablename__ = "scan_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("scanner_devices.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(80))
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey("variants.id", ondelete="SET NULL"))
+    mode: Mapped[str] = mapped_column(String(10))
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()

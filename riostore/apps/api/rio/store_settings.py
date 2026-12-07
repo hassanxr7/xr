@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .models import Setting
 
-MOBILE_METHODS = ("evc", "zaad", "sahal", "edahab")
+MOBILE_METHODS = ("evc", "zaad", "sahal", "edahab", "premier")
 
 DEFAULTS: dict[str, str] = {
     "store_name": "Rio Store",
@@ -31,6 +31,12 @@ DEFAULTS: dict[str, str] = {
     "pay_edahab_enabled": "1",
     "pay_edahab_number": "",
     "pay_edahab_ussd": "",
+    "pay_premier_enabled": "1",
+    "pay_premier_number": "",
+    "pay_premier_ussd": "",
+    # Uploaded logos (media paths); empty = the built-in mark
+    "pay_logo_evc": "", "pay_logo_zaad": "", "pay_logo_sahal": "", "pay_logo_edahab": "", "pay_logo_premier": "",
+    "pay_logo_cash": "", "pay_logo_card": "",
     # Card payments through Stripe Checkout.
     "pay_card_enabled": "0",
     "stripe_secret_key": "",
@@ -78,7 +84,7 @@ DEFAULTS: dict[str, str] = {
     "telerivet_project_id": "",
     "telerivet_phone_id": "",
     # Sender names / short codes of the money services, as they appear in "From" on the shop phone.
-    "sms_senders": "EVCPlus, 192, Zaad, ZAAD, Telesom, eDahab, Sahal",
+    "sms_senders": "EVCPlus, 192, Zaad, ZAAD, Telesom, eDahab, Sahal, PremierBank, Premier",
     "sms_match_minutes": "180",
     "sms_auto_confirm_online": "1",
     # Receipt printed at the till
@@ -140,18 +146,27 @@ def waafi_ready(data: dict[str, str]) -> bool:
     return data.get("pay_waafi_enabled") == "1" and all(data.get(k, "").strip() for k in ("waafi_merchant_uid", "waafi_api_user_id", "waafi_api_key"))
 
 
+def logo_url(data: dict[str, str], method: str) -> str:
+    """An uploaded logo for a payment method, or "" to use the built-in mark."""
+    path = data.get(f"pay_logo_{method}", "")
+    if not path:
+        return ""
+    from .config import get_settings
+    return f"{get_settings().media_url.rstrip('/')}/{path}"
+
+
 def payment_methods(data: dict[str, str]) -> list[dict]:
     """Methods a customer can choose at checkout, with what they need to pay."""
     out = []
-    labels = {"evc": "EVC Plus", "zaad": "Zaad", "sahal": "Sahal", "edahab": "eDahab"}
+    labels = {"evc": "EVC Plus", "zaad": "Zaad", "sahal": "Sahal", "edahab": "eDahab", "premier": "Premier Wallet"}
     for m in MOBILE_METHODS:
         number = data.get(f"pay_{m}_number", "").strip()
         api_on = waafi_ready(data) and m in ("evc", "zaad", "sahal")
         if enabled(data, f"pay_{m}_enabled") and (number or api_on):
             out.append({"id": m, "label": labels[m], "kind": "mobile", "number": number,
-                        "ussd": data.get(f"pay_{m}_ussd", ""), "api": api_on})
+                        "ussd": data.get(f"pay_{m}_ussd", ""), "api": api_on, "logo": logo_url(data, m)})
     if enabled(data, "pay_card_enabled") and data.get("stripe_secret_key"):
-        out.append({"id": "card", "label": "Visa / Mastercard", "kind": "card"})
+        out.append({"id": "card", "label": "Visa / Mastercard", "kind": "card", "logo": logo_url(data, "card")})
     return out
 
 

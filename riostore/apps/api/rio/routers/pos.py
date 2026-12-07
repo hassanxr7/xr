@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import orders as svc
 from .. import partners as pt
-from .. import sms_pay, store_settings
+from .. import codes, sms_pay, store_settings
 from ..config import get_settings
 from ..db import get_db
 from ..models import Order, PaymentSms, Product, Staff, User, Variant
@@ -46,16 +46,17 @@ def pos_config(staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
     conf = store_settings.all_settings(db)
     pay = {m["id"]: {"number": m["number"], "ussd": m["ussd"]} for m in store_settings.payment_methods(conf) if m["kind"] == "mobile"}
     return {"pay": pay, "telerivet": sms_pay.configured(conf), "auto_print": store_settings.enabled(conf, "receipt_auto_print"),
-            "role": staff.role}
+            "role": staff.role,
+            "logos": {m: store_settings.logo_url(conf, m) for m in ("evc", "zaad", "sahal", "edahab", "premier", "cash", "card")}}
 
 
 @router.get("/pos/scan")
-def pos_scan(code: str = Query(min_length=1, max_length=64), staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
-    """A barcode scanner types the code and Enter: find that exact size."""
-    c = code.strip()
-    v = db.scalar(select(Variant).where(or_(Variant.barcode == c, func.lower(Variant.sku) == c.lower()))
-                  .options(selectinload(Variant.product).selectinload(Product.images),
-                           selectinload(Variant.product).selectinload(Product.variants)))
+def pos_scan(code: str = Query(min_length=1, max_length=300), staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
+    """A barcode scanner (or a person) types the code and Enter: SKU, maker's barcode or Rio QR label, one exact size."""
+    try:
+        v = codes.resolve(db, code)
+    except codes.CodeError:
+        raise HTTPException(422, "bad_label")
     if v is None or not v.product.is_active:
         raise HTTPException(404, "unknown_barcode")
     return {"product": _pos_product(v.product), "variant_id": v.id}
@@ -86,7 +87,7 @@ class PosLine(BaseModel):
 
 class PosSaleIn(BaseModel):
     items: list[PosLine] = Field(min_length=1, max_length=svc.MAX_LINES)
-    payment_method: Literal["cash", "evc", "zaad", "sahal", "edahab", "card"]
+    payment_method: Literal["cash", "evc", "zaad", "sahal", "edahab", "premier", "card"]
     pay_now: bool = True
     cash_tendered_cents: int | None = Field(None, ge=0, le=100_000_000)
     payment_ref: str = Field("", max_length=120)

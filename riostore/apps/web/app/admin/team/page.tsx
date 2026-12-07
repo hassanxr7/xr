@@ -129,6 +129,46 @@ export default function TeamPage() {
           {team && !team.cashiers.length && <p className="muted">{L("No cashiers yet.", "Weli khasnaji ma jiro.")}</p>}
         </div>
       </div>
+      <ScannerPhones />
     </>
+  );
+}
+
+
+type Phone = { id: number; name: string; target: string; paired_by: string; can_manage: boolean; last_seen: string | null };
+
+/** Phones paired as scanners, and where to get the app. */
+function ScannerPhones() {
+  const L = useL();
+  const { can } = useStaff();
+  const [rows, setRows] = useState<Phone[]>([]);
+  const load = () => api<Phone[]>("/api/admin/scanner/devices").then(setRows).catch(() => {});
+  useEffect(() => { if (can("manager")) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!can("manager")) return null;
+  const remove = async (p: Phone) => {
+    if (!window.confirm(L(`Disconnect ${p.name}? It stops scanning until paired again.`, `Ka goo ${p.name}? Scan-ka wuu joojinayaa ilaa mar kale la xiro.`))) return;
+    await api(`/api/admin/scanner/devices/${p.id}`, { method: "DELETE" }).catch(() => {});
+    void load();
+  };
+  return (
+    <div className="card">
+      <div className="pos-tk-top">
+        <h2>{L("Phone scanners", "Scanner-yada taleefanka")}</h2>
+        <a className="btn btn-line" href="/download/rio-scanner.apk">{L("Download Android app", "Soo deji app-ka Android")}</a>
+      </div>
+      <p className="muted">{L("Pair a phone from the Shop till page (Phone scanner). Phones paired by a manager can also add stock and link new codes.",
+        "Taleefan ka xir bogga Iibka dukaanka (Scanner-ka taleefanka). Taleefanka uu maamule xiray wuxuu kaloo stock gelin karaa oo code cusub xiri karaa.")}</p>
+      {rows.length === 0 ? <p className="muted">{L("No phones connected.", "Taleefan ku xiran ma jiro.")}</p> : (
+        <div className="mini">
+          {rows.map((p) => (
+            <div key={p.id}>
+              <span><b>{p.name}</b> · {p.target} <span className="muted">· {p.paired_by}{p.can_manage ? ` · ${L("stock & codes", "stock & code")}` : ""}</span></span>
+              <span className="muted">{p.last_seen ? new Date(p.last_seen).toLocaleString() : ""}</span>
+              <button className="btn btn-line" onClick={() => remove(p)}>{L("Disconnect", "Ka goo")}</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

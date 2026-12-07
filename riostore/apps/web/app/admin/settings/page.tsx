@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { DemoCleanup } from "@/components/admin/DemoCleanup";
 import { errText, useL } from "@/components/admin/Shell";
+import { PayLogo } from "@/components/PayLogo";
 import { api, ApiError } from "@/lib/api";
 
 type Tier = { name: string; min_active: number; rate_bp: number };
@@ -68,9 +69,12 @@ export default function Settings() {
       <div className="card">
         <h2>{L("Mobile money", "Lacagta mobile-ka")}</h2>
         <p className="muted">{L("A method appears at checkout when it is switched on and has a merchant number. The dial code may use {number} and {amount}.", "Hab kasta wuxuu checkout-ka ka muuqdaa marka uu shidan yahay oo uu leeyahay lambar. Code-ka garaacista wuxuu isticmaali karaa {number} iyo {amount}.")}</p>
-        {[["evc", "EVC Plus"], ["zaad", "Zaad"], ["sahal", "Sahal"], ["edahab", "eDahab"]].map(([m, label]) => (
+        {[["evc", "EVC Plus"], ["zaad", "Zaad"], ["sahal", "Sahal"], ["edahab", "eDahab"], ["premier", "Premier Wallet"]].map(([m, label]) => (
           <div key={m} className="grid-form" style={{ alignItems: "end", paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-            <label className="check full"><input type="checkbox" checked={on(`pay_${m}_enabled`)} onChange={() => toggle(`pay_${m}_enabled`)} /><b>{label}</b></label>
+            <div className="pay-row full">
+              <label className="check"><input type="checkbox" checked={on(`pay_${m}_enabled`)} onChange={() => toggle(`pay_${m}_enabled`)} /><b>{label}</b></label>
+              <LogoPicker method={m} path={s[`pay_logo_${m}`] || ""} onChange={(v) => set(`pay_logo_${m}`, v)} L={L} />
+            </div>
             {text(`pay_${m}_number`, L("Merchant number", "Lambarka ganacsiga"))}
             {text(`pay_${m}_ussd`, L("Dial code (optional)", "Code-ka garaacista (ikhtiyaari)"), "*712*{number}*{amount}#")}
           </div>
@@ -98,6 +102,9 @@ export default function Settings() {
         <p className="muted" style={{ fontSize: ".88rem" }}>{L("The three values come from your WaafiPay merchant account. After saving they are shown masked. With this on, EVC Plus, Zaad and Sahal orders are marked paid automatically when the customer approves.", "Saddexda xog waxaad ka heleysaa akoonkaaga WaafiPay. Kaydinta kadib waa la qarinayaa. Markuu shidan yahay, dalabyada EVC Plus, Zaad iyo Sahal si toos ah ayaa loo calaamadeeyaa in la bixiyay marka macmiilku aqbalo.")}</p>
         <h2>{L("Card payments (Stripe)", "Lacag bixinta kaarka (Stripe)")}</h2>
         <label className="check"><input type="checkbox" checked={on("pay_card_enabled")} onChange={() => toggle("pay_card_enabled")} /><span>{L("Accept Visa / Mastercard", "Aqbal Visa / Mastercard")}</span></label>
+        <div className="pay-row"><span className="muted">{L("Logos on the till: card and cash", "Logo-yada till-ka: kaarka iyo caddaanka")}</span>
+          <span className="logo-pick"><LogoPicker method="card" path={s["pay_logo_card"] || ""} onChange={(v) => set("pay_logo_card", v)} L={L} />
+            <LogoPicker method="cash" path={s["pay_logo_cash"] || ""} onChange={(v) => set("pay_logo_cash", v)} L={L} /></span></div>
         <div className="grid-form">
           {text("stripe_secret_key", L("Secret key (sk_live_…)", "Furaha sirta (sk_live_…)"))}
           {text("stripe_webhook_secret", L("Webhook signing secret (whsec_…)", "Sirta webhook-ga (whsec_…)"))}
@@ -226,5 +233,41 @@ export default function Settings() {
     </form>
     <DemoCleanup L={L} />
     </>
+  );
+}
+
+
+/** The official logo of a payment method: uploaded once, shown at checkout and on the till. */
+function LogoPicker({ method, path, onChange, L }: { method: string; path: string; onChange: (v: string) => void; L: (en: string, so: string) => string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const url = path ? `/media/${path}` : "";
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    setErr("");
+    const form = new FormData();
+    form.append("file", f);
+    try {
+      const r = await api<{ logo: string }>(`/api/admin/pay-logos/${method}`, { form });
+      onChange(r.logo.replace(/^.*?\/media\//, ""));
+    } catch (e) {
+      setErr(errText(e instanceof ApiError ? e.code : "", L));
+    }
+    setBusy(false);
+  };
+  const remove = async () => {
+    await api(`/api/admin/pay-logos/${method}`, { method: "DELETE" }).catch(() => {});
+    onChange("");
+  };
+  return (
+    <span className="logo-pick">
+      <PayLogo method={method} logo={url} size={34} />
+      <label className="btn btn-line">{busy ? "…" : url ? L("Change logo", "Beddel logo-ga") : L("Upload logo", "Soo geli logo")}
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => upload(e.target.files?.[0])} />
+      </label>
+      {url && <button type="button" className="btn btn-line" onClick={remove}>{L("Remove", "Ka saar")}</button>}
+      {err && <span className="error">{err}</span>}
+    </span>
   );
 }

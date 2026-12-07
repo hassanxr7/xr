@@ -32,7 +32,7 @@ RECEIVED = ("ka heshay", "ka helay", "heshay", "helday", "received", "laguu soo 
             "kuu diray", "ku soo dhacay", "credited", "soo gaaray")
 BALANCE = ("haraag", "hadhaag", "balance", "baaqi", "bal:", "bal ", "lacagta kugu jirta", "lacagtaada")
 METHOD_HINTS = (("evc", ("evc", "hormuud", "192")), ("zaad", ("zaad", "telesom")), ("sahal", ("sahal", "golis")),
-                ("edahab", ("edahab", "e-dahab", "somtel", "dahab")))
+                ("edahab", ("edahab", "e-dahab", "somtel", "dahab")), ("premier", ("premier", "premierbank", "pbw")))
 
 AMOUNT = re.compile(r"(?:\$|USD\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?|(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:\$|USD\b)", re.I)
 REFERENCE = re.compile(r"\b(?:Tix|Ref|TID|Txn|TxID|Trans(?:action)?(?:\s*ID)?|Aqoonsiga|Lambarka\s+lacag\w*)\b\s*(?:no\.?|ID|#)?\s*[:#.\-]?\s*([A-Za-z0-9]{4,24})", re.I)

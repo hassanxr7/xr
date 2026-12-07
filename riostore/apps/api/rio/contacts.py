@@ -41,7 +41,7 @@ def record(db: Session, order: Order) -> None:
     if not phone:
         return
     name = "" if order.buyer_name in ("", "Walk-in") else order.buyer_name[:120]
-    source = "sms" if order.payment_ref and order.payment_method in ("evc", "zaad", "sahal", "edahab") and order.channel == "store" \
+    source = "sms" if order.payment_ref and order.payment_method in ("evc", "zaad", "sahal", "edahab", "premier") and order.channel == "store" \
         else order.channel
     stmt = pg_insert(Contact).values(phone=phone, name=name, source=source, user_id=order.user_id,
                                      last_seen=datetime.now(timezone.utc))

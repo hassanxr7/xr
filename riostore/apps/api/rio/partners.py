@@ -25,7 +25,7 @@ from . import store_settings
 from .models import Commission, Order, Staff, User, WalletTx, Withdrawal
 
 PAID = ("paid", "shipped", "delivered")
-PAYOUT_METHODS = ("evc", "zaad", "sahal", "edahab", "bank", "usdt")
+PAYOUT_METHODS = ("evc", "zaad", "sahal", "edahab", "premier", "bank", "usdt")
 WITHDRAW_EVERY = timedelta(days=7)
 
 

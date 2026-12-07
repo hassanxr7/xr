@@ -6,7 +6,8 @@ export type LiveEvent =
   | { t: "conv"; c: number; s: string; ai: boolean }
   | { t: "typing"; c: number; who: "staff" | "customer" }
   | { t: "ping"; c: number }
-  | { t: "sms"; id: number; amount: number | null; status: string; order: number | null };
+  | { t: "sms"; id: number; amount: number | null; status: string; order: number | null }
+  | { t: "scan"; target: string; scan_id: number; variant_id: number | null; code?: string; mode?: string; product: null | { id: number; name: string; name_so: string; price_cents: number; floor_cents: number; color: string; image: string; variants: { id: number; size: string; stock: number; sku: string | null; barcode: string | null }[] } };
 
 /** A WebSocket to the API that reconnects by itself. `onState(false)` means: fall back to polling. */
 export function connectLive(path: string, onEvent: (e: LiveEvent) => void, onState: (open: boolean) => void) {
