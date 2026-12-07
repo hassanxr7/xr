@@ -286,6 +286,8 @@ def create_product(data: ProductIn, request: Request, staff: Staff = Depends(man
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "slug_sku_or_barcode_taken")
+    from .. import codes
+    codes.ensure_item_codes(db, p, staff)
     audit(db, request, staff, "product_created", f"{p.id} {p.name_en}")
     db.commit()
     return admin_product(_load_product(db, p.id))
@@ -306,6 +308,8 @@ def update_product(pid: int, data: ProductIn, request: Request, staff: Staff = D
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "slug_sku_or_barcode_taken")
+    from .. import codes
+    codes.ensure_item_codes(db, p, staff)
     audit(db, request, staff, "product_updated", f"{p.id} {p.name_en}")
     db.commit()
     return admin_product(_load_product(db, pid))

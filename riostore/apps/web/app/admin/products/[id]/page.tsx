@@ -130,13 +130,17 @@ export default function ProductEditor() {
             <div className="card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h2>{L("Sizes & stock", "Cabbirada & stock")}</h2>
-                <button type="button" className="btn btn-line" onClick={() => set("variants", [...p.variants, { size: "", sku: null, stock: 0 }])}>+ {L("Size", "Cabbir")}</button>
+                <span style={{ display: "flex", gap: 8 }}>
+                  {!isNew && <a className="btn btn-line" href={`/admin/labels?product=${id}`}>{L("Print QR labels", "Daabac calaamadaha QR")}</a>}
+                  <button type="button" className="btn btn-line" onClick={() => set("variants", [...p.variants, { size: "", sku: null, stock: 0 }])}>+ {L("Size", "Cabbir")}</button>
+                </span>
               </div>
+              <p className="muted" style={{ margin: 0, fontSize: ".84rem" }}>{L("Leave SKU empty and it is made for you when you save. Every size also gets its own QR code.", "SKU-ga madhan u daa, marka aad kaydiso si toos ah ayaa loo sameeyaa. Cabbir kasta wuxuu kaloo helayaa QR u gaar ah.")}</p>
               <div className="vrow vrow-4 muted" style={{ fontSize: ".78rem" }}><span>{L("Size", "Cabbir")}</span><span>SKU</span><span>Barcode</span><span>{L("In stock", "Stock")}</span><span /></div>
               {p.variants.map((v, i) => (
                 <div key={i} className="vrow vrow-4">
                   <input className="input" aria-label="Size" required value={v.size} onChange={(e) => setV(i, { size: e.target.value.toUpperCase() })} />
-                  <input className="input" aria-label="SKU" value={v.sku || ""} onChange={(e) => setV(i, { sku: e.target.value })} />
+                  <input className="input" aria-label="SKU" placeholder={L("automatic", "si toos ah")} value={v.sku || ""} onChange={(e) => setV(i, { sku: e.target.value })} />
                   <input className="input" aria-label="Barcode" placeholder={L("scan here", "halkan scan-garee")} value={v.barcode || ""} onChange={(e) => setV(i, { barcode: e.target.value })}
                     onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
                   <input className="input tabnum" aria-label="Stock" type="number" min={0} value={v.stock} onChange={(e) => setV(i, { stock: Math.max(0, parseInt(e.target.value || "0", 10)) })} />

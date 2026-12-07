@@ -19,6 +19,15 @@ export default function Labels() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Opened from a product: all its sizes are chosen, one label per item in stock.
+  useEffect(() => {
+    const pid = new URLSearchParams(window.location.search).get("product");
+    if (!pid) return;
+    api<Item[]>(`/api/admin/items/search?product_id=${encodeURIComponent(pid)}`)
+      .then((items) => setChosen(items.map((it) => ({ ...it, copies: Math.max(1, it.stock) }))))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (q.trim().length < 2) { setFound([]); return; }
     const id = setTimeout(() => api<Item[]>(`/api/admin/items/search?q=${encodeURIComponent(q)}`).then(setFound).catch(() => {}), 200);

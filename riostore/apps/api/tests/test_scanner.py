@@ -191,3 +191,54 @@ def test_any_written_code_style_and_alternatives():
     r = phone.post("/api/scanner/scan", json={"code": "COTTON", "source": "text", "strict": True,
                                                "alternatives": ["RS-12.5/A", "ZQ-88"]}).json()
     assert r["status"] == "no_match"
+
+
+def test_handwriting_is_matched_to_the_codes_the_system_was_taught():
+    m, _ = manager_client()
+    a, b = variants("dirac-rose")[:2]
+    with session_factory()() as db:
+        db.get(Variant, a).sku = "123ts"
+        db.get(Variant, b).sku = "PS-90"
+        db.commit()
+    phone = make_client()
+    phone.post("/api/scanner/pair", json={"token": m.post("/api/admin/scanner/pairing").json()["url"].split("pair=")[1]})
+    ident = lambda *r: phone.post("/api/scanner/identify", json={"readings": list(r)}).json()
+    # real misreadings of a handwritten "123ts"
+    for reading in (["123¢€s"], ["|23ts"], ["123+s"], ["l23t5"], ["Uy", "123ts"]):
+        got = ident(*reading)
+        assert got["variant_id"] == a, (reading, got)
+    assert ident("123ts")["code"].upper() == "123TS"
+    # a reading far from every taught code is not guessed
+    assert ident("ZZZ999")["variant_id"] is None
+    # nor one that sits between two taught codes
+    with session_factory()() as db:
+        db.get(Variant, b).sku = "123tz"
+        db.commit()
+    assert ident("123t")["variant_id"] is None
+    # identifying adds nothing to the till
+    assert m.get("/api/admin/scanner/pending").json()["scans"] == []
+
+
+def test_saving_a_product_gives_every_size_a_sku_and_a_qr_code(admin):
+    cat = admin.get("/api/admin/categories").json()[0]["id"]
+    body = {"name_en": "Blue Linen Kurta", "name_so": "Kurta", "category_id": cat, "gender": "men", "garment": "shirt",
+            "price_cents": 2500, "is_active": False, "variants": [{"size": "M", "sku": None, "stock": 4}, {"size": "L", "sku": "MY-OWN-SKU", "stock": 2}]}
+    p = admin.post("/api/admin/products", json=body).json()
+    skus = {v["size"]: v["sku"] for v in p["variants"]}
+    assert skus["M"] == f"BLK{p['id']}-M" and skus["L"] == "MY-OWN-SKU"
+    for v in p["variants"]:
+        kinds = {c["kind"] for c in admin.get(f"/api/admin/variants/{v['id']}/codes").json()}
+        assert "rio" in kinds
+    # the new SKU names that size straight away, also written loosely (the till only sells shown products)
+    from rio import codes
+    with session_factory()() as db:
+        assert codes.resolve(db, f"blk{p['id']} m").id == next(v["id"] for v in p["variants"] if v["size"] == "M")
+    assert len(admin.get("/api/admin/items/search", params={"product_id": p["id"]}).json()) == 2
+
+
+def test_stock_up_and_down_from_the_list(admin, cashier):
+    vid = stocked("kids-sky-tee", 2)
+    assert admin.post(f"/api/admin/variants/{vid}/stock", json={"delta": 10}).json()["stock"] == 12
+    assert admin.post(f"/api/admin/variants/{vid}/stock", json={"delta": -1}).json()["stock"] == 11
+    assert admin.post(f"/api/admin/variants/{vid}/stock", json={"delta": -50}).json()["detail"] == "stock_below_zero"
+    assert cashier.post(f"/api/admin/variants/{vid}/stock", json={"delta": 1}).status_code == 403

@@ -304,6 +304,10 @@ def create_products(jid: int, data: CreateIn, request: Request, staff: Staff = D
         made.append(p)
     j.product_ids = ",".join(str(x) for x in existing + [p.id for p in made])
     audit(db, request, staff, "studio_products_created", f"job {j.id}: " + ", ".join(f"{p.id} {p.color_name}" for p in made))
+    from .. import codes as _codes
+    db.flush()
+    for _p in made:  # every new size gets its SKU and QR code now
+        _codes.ensure_item_codes(db, _p, staff)
     db.commit()
     return {"products": [{"id": p.id, "slug": p.slug, "color": p.color_name} for p in made], "family": family}
 

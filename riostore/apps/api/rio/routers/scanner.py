@@ -155,7 +155,11 @@ def _search(db: Session, q: str) -> list[dict]:
 
 
 @admin.get("/items/search")
-def search_items(q: str = "", staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
+def search_items(q: str = "", product_id: int | None = None, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
+    if product_id:  # every size of one product (labels page opened from a product)
+        stmt = (select(Variant).where(Variant.product_id == product_id)
+                .options(selectinload(Variant.product).selectinload(Product.images)).order_by(Variant.sort))
+        return [item_json(v) for v in db.scalars(stmt)]
     return _search(db, q[:60])
 
 
@@ -189,6 +193,24 @@ def _link(db: Session, request: Request, staff: Staff, vid: int, data: LinkIn) -
 @admin.post("/variants/{vid}/codes")
 def link_code(vid: int, data: LinkIn, request: Request, staff: Staff = Depends(cashier), db: Session = Depends(get_db)):
     return _link(db, request, staff, vid, data)
+
+
+class StockIn(BaseModel):
+    delta: int = Field(ge=-100000, le=100000)
+
+
+@admin.post("/variants/{vid}/stock")
+def change_stock(vid: int, data: StockIn, request: Request, staff: Staff = Depends(manager), db: Session = Depends(get_db)):
+    """Add or remove stock of one size from the product list (+1, -1, +10 …). Never below zero."""
+    v = db.scalar(select(Variant).where(Variant.id == vid).options(selectinload(Variant.product)).with_for_update())
+    if v is None:
+        raise HTTPException(404, "not_found")
+    if v.stock + data.delta < 0:
+        raise HTTPException(409, "stock_below_zero")
+    v.stock += data.delta
+    audit(db, request, staff, "stock_changed", f"{v.product.name_en} {v.size} {data.delta:+d} -> {v.stock}")
+    db.commit()
+    return {"variant_id": v.id, "stock": v.stock}
 
 
 @admin.delete("/codes/{cid}")
@@ -378,6 +400,34 @@ def _event_item(db: Session, ev: ScanEvent) -> dict | None:
         return None
     v = db.scalar(select(Variant).where(Variant.id == ev.variant_id).options(selectinload(Variant.product).selectinload(Product.images)))
     return item_json(v) if v else None
+
+
+class IdentifyIn(BaseModel):
+    readings: list[str] = Field(min_length=1, max_length=8)
+
+
+@public.post("/identify")
+def identify(data: IdentifyIn, request: Request, db: Session = Depends(get_db)):
+    """Which taught item do these handwriting readings most likely name? Only looks; it adds nothing.
+    The phone sends the item only after the same one is found twice in a row."""
+    device(request, db)
+    rate_limit(request, "scan_identify", 400, 60)
+    readings = [r[:120] for r in data.readings]
+    for r in readings:  # exact or loosely written exactly: certain
+        try:
+            v = codes.resolve(db, r)
+        except codes.CodeError:
+            v = None
+        if v is not None:
+            return {"variant_id": v.id, "code": codes.key(r), "how": "exact"}
+    hit = codes.nearest(db, readings)
+    if hit is None:
+        return {"variant_id": None}
+    vid, plain, dist = hit
+    v = db.get(Variant, vid)
+    taught = [c for c in (v.sku, v.barcode) if c] + list(db.scalars(select(ItemCode.code).where(ItemCode.variant_id == vid)))
+    code = next((c for c in taught if codes._plain(c) == plain), plain)
+    return {"variant_id": vid, "code": code, "how": "nearest", "distance": round(dist, 2)}
 
 
 @public.get("/scan/{sid}")

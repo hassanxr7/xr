@@ -206,11 +206,13 @@ export function Scanner() {
   // Numbers written on tags are read automatically, like barcodes: a number must be read the same way twice in a
   // row to count; one nobody knows goes to the till only after it has been read the same way three times.
   const [textReady, setTextReady] = useState(false);
+  const [textHint, setTextHint] = useState(""); // what was read when it matched nothing, so the person knows why
   useEffect(() => {
     if (!running || !me) return;
     let alive = true;
     let reader: Awaited<ReturnType<typeof import("./textReader").startReader>> | null = null;
-    let last = { text: "", n: 0 };
+    let lastId = { vid: 0, n: 0, code: "" };
+    let raw = { text: "", n: 0 };
     const loop = async () => {
       if (!alive) return;
       const v = video.current;
@@ -218,19 +220,41 @@ export function Scanner() {
       if (reader && v && quiet && !busy.current && !pausedRef.current && document.visibilityState === "visible") {
         try {
           const hits = await reader.read(v);
-          const top = hits[0]?.text || "";
-          if (top) spotted();
-          last = top && top === last.text ? { text: top, n: last.n + 1 } : { text: top, n: top ? 1 : 0 };
-          if (top) {
-            const now = Date.now();
-            const taken = seenAt.current.get(top);
-            if (taken !== undefined) seenAt.current.set(top, now);
-            const fresh = taken === undefined || now - taken >= SAME_CODE_PAUSE;
-            if (fresh && last.n >= 2 && Date.now() - lastBarcodeAt.current > 1500) {
-              seenAt.current.set(top, now);
-              // Letters-only text (a brand, a word) may match a known code but never becomes a new one.
-              const st = await send(top, { strict: last.n < 3 || hits[0].letters, alternatives: hits.slice(1, 6).map((h) => h.text) });
-              if (st === "no_match" || st === "busy") seenAt.current.delete(top); // not used: may still go to the till next read
+          if (!hits.length) { lastId = { vid: 0, n: 0, code: "" }; raw = { text: "", n: 0 }; setTextHint(""); }
+          else {
+            spotted();
+            // 1) Is this one of the codes the system was taught? (handwriting is compared, not trusted letter by letter)
+            const id = await api<{ variant_id: number | null; code?: string }>("/api/scanner/identify", { body: { readings: hits.slice(0, 8).map((h) => h.text) } });
+            if (id.variant_id) {
+              lastId = id.variant_id === lastId.vid ? { vid: id.variant_id, n: lastId.n + 1, code: id.code || "" } : { vid: id.variant_id, n: 1, code: id.code || "" };
+              raw = { text: "", n: 0 };
+              setTextHint("");
+              const key = `item:${lastId.vid}`;
+              const now = Date.now();
+              const taken = seenAt.current.get(key);
+              if (taken !== undefined) seenAt.current.set(key, now);
+              const fresh = taken === undefined || now - taken >= SAME_CODE_PAUSE;
+              if (fresh && lastId.n >= 2 && Date.now() - lastBarcodeAt.current > 1500) {
+                seenAt.current.set(key, now);
+                const st = await send(lastId.code);
+                if (st === "busy" || st === "error") seenAt.current.delete(key);
+              }
+            } else {
+              lastId = { vid: 0, n: 0, code: "" };
+              // 2) Not a taught code. A clear, steady reading with digits may be a new code for the till to confirm.
+              const top = hits.find((h) => h.conf >= 60 && !h.letters);
+              raw = top && top.text === raw.text ? { text: top.text, n: raw.n + 1 } : { text: top?.text || "", n: top ? 1 : 0 };
+              setTextHint(hits[0].text);
+              if (top && raw.n >= 3) {
+                const now = Date.now();
+                const taken = seenAt.current.get(top.text);
+                if (taken !== undefined) seenAt.current.set(top.text, now);
+                if ((taken === undefined || now - taken >= SAME_CODE_PAUSE) && Date.now() - lastBarcodeAt.current > 1500) {
+                  seenAt.current.set(top.text, now);
+                  await send(top.text, { strict: false });
+                  setTextHint("");
+                }
+              }
             }
           }
         } catch {}
@@ -400,6 +424,7 @@ export function Scanner() {
         : mode === "sell" ? (textReady ? L("Point at the QR label, barcode or written number", "Ku toosi QR-ka, barcode-ka ama lambarka qoran") : L("Point at the QR label or barcode", "Ku toosi QR-ka ama barcode-ka"))
         : mode === "stock" ? L(`Each scan adds ${qty} to stock`, `Scan kasta stock-ga ${qty} ayuu ku darayaa`)
         : L("Scan to see the item and its stock", "Scan garee si aad u aragto alaabta iyo stock-geeda")}</p>
+      {textHint && <p className="sc-read">{L("Read", "La akhriyay")}: <b>{textHint}</b> · {L("not a known code yet. Hold steady, or write it clearer.", "weli code la yaqaan ma aha. Si deggan u hay, ama si cad u qor.")}</p>}
       {camErr && <button className="sc-btn center" onClick={() => void startCamera()}>{L("Start camera", "Bilow kamarada")}</button>}
 
       {shown && r && (

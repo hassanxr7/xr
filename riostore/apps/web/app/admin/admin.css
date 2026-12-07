@@ -483,3 +483,23 @@
   .lab-sheet.tag .lab { border: 0; page-break-after: always; }
   .lab-sheet.a4 { display: grid; grid-template-columns: repeat(3, 50mm); gap: 4mm 10mm; justify-content: center; }
 }
+
+/* Products list: edit and quick stock */
+.ad td.row-actions { white-space: nowrap; text-align: right; }
+.ad td.row-actions .btn { height: 34px; padding: 0 12px; margin-left: 6px; }
+.ad td.row-actions .btn.icon { width: 34px; padding: 0; display: inline-grid; place-items: center; }
+.ad td.row-actions .btn.on { border-color: var(--accent); background: var(--accent-soft); }
+.ad tr.row-open td { background: #fbf8f2; }
+.ad tr.stock-edit td { background: #fbf8f2; padding-top: 4px; }
+.stock-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.stock-size { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.stock-size.zero { border-color: #efb3ad; }
+.stock-size-name { display: grid; font-weight: 700; }
+.stock-size-name small { font-weight: 400; font-size: .74rem; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+.stock-step { display: inline-flex; align-items: center; gap: 8px; }
+.stock-step button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel); font-size: 1.1rem; cursor: pointer; }
+.stock-step button:disabled { opacity: .35; cursor: not-allowed; }
+.stock-step b { min-width: 34px; text-align: center; font-size: 1.05rem; }
+.stock-many { grid-column: 1 / -1; display: flex; gap: 6px; }
+.stock-many .input { height: 34px; }
+.stock-many .btn { height: 34px; padding: 0 14px; flex: none; }

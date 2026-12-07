@@ -188,3 +188,8 @@
 .sc-sent small { font-size: 1rem; color: rgba(255, 255, 255, .85); max-width: 80vw; }
 @keyframes sc-pop { from { transform: scale(.3); opacity: 0; } }
 @keyframes sc-sent { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.sc-read {
+  position: absolute; z-index: 3; left: 20px; right: 20px; top: calc(42% + min(36vw, 165px) + 52px); margin: 0; text-align: center;
+  font-size: .84rem; color: rgba(255, 207, 122, .95); text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+}
+.sc-read b { font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }

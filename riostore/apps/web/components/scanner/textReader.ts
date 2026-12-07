@@ -13,10 +13,10 @@ export type Reading = { text: string; conf: number; letters: boolean };
 
 // Any code people write: letters, digits and marks such as - . / _ # together (RS-12.5/A, 4471, AB#20).
 // Prices ($36.00, 36.00) and lone sizes (S, XL, 38) are not codes.
-const CODE = /^[A-Z0-9][A-Z0-9.\-/_#:+]{1,30}[A-Z0-9]$/;
+const CODE = /^[A-Z0-9|]\S{1,30}[A-Z0-9|]$/;
 const PRICE = /^\$|^\d{1,5}[.,]\d{2}\$?$|USD$/;
 const SIZE = /^(XXS|XS|S|M|L|XL|XXL|XXXL|\d{1,2}|\d{1,2}Y)$/;
-const tidy = (s: string) => s.trim().toUpperCase().replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, "");
+const tidy = (s: string) => s.trim().toUpperCase().replace(/^[^A-Z0-9|]+|[^A-Z0-9|]+$/g, "");
 
 /** Black ink on white, whatever the lighting: each pixel is compared with the brightness around it (Bradley's
  *  adaptive threshold). Dark tables, shadows and coloured cloth around the tag become white; only ink stays black. */
@@ -95,11 +95,11 @@ export async function startReader(): Promise<{ read: (video: HTMLVideoElement) =
     const out: Reading[] = [];
     const add = (raw: string, conf: number, hasDigit: boolean) => {
       const t = tidy(raw);
-      if (conf < 55 || t.length < 3 || PRICE.test(t) || SIZE.test(t) || !CODE.test(t)) return;
+      if (conf < 15 || t.length < 3 || PRICE.test(t) || SIZE.test(t) || !CODE.test(t)) return;
       if (!out.some((o) => o.text === t)) out.push({ text: t, conf, letters: !hasDigit });
     };
     for (const l of lines) {
-      const ws = l.words.filter((w) => w.confidence >= 45);
+      const ws = l.words.filter((w) => w.confidence >= 15);
       // the whole line as one code ("SKU 44 71" -> SKU4471), then each word
       if (ws.length > 1 && ws.length <= 4) {
         const joined = ws.map((w) => tidy(w.text)).filter((x) => x && !PRICE.test(x)).join("");

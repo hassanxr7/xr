@@ -139,3 +139,98 @@ def rio_code_for(db: Session, variant: Variant, staff: Staff | None) -> str:
             db.add(ItemCode(code=k, variant_id=variant.id, kind="rio", created_by_id=staff.id if staff else None))
             db.flush()
             return k
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Nearest registered code (for handwriting): the system knows every code it was taught, so a shaky reading is
+# compared with those codes instead of being trusted letter by letter.
+# ---------------------------------------------------------------------------------------------------------------
+_LOOKALIKE = [set(g) for g in ("O0QDU", "I1L|T7J", "S5$", "Z2", "B83", "G69", "A4", "PR", "UV", "CE", "MN", "HN", "KX", "YV")]
+
+
+def _plain(s: str) -> str:
+    return re.sub(r"[^0-9A-Z|$]", "", (s or "").upper())
+
+
+def _sub_cost(a: str, b: str) -> float:
+    if a == b:
+        return 0.0
+    return 0.35 if any(a in g and b in g for g in _LOOKALIKE) else 1.0
+
+
+def distance(a: str, b: str) -> float:
+    """Edit distance where look-alike characters (O/0, I/1/l, S/5, P/R, …) cost little."""
+    prev = [float(j) for j in range(len(b) + 1)]
+    for i, ca in enumerate(a, 1):
+        cur = [float(i)] + [0.0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + _sub_cost(ca, cb))
+        prev = cur
+    return prev[-1]
+
+
+def vocabulary(db: Session) -> dict[str, int]:
+    """Every taught code (its plain form) -> the size it names."""
+    out: dict[str, int] = {}
+    for vid, code in db.execute(select(ItemCode.variant_id, ItemCode.code)):
+        out.setdefault(_plain(code), vid)
+    for vid, sku, barcode in db.execute(select(Variant.id, Variant.sku, Variant.barcode)):
+        for c in (sku, barcode):
+            if c:
+                out.setdefault(_plain(c), vid)
+    out.pop("", None)
+    return out
+
+
+def nearest(db: Session, readings: list[str]) -> tuple[int, str, float] | None:
+    """The one taught code these readings most likely are, or None when unsure (no close code, or two items
+    almost as close). Returns (variant_id, the taught code's plain form, distance)."""
+    vocab = vocabulary(db)
+    if not vocab:
+        return None
+    best_per_variant: dict[int, tuple[float, str]] = {}
+    for r in readings[:8]:
+        p = _plain(r)
+        if len(p) < 3:
+            continue
+        for code, vid in vocab.items():
+            if abs(len(code) - len(p)) > 3:
+                continue
+            d = distance(p, code)
+            if vid not in best_per_variant or d < best_per_variant[vid][0]:
+                best_per_variant[vid] = (d, code)
+    if not best_per_variant:
+        return None
+    ranked = sorted((d, vid, code) for vid, (d, code) in best_per_variant.items())
+    d, vid, code = ranked[0]
+    allowed = max(0.7, 0.3 * len(code))
+    second = ranked[1][0] if len(ranked) > 1 else 99.0
+    if d <= allowed and second - d >= 1.0:
+        return vid, code, d
+    return None
+
+
+def _initials(name: str) -> str:
+    letters = [w[0] for w in re.findall(r"[A-Za-z]+", name or "")][:3]
+    return ("".join(letters) or "R").upper()
+
+
+def ensure_item_codes(db: Session, product: Product, staff: Staff | None) -> None:
+    """Every size gets a SKU (if none was typed) and a Rio QR code, the moment it is saved."""
+    for v in product.variants:
+        if not v.sku:
+            base = f"{_initials(product.name_en)}{product.id}-{re.sub(r'[^0-9A-Z]', '', (v.size or '').upper()) or v.id}"
+            sku, n = base, 1
+            # never a SKU that could be read as another item's code
+            while True:
+                try:
+                    clash = resolve(db, sku)
+                except CodeError:
+                    clash = None
+                if clash is None or clash.id == v.id:
+                    break
+                n += 1
+                sku = f"{base}-{n}"
+            v.sku = sku
+            db.flush()
+        rio_code_for(db, v, staff)
