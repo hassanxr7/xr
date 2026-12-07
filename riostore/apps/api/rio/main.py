@@ -8,6 +8,7 @@ from sqlalchemy import text
 from .config import get_settings
 from .db import session_factory
 from .realtime import hub
+from . import admin_customers, partner_requests, phone_auth, photo_ai, waafi
 from .routers import account, admin, admin_chat, chat, fitapi, marketing, partner, pos, reports, shop, sms, studio, till
 
 
@@ -67,3 +68,10 @@ app.include_router(sms.router)
 app.include_router(reports.router)
 app.include_router(studio.router)
 app.include_router(marketing.router)
+app.include_router(partner_requests.public)
+app.include_router(partner_requests.admin)
+app.include_router(waafi.router)
+app.include_router(photo_ai.admin)
+app.include_router(photo_ai.public)
+app.include_router(phone_auth.router)
+app.include_router(admin_customers.router)

@@ -167,5 +167,13 @@ cd apps/api && RIO_DATABASE_URL=postgresql+psycopg://rio@127.0.0.1:5432/rio_test
 - **Customers & offers**: every paid order saves the payer's number. Send SMS (Hormuud SMS API or Telerivet) or WhatsApp (approved template with `{{1}}`) to everyone, the top spenders or the most frequent buyers. STOP/JOOJI replies opt out. The Hormuud token and send URLs are settings in case Hormuud issues different ones.
 - **Demo cleanup**: Settings → bottom → remove demo products, orders, chats and customers (owner, password and typing REMOVE).
 
+### Built on the server, now merged
+- **WaafiPay API**: EVC Plus, Zaad and Sahal checkout sends the PIN prompt straight to the customer's phone (Settings → WaafiPay API; sandbox switch for tests).
+- **Phone codes by SMS**: customers sign in, create accounts and confirm their number before a WaafiPay request (Settings → Phone codes by SMS; uses the Hormuud/Telerivet account from Offers).
+- **Partner requests**: companies, country agents and wholesale buyers apply at `/partners`; staff answer from Dashboard → Partner requests by branded email. Email needs `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and optionally `PARTNERS_INBOX` in `.env`.
+- **Product extras**: per-product size charts (shown in the size guide) and OpenAI photo edits on the product page (Settings → OpenAI key).
+- **Runway, 3D store, Fit Room with live try-on**, SEO metadata, sitemap and robots.txt.
+- The server's database was migrated by its own numbering; `migrations/env.py` recognises it and continues with the shared migrations, keeping its data.
+
 ### Next phases
 7. iPhone and Android apps (Capacitor) · 8. riostore.ltd integration, Google/Instagram/TikTok feeds.

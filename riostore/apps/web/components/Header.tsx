@@ -45,6 +45,7 @@ export function Header() {
     { href: "/shop?category=kids", label: t("nav.kids") },
     { href: "/shop?category=shoes", label: t("nav.shoes") },
     { href: "/partner", label: t("nav.partner") },
+    { href: "/fit-room", label: "Fit Room" },
   ];
   const switchLang = () => { setLang(lang === "so" ? "en" : "so"); router.refresh(); };
 

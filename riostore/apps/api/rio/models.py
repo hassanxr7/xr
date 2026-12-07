@@ -105,6 +105,7 @@ class User(Base):
     partner_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     payout_method: Mapped[str] = mapped_column(String(10), default="", server_default="")
     payout_account: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = _now()
 

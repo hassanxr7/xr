@@ -85,6 +85,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/marketing", label: L("Customers & offers", "Macaamiisha & dalacsiin"), role: "manager" },
     { href: "/admin/team", label: L("Cashiers & till", "Khasnajiyada & till"), role: "manager" },
     { href: "/admin/reviews", label: L("Reviews", "Faallooyinka"), role: "manager" },
+    { href: "/admin/partner-requests", label: L("Partner requests", "Codsiyada partner-ka"), role: "manager" },
     { href: "/admin/staff", label: L("Staff", "Shaqaalaha"), role: "admin" },
     { href: "/admin/settings", label: L("Settings", "Settings"), role: "admin", group: L("System", "Nidaamka") },
     { href: "/admin/audit", label: L("Activity log", "Diiwaanka falalka"), role: "admin" },

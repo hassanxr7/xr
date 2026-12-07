@@ -1,5 +1,6 @@
 "use client";
 
+import { WaafiPay } from "./WaafiPay";
 import { useState } from "react";
 import { api, ApiError, money } from "@/lib/api";
 import { errorKey, type Key } from "@/lib/i18n";
@@ -38,6 +39,9 @@ export function OrderDetail({ o, token, onChange }: { o: OrderView; token?: stri
   return (
     <div className="two-col">
       <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
+        {(o as { status?: string }).status === "awaiting_payment" && (pay as { api?: boolean } | undefined | null)?.api && (
+          <WaafiPay number={o.number} token={token || ""} amount={o.total_cents} method={(pay as { label?: string }).label || ""} phone={(o as { buyer_phone?: string }).buyer_phone || ""} onPaid={() => onChange?.()} />
+        )}
         {o.otp && (
           <section className="panel" style={{ borderColor: "rgba(229,169,76,.45)" }}>
             <p className="eyebrow">{t("order.otpTitle")}</p>
@@ -52,7 +56,7 @@ export function OrderDetail({ o, token, onChange }: { o: OrderView; token?: stri
         {o.status === "awaiting_payment" && o.payment_method !== "card" && token && (
           o.payment_submitted ? (
             <p className="notice ok">{t("order.sent")}</p>
-          ) : pay ? (
+          ) : pay && !(pay as { api?: boolean }).api ? (
             <form className="panel" onSubmit={sendPayment}>
               <h2>{t("order.payNow")}</h2>
               <p>{t("co.payMobile", { amount: money(o.total_cents), number: pay.number || "" })}</p>
