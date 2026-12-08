@@ -32,7 +32,15 @@ if (is_post()) {
                 flash('success', "{$r['created']} guides added as “Waiting for review” ({$r['skipped']} already there). Review, edit and publish each one in Stories.");
                 break;
             case 'links':
-                flash('success', 'Links between guides refreshed in ' . ads_fix_guide_links() . ' articles.');
+                $unb = ads_unbreak_guides();
+                flash('success', 'Links between guides refreshed in ' . ads_fix_guide_links() . ' articles.' . ($unb ? " $unb guides removed from the Breaking bar." : ''));
+                break;
+            case 'suggest':
+                foreach (ads_suggested_description() as $k => $v) {
+                    save_setting($k, $v);
+                }
+                content_changed();
+                flash('success', 'Tagline and description updated.');
                 break;
             case 'imported':
                 flash('success', fmt_num(ads_hide_imported()) . ' imported stories taken off the public site (kept as drafts). Automatic imports paused.');
@@ -162,6 +170,8 @@ admin_header('AdSense readiness');
     <?= field('founding_year', 'Year the site started (shown in the footer and copyright line)', setting('founding_year'), 'number', ['min' => 1990, 'max' => date('Y')]) ?>
     <p class="hint">The logo image also contains “Since 2015”. If that is not true, ask for a new logo file.</p>
     <button class="a-btn" name="do" value="site">Save</button>
+    <button class="a-btn" name="do" value="suggest" formnovalidate>Use suggested wording</button>
+    <span class="hint">“<?= e(ads_suggested_description()['tagline']) ?>” · “<?= e(ads_suggested_description()['site_description']) ?>”</span>
   </form>
 </section>
 

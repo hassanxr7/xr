@@ -23,8 +23,8 @@ $editors = rows("SELECT u.name, u.slug, u.title, u.avatar, COUNT(a.id) n FROM us
 </style>
 
 <section class="wrap home-intro" aria-labelledby="home-title">
-  <h1 id="home-title"><?= e(site_name()) ?><?= setting('tagline') ? ': ' . e(setting('tagline')) : '' ?></h1>
-  <p><?= e(setting('site_description', 'Clear, original guides and reporting on law, immigration and travel, business, digital safety, and Somalia and East Africa.')) ?></p>
+  <h1 id="home-title">Practical guides and independent reporting</h1>
+  <p><?= e(setting('site_description') ?: 'Original, plain-language guides on law, immigration and travel, small business, digital safety, and Somalia and East Africa.') ?></p>
   <p class="links"><a href="<?= e(url('about')) ?>">About us</a><a href="<?= e(url('editorial-policy')) ?>">Editorial policy</a><a href="<?= e(url('contact')) ?>">Contact</a></p>
 </section>
 

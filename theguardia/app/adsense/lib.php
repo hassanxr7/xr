@@ -192,7 +192,7 @@ function ads_import_guides(int $authorId, string $status = 'pending'): array
             'title' => $m['title'], 'slug' => $slug, 'standfirst' => $m['standfirst'] ?? '', 'body' => $g['body'], 'category_id' => $cats[$m['category']] ?: null,
             'author_id' => $authorId ?: null, 'status' => $status, 'published_at' => $status === 'published' ? $time : null, 'updated_at' => $time, 'created_at' => $time,
             'word_count' => str_word_count(strip_tags($g['body'])), 'seo_title' => mb_substr($m['title'], 0, 60), 'seo_description' => $m['description'] ?? '',
-            'focus_keyword' => mb_strtolower($m['tags'][0] ?? ''), 'external_id' => 'guide:' . $slug, 'lang' => 'en',
+            'focus_keyword' => mb_strtolower($m['tags'][0] ?? ''), 'external_id' => 'guide:' . $slug, 'lang' => 'en', 'is_breaking' => 0,
         ]);
         if (function_exists('set_article_tags')) {
             set_article_tags($id, $m['tags'] ?? []);
@@ -204,6 +204,24 @@ function ads_import_guides(int $authorId, string $status = 'pending'): array
     ads_fix_guide_links($ids);
     content_changed();
     return ['created' => $made, 'skipped' => $skipped];
+}
+
+/** Guides are evergreen: never shown in the red "Breaking" bar. Returns how many were changed. */
+function ads_unbreak_guides(): int
+{
+    $n = (int) val("SELECT COUNT(*) FROM articles WHERE external_id LIKE 'guide:%' AND is_breaking = 1");
+    if ($n) {
+        q("UPDATE articles SET is_breaking = 0 WHERE external_id LIKE 'guide:%'");
+        content_changed();
+    }
+    return $n;
+}
+
+/** Suggested honest wording for the home page and search results. */
+function ads_suggested_description(): array
+{
+    return ['tagline' => 'Practical guides and independent reporting',
+        'site_description' => 'Original, plain-language guides on law, immigration and travel, small business, digital safety, and Somalia and East Africa.'];
 }
 
 /** Turn [[slug]] placeholders and links between guides into their current addresses (run again after publishing). */
@@ -458,6 +476,8 @@ function ads_checks(): array
     $add($ai ? 'fail' : 'ok', 'No stories published under AI personas', $ai ? "$ai stories by Alex / Kristov Joi / David Mario" : '');
     $add(setting('ai_newsroom_enabled', '0') === '1' ? 'warn' : 'ok', 'Automatic AI publishing paused', setting('ai_newsroom_enabled', '0') === '1' ? 'The AI newsroom still publishes on its own' : '');
     $add(setting('imports_auto', '1') === '1' ? 'warn' : 'ok', 'Automatic imports paused', setting('imports_auto', '1') === '1' ? 'New imported stories are still published by cron' : '');
+    $brk = (int) val("SELECT COUNT(*) FROM articles WHERE $pub AND is_breaking = 1 AND external_id LIKE 'guide:%'");
+    $add($brk ? 'fail' : 'ok', 'Guides are not labelled “Breaking”', $brk ? "$brk guides show in the Breaking bar — press “Refresh links between guides”" : '');
     $thinA = (int) val("SELECT COUNT(*) FROM articles WHERE $pub AND word_count < 300");
     $add($thinA ? 'warn' : 'ok', 'No thin articles (under 300 words)', $thinA ? "$thinA published" : '');
     $dup = (int) val("SELECT COUNT(*) FROM (SELECT LOWER(title) t FROM articles WHERE $pub GROUP BY t HAVING COUNT(*) > 1)");
