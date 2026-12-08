@@ -79,6 +79,7 @@ export function Scanner() {
   const lastTaken = useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const seenAt = useRef<Map<string, number>>(new Map()); // when each code was last in view
   const lastBarcodeAt = useRef(0);
+  const frameRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const modeRef = useRef<Mode>(mode);
   const qtyRef = useRef(qty);
@@ -140,7 +141,7 @@ export function Scanner() {
       if (res.status === "sent" || res.status === "stocked") {
         const it = res.item;
         setSentFlash({ at, text: it ? `${it.name} · ${it.size}` : code });
-        setTimeout(() => setSentFlash((f) => (f && f.at === at ? null : f)), 1400);
+        setTimeout(() => setSentFlash((f) => (f && f.at === at ? null : f)), 700);
       }
       setPulse(at);
       const good = res.status === "sent" || res.status === "stocked" || res.status === "found";
@@ -212,22 +213,29 @@ export function Scanner() {
     let alive = true;
     let reader: Awaited<ReturnType<typeof import("./textReader").startReader>> | null = null;
     let lastId = { vid: 0, n: 0, code: "" };
-    let raw = { text: "", n: 0 };
+    const votes: string[] = []; // the last readings of whatever is in view: the most frequent one is the real text
+    const winner = () => {
+      const count = new Map<string, number>();
+      for (const t of votes) count.set(t, (count.get(t) || 0) + 1);
+      let best = "", n = 0;
+      for (const [t, c] of count) if (c > n) { best = t; n = c; }
+      return { text: best, n };
+    };
     const loop = async () => {
       if (!alive) return;
       const v = video.current;
       const quiet = Date.now() - lastBarcodeAt.current > 1500;
       if (reader && v && quiet && !busy.current && !pausedRef.current && document.visibilityState === "visible") {
         try {
-          const hits = await reader.read(v);
-          if (!hits.length) { lastId = { vid: 0, n: 0, code: "" }; raw = { text: "", n: 0 }; setTextHint(""); }
+          const hits = await reader.read(v, frameRef.current?.getBoundingClientRect());
+          if (!hits.length) { lastId = { vid: 0, n: 0, code: "" }; votes.length = 0; setTextHint(""); }
           else {
             spotted();
             // 1) Is this one of the codes the system was taught? (handwriting is compared, not trusted letter by letter)
             const id = await api<{ variant_id: number | null; code?: string }>("/api/scanner/identify", { body: { readings: hits.slice(0, 8).map((h) => h.text) } });
             if (id.variant_id) {
               lastId = id.variant_id === lastId.vid ? { vid: id.variant_id, n: lastId.n + 1, code: id.code || "" } : { vid: id.variant_id, n: 1, code: id.code || "" };
-              raw = { text: "", n: 0 };
+              votes.length = 0;
               setTextHint("");
               const key = `item:${lastId.vid}`;
               const now = Date.now();
@@ -241,17 +249,21 @@ export function Scanner() {
               }
             } else {
               lastId = { vid: 0, n: 0, code: "" };
-              // 2) Not a taught code. A clear, steady reading with digits may be a new code for the till to confirm.
-              const top = hits.find((h) => h.conf >= 60 && !h.letters);
-              raw = top && top.text === raw.text ? { text: top.text, n: raw.n + 1 } : { text: top?.text || "", n: top ? 1 : 0 };
-              setTextHint(hits[0].text);
-              if (top && raw.n >= 3) {
+              // 2) Not a taught code. Over the last 6 readings, the one that keeps coming back is the real text;
+              //    a clear winner with digits goes to the till as a new code to confirm.
+              votes.push(hits[0].text);
+              if (votes.length > 6) votes.shift();
+              const win = winner();
+              setTextHint(win.n >= 2 ? win.text : hits[0].text);
+              const isCode = /\d/.test(win.text) && win.text.length >= 3;
+              if (isCode && win.n >= 4) {
                 const now = Date.now();
-                const taken = seenAt.current.get(top.text);
-                if (taken !== undefined) seenAt.current.set(top.text, now);
+                const taken = seenAt.current.get(win.text);
+                if (taken !== undefined) seenAt.current.set(win.text, now);
                 if ((taken === undefined || now - taken >= SAME_CODE_PAUSE) && Date.now() - lastBarcodeAt.current > 1500) {
-                  seenAt.current.set(top.text, now);
-                  await send(top.text, { strict: false });
+                  seenAt.current.set(win.text, now);
+                  await send(win.text, { strict: false });
+                  votes.length = 0;
                   setTextHint("");
                 }
               }
@@ -412,7 +424,7 @@ export function Scanner() {
           <small>{sentFlash.text}</small>
         </div>
       )}
-      <div key={pulse} className={`sc-frame${pulse ? " hit" : ""}${detecting && !sentFlash ? " busy" : ""}`} aria-hidden>
+      <div key={pulse} ref={frameRef} className={`sc-frame${sentFlash ? " hit" : ""}${detecting && !sentFlash ? " busy" : ""}`} aria-hidden>
         <i /><i /><i /><i />
         {running && <b className="sc-laser" />}
       </div>
