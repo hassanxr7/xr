@@ -14,6 +14,9 @@ type Shown = { res: Res; at: number; code: string; delivered?: "yes" | "no" | "w
 // 1D barcodes are easier to misread than QR, so they must read the same twice in a row before they count.
 const ONE_D = new Set(["code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar"]);
 const SAME_CODE_PAUSE = 2200; // ms before the same label counts again (holding the phone still never adds twice)
+// After an item is added the scanner stays green and takes nothing for this long, then says it is ready for the next.
+// Any code seen meanwhile (the same label again, or its other code: QR, barcode, written number) is ignored.
+const COOLDOWN = 3000;
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string; format: string }[]> };
 
@@ -67,6 +70,8 @@ export function Scanner() {
   const [detecting, setDetecting] = useState(false); // something is in view and being read: red alarm
   const detectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [sentFlash, setSentFlash] = useState<{ at: number; text: string } | null>(null);
+  const [readyAt, setReadyAt] = useState(0); // the moment the cooldown ended: shows "Ready" briefly
+  const coolUntil = useRef(0);
   const spotted = useCallback(() => {
     setDetecting(true);
     clearTimeout(detectTimer.current);
@@ -137,10 +142,20 @@ export function Scanner() {
   const show = useCallback((res: Res, code: string) => {
       const at = Date.now();
       setDetecting(false);
+      if (res.status === "sent" || res.status === "stocked" || res.status === "unknown") {
+        coolUntil.current = at + COOLDOWN;
+      }
       if (res.status === "sent" || res.status === "stocked") {
         const it = res.item;
         setSentFlash({ at, text: it ? `${it.name} · ${it.size}` : code });
-        setTimeout(() => setSentFlash((f) => (f && f.at === at ? null : f)), 1400);
+        setTimeout(() => setSentFlash((f) => (f && f.at === at ? null : f)), COOLDOWN);
+      }
+      if (coolUntil.current === at + COOLDOWN) {
+        setTimeout(() => {
+          if (coolUntil.current !== at + COOLDOWN) return;
+          setReadyAt(Date.now());
+          buzz([40]);
+        }, COOLDOWN);
       }
       setPulse(at);
       const good = res.status === "sent" || res.status === "stocked" || res.status === "found";
@@ -152,6 +167,7 @@ export function Scanner() {
 
   const send = useCallback(async (code: string, text?: { strict: boolean; alternatives?: string[] }): Promise<string> => {
     if (busy.current) return "busy";
+    if (Date.now() < coolUntil.current) return "cooldown"; // still green from the last item
     busy.current = true;
     const m = modeRef.current;
     try {
@@ -175,6 +191,12 @@ export function Scanner() {
     const code = raw.trim();
     if (!code) return;
     const now = Date.now();
+    if (now < coolUntil.current) {
+      // Green pause after an item: remember everything in view, so a label still held there is not added after the pause.
+      seenAt.current.set(code, now);
+      lastBarcodeAt.current = now;
+      return;
+    }
     lastBarcodeAt.current = now;
     spotted();
     // A code that was taken counts again only after it has left the camera's view for a moment.
@@ -232,8 +254,8 @@ export function Scanner() {
               const key = `item:${lastId.vid}`;
               const now = Date.now();
               const taken = seenAt.current.get(key);
-              if (taken !== undefined) seenAt.current.set(key, now);
-              const fresh = taken === undefined || now - taken >= SAME_CODE_PAUSE;
+              if (taken !== undefined || now < coolUntil.current) seenAt.current.set(key, now);
+              const fresh = now >= coolUntil.current && (taken === undefined || now - taken >= SAME_CODE_PAUSE);
               if (fresh && lastId.n >= 2 && Date.now() - lastBarcodeAt.current > 1500) {
                 seenAt.current.set(key, now);
                 const st = await send(lastId.code);
@@ -248,8 +270,9 @@ export function Scanner() {
               if (top && raw.n >= 3) {
                 const now = Date.now();
                 const taken = seenAt.current.get(top.text);
-                if (taken !== undefined) seenAt.current.set(top.text, now);
-                if ((taken === undefined || now - taken >= SAME_CODE_PAUSE) && Date.now() - lastBarcodeAt.current > 1500) {
+                if (taken !== undefined || now < coolUntil.current) seenAt.current.set(top.text, now);
+                if (now < coolUntil.current) raw = { text: "", n: 0 }; // green pause: remember it, send nothing
+                else if ((taken === undefined || now - taken >= SAME_CODE_PAUSE) && Date.now() - lastBarcodeAt.current > 1500) {
                   seenAt.current.set(top.text, now);
                   await send(top.text, { strict: false });
                   setTextHint("");
@@ -410,7 +433,12 @@ export function Scanner() {
           <span className="sc-sent-check">✓</span>
           <b>{mode === "stock" ? L("Added to stock", "Stock-ga waa lagu daray") : L("Sent", "Waa la diray")}</b>
           <small>{sentFlash.text}</small>
+          <span className="sc-sent-bar" aria-hidden><i /></span>
+          <small className="sc-sent-wait">{L("Next item in 3 seconds", "Shayga xiga 3 ilbiriqsi kadib")}</small>
         </div>
+      )}
+      {!sentFlash && readyAt > 0 && Date.now() - readyAt < 1500 && (
+        <div key={readyAt} className="sc-ready" role="status">{L("READY — scan the next item", "DIYAAR — scan-garee shayga xiga")}</div>
       )}
       <div key={pulse} className={`sc-frame${pulse ? " hit" : ""}${detecting && !sentFlash ? " busy" : ""}`} aria-hidden>
         <i /><i /><i /><i />
