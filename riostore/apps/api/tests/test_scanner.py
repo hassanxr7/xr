@@ -244,3 +244,17 @@ def test_stock_up_and_down_from_the_list(admin, cashier):
     assert admin.post(f"/api/admin/variants/{vid}/stock", json={"delta": -1}).json()["stock"] == 11
     assert admin.post(f"/api/admin/variants/{vid}/stock", json={"delta": -50}).json()["detail"] == "stock_below_zero"
     assert cashier.post(f"/api/admin/variants/{vid}/stock", json={"delta": 1}).status_code == 403
+
+
+def test_real_handwriting_readings_of_123TR():
+    # What the reader actually got from a photo of a handwritten "123TR" on paper, pass after pass.
+    m, _ = manager_client()
+    a = variants("silk-abaya")[1]
+    with session_factory()() as db:
+        db.get(Variant, a).sku = "123TR"
+        db.commit()
+    phone = make_client()
+    phone.post("/api/scanner/pair", json={"token": m.post("/api/admin/scanner/pairing").json()["url"].split("pair=")[1]})
+    for reading in ("123TR", "/23TR", "J23TR", "J25TR", "/25TR", "123TKR"):  # wide-strip readings of the photo
+        got = phone.post("/api/scanner/identify", json={"readings": [reading]}).json()
+        assert got["variant_id"] == a, (reading, got)

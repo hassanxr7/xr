@@ -145,11 +145,12 @@ def rio_code_for(db: Session, variant: Variant, staff: Staff | None) -> str:
 # Nearest registered code (for handwriting): the system knows every code it was taught, so a shaky reading is
 # compared with those codes instead of being trusted letter by letter.
 # ---------------------------------------------------------------------------------------------------------------
-_LOOKALIKE = [set(g) for g in ("O0QDU", "I1L|T7J", "S5$", "Z2", "B83", "G69", "A4", "PR", "UV", "CE", "MN", "HN", "KX", "YV")]
+# Handwriting: a leading stroke reads as / | J; a 3 with a flat top reads as 5; 2 as Z; 0 as O or D …
+_LOOKALIKE = [set(g) for g in ("O0QDU", "I1L|T7J", "S5$", "Z2", "B83", "35", "G69", "A4", "PR", "UV", "CE", "MN", "HN", "KX", "YV")]
 
 
 def _plain(s: str) -> str:
-    return re.sub(r"[^0-9A-Z|$]", "", (s or "").upper())
+    return re.sub(r"[^0-9A-Z|$]", "", (s or "").upper().replace("/", "|").replace("\\", "|"))
 
 
 def _sub_cost(a: str, b: str) -> float:
