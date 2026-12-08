@@ -8,6 +8,7 @@ $avatar = function (?array $u, string $name): string {
         : '<span class="avatar" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
 };
 ?>
+<?php include __DIR__ . '/_ticker.php'; ?>
 <style>.avatar-img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.author-box .avatar-img{width:72px;height:72px}.article-kicker{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--red,#d7261e);margin-bottom:.4rem;text-decoration:none}.dates .published,.dates .updated{display:inline-block;margin-right:.6rem}</style>
 <?php if ($preview): ?><div class="preview-bar">Preview — this story is <strong><?= e($a['status']) ?></strong> and not visible to readers yet.</div><?php endif; ?>
 <div class="wrap article-wrap">

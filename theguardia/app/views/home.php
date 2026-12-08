@@ -9,6 +9,7 @@ $company = function_exists('legal_company') ? legal_company() : (setting('legal_
 $editors = rows("SELECT u.name, u.slug, u.title, u.avatar, COUNT(a.id) n FROM users u JOIN articles a ON a.author_id = u.id AND a.status = 'published'
     WHERE u.status = 'active' AND u.email NOT LIKE '%@agents.invalid' GROUP BY u.id ORDER BY n DESC LIMIT 4");
 ?>
+<?php include __DIR__ . '/_ticker.php'; ?>
 <style>
 .home-intro{padding:28px 0 8px}.home-intro h1{font-size:clamp(1.6rem,3.5vw,2.4rem);margin:0 0 .4rem;line-height:1.15}
 .home-intro p{max-width:760px;font-size:1.08rem;color:var(--muted,#555);margin:.2rem 0 .8rem}.home-intro .links a{margin-right:1rem;font-weight:600}

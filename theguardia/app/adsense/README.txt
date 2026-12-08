@@ -8,6 +8,7 @@ WHAT IT CONTAINS
   app/views/article.php    Articles: category, author photo, published + last updated dates, author box
   app/views/list.php       Author pages with photo; empty listing pages are not indexed
   app/views/contact.php    Contact page: business name, email, response time, form, social links
+  app/views/_ticker.php    The red Breaking bar as a moving one-line ticker (home and article pages)
 It does NOT replace layout, settings, Guardia Studio or Video protection files.
 
 INSTALL (Hostinger)
