@@ -187,3 +187,17 @@
   font-size: .84rem; color: rgba(255, 207, 122, .95); text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
 }
 .sc-read b { font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+
+/* After an item: stay green for the whole pause, with a bar that runs out, then say "ready" */
+.sc-sent { animation-duration: 3s; }
+@keyframes sc-sent { 0% { opacity: 0; } 6% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
+.sc-sent-bar { width: min(260px, 70vw); height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .25); overflow: hidden; margin-top: 6px; }
+.sc-sent-bar i { display: block; height: 100%; background: #fff; transform-origin: left; animation: sc-sent-bar 3s linear forwards; }
+@keyframes sc-sent-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.sc-sent .sc-sent-wait { font-size: .85rem; color: rgba(255, 255, 255, .75); }
+.sc-ready {
+  position: absolute; z-index: 5; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  height: 40px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; white-space: nowrap;
+  background: #3ddc84; color: #0b3d22; font-weight: 800; font-size: .85rem; letter-spacing: .06em; animation: sc-ready 1.5s ease-out forwards;
+}
+@keyframes sc-ready { 0% { opacity: 0; transform: translate(-50%, -8px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
