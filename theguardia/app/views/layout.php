@@ -6,20 +6,24 @@ $breaking = $view === 'home' || $view === 'article' ? breaking_articles() : [];
 $menu = menu_categories();
 $articleId = isset($a['id']) && $view === 'article' ? (int) $a['id'] : 0;
 $nonce = e(csp_nonce());
+$studio = function_exists('studio_name');
+$company = function_exists('legal_company') ? legal_company() : '';
 ?><!doctype html>
-<html lang="<?= e($s['lang'] === 'so' ? 'so' : 'en-CA') ?>">
+<html lang="<?= e($s['lang'] === 'so' ? 'so' : 'en-CA') ?>" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script nonce="<?= $nonce ?>">try{if(localStorage.getItem('tg-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?= seo_head() ?>
 <link rel="preload" href="<?= e(url('assets/fonts/playfair-display-latin-700-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= e(url('assets/fonts/source-serif-4-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/guardia-theme.css')) ?>">
 <link rel="icon" href="<?= e(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
 <link rel="icon" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
 <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#ffffff">
 <?= adsense_head() ?>
 <?php if ($ga = setting('ga_measurement_id')): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga) ?>" nonce="<?= $nonce ?>"></script>
@@ -34,9 +38,11 @@ $nonce = e(csp_nonce());
   <div class="topbar wrap">
     <span class="today"><?= e(date('l, F j, Y')) ?></span>
     <nav class="top-links" aria-label="Utility">
+      <?php if ($studio): ?><a href="<?= e(url('studio')) ?>"><?= icon('play') ?><span><?= e(studio_name()) ?></span></a><?php endif; ?>
       <a href="<?= e(url('photos')) ?>"><?= icon('camera') ?><span>Photo store</span></a>
       <button type="button" class="js-alerts" aria-label="Get news alerts"><?= icon('bell') ?><span>Alerts</span></button>
       <a href="<?= e(url('search')) ?>" class="js-search-toggle" aria-label="Search"><?= icon('search') ?><span>Search</span></a>
+      <button type="button" class="theme-toggle js-theme" aria-pressed="false" title="Dark mode"><span class="tt-icon" aria-hidden="true"></span><span class="tt-label">Dark mode</span></button>
     </nav>
   </div>
   <div class="masthead wrap">
@@ -80,6 +86,7 @@ $nonce = e(csp_nonce());
         </li>
       <?php endforeach; ?>
       <li><a href="<?= e(url('archive')) ?>">Archive since <?= e(setting('founding_year', '2015')) ?></a></li>
+      <?php if ($studio): ?><li><a href="<?= e(url('studio')) ?>"><?= e(studio_name()) ?></a></li><?php endif; ?>
       <li><a href="<?= e(url('photos')) ?>">Photo store</a></li>
     </ul>
   </div>
@@ -116,6 +123,7 @@ $nonce = e(csp_nonce());
         <ul>
           <li><a href="<?= e(url('latest')) ?>">Latest news</a></li>
           <li><a href="<?= e(url('archive')) ?>">Archive since <?= e(setting('founding_year', '2015')) ?></a></li>
+          <?php if ($studio): ?><li><a href="<?= e(url('studio')) ?>"><?= e(studio_name()) ?></a></li><?php endif; ?>
           <li><a href="<?= e(url('photos')) ?>">Photo store for media</a></li>
           <li><a href="<?= e(url('feed')) ?>"><?= icon('rss') ?> RSS</a></li>
         </ul>
@@ -123,7 +131,8 @@ $nonce = e(csp_nonce());
     </div>
     <div class="footer-bottom">
       <div class="social"><?= social_links() ?></div>
-      <p>© <?= e(setting('founding_year', '2015')) ?>–<?= date('Y') ?> <?= e(site_name()) ?>. All rights reserved. <?= e(setting('footer_note')) ?></p>
+      <p>© <?= e(setting('founding_year', '2015')) ?>–<?= date('Y') ?> <?= e($company ?: site_name()) ?>. All rights reserved.<?php if ($company): ?> <?= e(site_name()) ?> is owned and operated by <?= e($company) ?>.<?php endif; ?> <?= e(setting('footer_note')) ?>
+        <?php foreach (['legal' => 'Legal notice', 'copyright' => 'Copyright', 'privacy' => 'Privacy', 'terms' => 'Terms'] as $pslug => $plabel): if (page_by_slug($pslug)): ?><a href="<?= e(url($pslug)) ?>"><?= e($plabel) ?></a> <?php endif; endforeach; ?></p>
     </div>
   </div>
 </footer>
@@ -137,5 +146,25 @@ $nonce = e(csp_nonce());
 <?= ($ma = ad('mobile_anchor')) ? '<div class="mobile-anchor">' . $ma . '<button type="button" class="js-anchor-close" aria-label="Close ad">' . icon('close') . '</button></div>' : '' ?>
 
 <script src="<?= e(asset('js/site.js')) ?>" nonce="<?= $nonce ?>" defer></script>
+<script nonce="<?= $nonce ?>">
+(function () {
+  var root = document.documentElement, btn = document.querySelector('.js-theme');
+  function show() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    btn.title = dark ? 'Light mode' : 'Dark mode';
+    btn.querySelector('.tt-label').textContent = dark ? 'Light mode' : 'Dark mode';
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#121314' : '#ffffff';
+  }
+  show();
+  btn && btn.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') !== 'dark';
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    try { localStorage.setItem('tg-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    show();
+  });
+})();
+</script>
 </body>
 </html>

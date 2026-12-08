@@ -1,0 +1,73 @@
+/* The Guardia — theme layer (loaded after site.css).
+   White, international newspaper look by default; dark only when the reader chooses it (data-theme="dark"). */
+
+/* 1. Light is the default, even when the device is in dark mode */
+:root, :root[data-theme="light"] {
+  --paper: #ffffff; --surface: #ffffff; --ink: #111111; --ink-2: #2b2b2b; --muted: #666666;
+  --line: #e5e5e5; --line-strong: #111111; --red: #c8102e; --red-ink: #a50d26; --red-soft: #fbe8eb; --court: #f6f4ef;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="dark"]) {
+    --paper: #ffffff; --surface: #ffffff; --ink: #111111; --ink-2: #2b2b2b; --muted: #666666;
+    --line: #e5e5e5; --line-strong: #111111; --red: #c8102e; --red-ink: #a50d26; --red-soft: #fbe8eb; --court: #f6f4ef;
+    color-scheme: light;
+  }
+  :root:not([data-theme="dark"]) .logo img, :root:not([data-theme="dark"]) .drawer-head img { filter: none; }
+}
+/* 2. Dark, only when chosen */
+:root[data-theme="dark"] {
+  --paper: #111214; --surface: #1a1b1e; --ink: #f2f0eb; --ink-2: #d8d5ce; --muted: #a19d95;
+  --line: #2c2d31; --line-strong: #f2f0eb; --red: #ff5a52; --red-ink: #ff7b73; --red-soft: #3a1b1d; --court: #1e1d1a;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .logo img, :root[data-theme="dark"] .drawer-head img { filter: invert(1) hue-rotate(180deg); }
+
+/* 3. Header: utility bar, centred masthead between double rules, clean section bar */
+body { background: var(--paper); }
+.site-header { background: var(--paper); }
+.topbar { font-size: 12.5px; letter-spacing: .01em; border-bottom: 1px solid var(--line); }
+.top-links { gap: 20px; }
+.top-links a, .top-links button { color: var(--ink-2); }
+.top-links a:hover, .top-links button:hover { color: var(--red-ink); text-decoration: none; }
+.theme-toggle { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.theme-toggle .tt-icon { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2px solid currentColor;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.masthead { padding-top: 22px; padding-bottom: 18px; }
+.nav { border-top: 3px double var(--line-strong); border-bottom: 1px solid var(--line-strong); background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+.nav-inner { justify-content: center; gap: 4px; }
+.nav-inner a { font: 700 13.5px/1 var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 15px 14px 13px; color: var(--ink); }
+.nav-inner a:hover { color: var(--red-ink); border-bottom-color: var(--red); }
+.nav-inner a[aria-current="page"] { color: var(--red-ink); border-bottom-color: var(--red); }
+@media (max-width: 900px) { .nav-inner { justify-content: flex-start; } .theme-toggle .tt-label { display: none; } }
+
+/* 4. Breaking ticker in the accent colour */
+.breaking { background: var(--red); }
+
+/* 5. Home: calm intro, section heads with a red marker, hairline cards */
+.home-intro { border-bottom: 1px solid var(--line); padding-bottom: 18px !important; margin-bottom: 18px; }
+.home-intro h1 { font-family: var(--head); letter-spacing: -.01em; }
+.section-head { border-top: 1px solid var(--line-strong); position: relative; padding-top: 12px; }
+.section-head::before { content: ""; position: absolute; left: 0; top: -1px; width: 56px; height: 4px; background: var(--red); }
+.section-head h2 { font-size: 22px; letter-spacing: -.005em; }
+.section-head h2 a { color: var(--ink); }
+.kicker { color: var(--red-ink); letter-spacing: .08em; }
+.card-title a { color: var(--ink); }
+.card-title a:hover { color: var(--red-ink); text-decoration: none; }
+.latest-list > * + * { border-top: 1px solid var(--line); }
+.cat-tile { background: var(--surface) !important; border-color: var(--line) !important; border-top: 3px solid var(--ink) !important; border-radius: 0 !important; }
+.cat-tile:hover { border-top-color: var(--red) !important; }
+.box { background: var(--surface); border: 1px solid var(--line); }
+.box-title { font-family: var(--head); border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+
+/* 6. Articles: comfortable measure, clear meta */
+.article-head h1 { letter-spacing: -.015em; }
+.article-body { font-size: 1.08rem; line-height: 1.7; }
+.article-body a { color: var(--red-ink); text-decoration: underline; text-underline-offset: 2px; }
+.byline { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; }
+.author-box { border-top: 3px solid var(--ink); background: var(--surface); }
+
+/* 7. Footer: deep black band, as on major news sites */
+.site-footer { background: #0b0b0c; color: #e8e6e1; border-top: 4px solid var(--red); }
+.footer-bottom a { color: #c9c6bf; margin-left: 10px; }
+.footer-bottom a:hover { color: #fff; }
