@@ -1,16 +1,18 @@
 "use client";
 
+import { AiStudioCard, SizeChartCard } from "@/components/admin/ProductExtras";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { errText, useL, useStaff } from "@/components/admin/Shell";
 import { api, ApiError, money } from "@/lib/api";
 
-type Variant = { id?: number; size: string; sku: string | null; stock: number };
+type Variant = { id?: number; size: string; sku: string | null; barcode?: string | null; stock: number };
 type Product = {
   id?: number; slug: string; name_en: string; name_so: string; description_en: string; description_so: string;
   category_id: number | null; gender: string; garment: string; color_name: string; color_hex: string;
   price_cents: number; compare_at_cents: number | null; commission_cents: number; is_active: boolean; is_featured: boolean;
+  cost_cents?: number | null; min_price_cents?: number | null; family?: string | null; is_demo?: boolean;
   showroom_display: string;
   images: { id: number; url: string; thumb: string }[]; variants: Variant[];
 };
@@ -34,7 +36,7 @@ export default function ProductEditor() {
   const isNew = id === "new";
   const [p, setP] = useState<Product | null>(isNew ? EMPTY : null);
   const [cats, setCats] = useState<Cat[]>([]);
-  const [price, setPrice] = useState({ price: "", compare: "", commission: "" });
+  const [price, setPrice] = useState({ price: "", compare: "", commission: "", cost: "", floor: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -42,7 +44,8 @@ export default function ProductEditor() {
 
   const adopt = (x: Product) => {
     setP(x);
-    setPrice({ price: toDollars(x.price_cents), compare: toDollars(x.compare_at_cents), commission: toDollars(x.commission_cents) });
+    setPrice({ price: toDollars(x.price_cents), compare: toDollars(x.compare_at_cents), commission: toDollars(x.commission_cents),
+      cost: toDollars(x.cost_cents ?? null), floor: toDollars(x.min_price_cents ?? null) });
   };
   useEffect(() => {
     api<Cat[]>("/api/admin/categories").then(setCats);
@@ -60,7 +63,8 @@ export default function ProductEditor() {
     const body = {
       ...p, images: undefined, price_cents: toCents(price.price), commission_cents: toCents(price.commission),
       compare_at_cents: price.compare ? toCents(price.compare) : null,
-      variants: p.variants.filter((v) => v.size.trim()).map((v) => ({ ...v, sku: v.sku || null })),
+      cost_cents: price.cost ? toCents(price.cost) : null, min_price_cents: price.floor ? toCents(price.floor) : null,
+      variants: p.variants.filter((v) => v.size.trim()).map((v) => ({ ...v, sku: v.sku || null, barcode: v.barcode || null })),
     };
     try {
       const saved = await api<Product>(isNew ? "/api/admin/products" : `/api/admin/products/${id}`, { method: isNew ? "POST" : "PUT", body });
@@ -126,18 +130,26 @@ export default function ProductEditor() {
             <div className="card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h2>{L("Sizes & stock", "Cabbirada & stock")}</h2>
-                <button type="button" className="btn btn-line" onClick={() => set("variants", [...p.variants, { size: "", sku: null, stock: 0 }])}>+ {L("Size", "Cabbir")}</button>
+                <span style={{ display: "flex", gap: 8 }}>
+                  {!isNew && <a className="btn btn-line" href={`/admin/labels?product=${id}`}>{L("Print QR labels", "Daabac calaamadaha QR")}</a>}
+                  <button type="button" className="btn btn-line" onClick={() => set("variants", [...p.variants, { size: "", sku: null, stock: 0 }])}>+ {L("Size", "Cabbir")}</button>
+                </span>
               </div>
-              <div className="vrow muted" style={{ fontSize: ".78rem" }}><span>{L("Size", "Cabbir")}</span><span>SKU</span><span>{L("In stock", "Stock")}</span><span /></div>
+              <p className="muted" style={{ margin: 0, fontSize: ".84rem" }}>{L("Leave SKU empty and it is made for you when you save. Every size also gets its own QR code.", "SKU-ga madhan u daa, marka aad kaydiso si toos ah ayaa loo sameeyaa. Cabbir kasta wuxuu kaloo helayaa QR u gaar ah.")}</p>
+              <div className="vrow vrow-4 muted" style={{ fontSize: ".78rem" }}><span>{L("Size", "Cabbir")}</span><span>SKU</span><span>Barcode</span><span>{L("In stock", "Stock")}</span><span /></div>
               {p.variants.map((v, i) => (
-                <div key={i} className="vrow">
+                <div key={i} className="vrow vrow-4">
                   <input className="input" aria-label="Size" required value={v.size} onChange={(e) => setV(i, { size: e.target.value.toUpperCase() })} />
-                  <input className="input" aria-label="SKU" value={v.sku || ""} onChange={(e) => setV(i, { sku: e.target.value })} />
+                  <input className="input" aria-label="SKU" placeholder={L("automatic", "si toos ah")} value={v.sku || ""} onChange={(e) => setV(i, { sku: e.target.value })} />
+                  <input className="input" aria-label="Barcode" placeholder={L("scan here", "halkan scan-garee")} value={v.barcode || ""} onChange={(e) => setV(i, { barcode: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
                   <input className="input tabnum" aria-label="Stock" type="number" min={0} value={v.stock} onChange={(e) => setV(i, { stock: Math.max(0, parseInt(e.target.value || "0", 10)) })} />
                   <button type="button" className="x" aria-label="Remove" onClick={() => set("variants", p.variants.filter((_, n) => n !== i))}>×</button>
                 </div>
               ))}
             </div>
+            {!isNew && <SizeChartCard pid={p.id as number} />}
+            {!isNew && <AiStudioCard pid={p.id as number} onDone={(x) => adopt(x as Parameters<typeof adopt>[0])} />}
             <div className="card">
               <h2>{L("Photos", "Sawirada")}</h2>
               {isNew ? <p className="muted">{L("Save the product first, then add photos.", "Marka hore kaydi alaabta, kadib ku dar sawirro.")}</p> : (
@@ -167,6 +179,15 @@ export default function ProductEditor() {
               <div className="field"><label htmlFor="cp">{L("Was (shows a sale badge)", "Qiimihii hore (calaamad sale)")}</label><input id="cp" className="input tabnum" inputMode="decimal" value={price.compare} onChange={(e) => setPrice({ ...price, compare: e.target.value })} /></div>
               <div className="field"><label htmlFor="cm">{L("Partner payout per item (USD)", "Lacagta partner-ka xabbad kasta (USD)")}</label><input id="cm" className="input tabnum" inputMode="decimal" value={price.commission} onChange={(e) => setPrice({ ...price, commission: e.target.value })} />
                 <small className="muted">{L(`Paid when someone buys through a partner's link. You keep ${money(margin)} per item.`, `Waxaa la bixiyaa marka qof ka iibsado link partner. Adiga waxaad haysataa ${money(margin)} xabbad kasta.`)}</small></div>
+              {can("manager") && (
+                <>
+                  <div className="field"><label htmlFor="cs">{L("Cost price (USD): owner and managers only", "Qiimaha asalka (USD): mulkiilaha iyo maamulaha")}</label><input id="cs" className="input tabnum" inputMode="decimal" value={price.cost} onChange={(e) => setPrice({ ...price, cost: e.target.value })} /></div>
+                  <div className="field"><label htmlFor="fl">{L("Lowest price at the till (discount limit)", "Qiimaha ugu hooseeya (xadka qiimo dhimista)")}</label><input id="fl" className="input tabnum" inputMode="decimal" placeholder={L("empty = no discount", "madhan = dhimis ma jiro")} value={price.floor} onChange={(e) => setPrice({ ...price, floor: e.target.value })} />
+                    {price.price && <small className="muted">{price.floor ? L(`Cashiers can discount up to ${money(toCents(price.price) - toCents(price.floor))} (${Math.round((1 - toCents(price.floor) / Math.max(1, toCents(price.price))) * 100)}%).`, `Khasnajigu wuu dhimi karaa ilaa ${money(toCents(price.price) - toCents(price.floor))}.`) : ""}
+                      {price.cost ? " " + L(`Profit ${money(toCents(price.price) - toCents(price.cost))} per piece${price.floor ? `, ${money(toCents(price.floor) - toCents(price.cost))} at the lowest price` : ""}.`, `Faa'iido ${money(toCents(price.price) - toCents(price.cost))} halkii${price.floor ? `, ${money(toCents(price.floor) - toCents(price.cost))} qiimaha ugu hooseeya` : ""}.`) : ""}</small>}
+                  </div>
+                </>
+              )}
             </div>
             <div className="card">
               <h2>{L("Organise", "Habeyn")}</h2>

@@ -1,0 +1,53 @@
+name: Deploy Rio Store
+
+# Every push to the Rio Store branch updates riostore.net. The server key can only run ./update.sh
+# (see riostore/setup-autodeploy.sh). Until that setup has been run, this job does nothing.
+on:
+  push:
+    branches: [claude/laughing-lamport-69quj3]
+    paths: ["riostore/**", ".github/workflows/deploy-riostore.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: rio-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEY: ${{ secrets.RIO_VPS_KEY != '' }}
+    steps:
+      - name: Update the server
+        env:
+          KEY: ${{ secrets.RIO_VPS_KEY }}
+          HOST: ${{ secrets.RIO_VPS_HOST }}
+          PORT: ${{ secrets.RIO_VPS_PORT }}
+          KNOWN: ${{ secrets.RIO_VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "Auto-deploy is not set up yet: run riostore/setup-autodeploy.sh on the server."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/rio && chmod 600 ~/.ssh/rio
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/rio -p "${PORT:-22}" -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "root@$HOST" update | tee deploy.log
+          grep -q "Rio Store updated." deploy.log
+
+      - name: Check the site
+        if: env.HAS_KEY == 'true'
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS --max-time 10 https://riostore.net/api/health; then echo; break; fi
+            sleep 10
+          done
+          for p in / /shop /admin/login; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "https://riostore.net$p")
+            echo "$p $code"
+            [ "$code" = "200" ] || exit 1
+          done

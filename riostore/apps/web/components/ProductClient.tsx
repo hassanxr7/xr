@@ -8,6 +8,8 @@ import type { ProductDetail, Review } from "@/lib/types";
 import { FitHint, useFitPick } from "./fit/FitHint";
 import { HeartIcon } from "./Icons";
 import { useCart, useLang } from "./Providers";
+import { TryOn } from "./TryOn";
+import { SizeGuide } from "./SizeGuide";
 
 export function BuyBox({ p }: { p: ProductDetail }) {
   const { t, lang } = useLang();
@@ -57,6 +59,15 @@ export function BuyBox({ p }: { p: ProductDetail }) {
             <span className="swatch" style={{ background: p.color_hex, width: 16, height: 16 }} /> {p.color_name}
           </span>
         </div>
+        {p.colors && p.colors.length > 1 && (
+          <div className="colors" role="group" aria-label={t("product.color")}>
+            {p.colors.map((c) => (
+              <Link key={c.slug} href={`/p/${c.slug}`} className={`color-opt${c.current ? " on" : ""}${c.in_stock ? "" : " out"}`} aria-current={c.current ? "true" : undefined} title={c.color_name} scroll={false}>
+                <span style={{ background: c.color_hex }} /><small>{c.color_name}</small>
+              </Link>
+            ))}
+          </div>
+        )}
         <span className="label">{needSize && !v ? <span className="error">{t("product.chooseSize")}</span> : t("product.size")}</span>
         <div className="sizes" role="group" aria-label={t("product.size")}>
           {p.variants.map((x) => (
@@ -76,6 +87,8 @@ export function BuyBox({ p }: { p: ProductDetail }) {
           <span style={{ width: 20, height: 20, display: "grid" }}><HeartIcon filled={saved} /></span>
         </button>
       </div>
+      <SizeGuide slug={p.slug} />
+      <TryOn p={p} onPick={(id) => { setVariant(id); setNeedSize(false); }} />
       <p className="muted" style={{ fontSize: ".9rem" }}>{t("product.exchange")}</p>
       <div className="acc">
         <details open>

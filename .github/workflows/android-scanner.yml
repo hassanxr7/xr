@@ -1,0 +1,65 @@
+name: Rio Scanner app
+
+# Builds the Android scanner app and publishes it as the release file the store links to
+# (riostore.net/download/rio-scanner.apk). One cached keystore signs every build, so updates install over the old app.
+on:
+  push:
+    branches: [claude/laughing-lamport-69quj3]
+    paths: ["riostore/apps/android/**", ".github/workflows/android-scanner.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: rio-scanner-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RIO_KS_PATH: ${{ github.workspace }}/../rio-keystore/rio.jks
+      RIO_KS_PASS: rio-scanner-store
+      RIO_KS_ALIAS: rio
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Signing key (kept between builds)
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../rio-keystore
+          key: rio-scanner-keystore-v1
+
+      - name: Make the signing key the first time
+        run: |
+          mkdir -p "$(dirname "$RIO_KS_PATH")"
+          if [ ! -f "$RIO_KS_PATH" ]; then
+            keytool -genkeypair -keystore "$RIO_KS_PATH" -storepass "$RIO_KS_PASS" -keypass "$RIO_KS_PASS" \
+              -alias "$RIO_KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Rio Store, O=Rio Store, C=SO"
+          fi
+
+      - name: Build
+        run: gradle -p riostore/apps/android --no-daemon assembleRelease
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp riostore/apps/android/app/build/outputs/apk/release/app-release.apk rio-scanner.apk
+          ls -la rio-scanner.apk
+          if ! gh release view rio-scanner >/dev/null 2>&1; then
+            gh release create rio-scanner --target "$GITHUB_SHA" --title "Rio Scanner (Android)" \
+              --notes "Android app for scanning clothes into the Rio Store till. Download: riostore.net/download/rio-scanner.apk"
+          fi
+          gh release upload rio-scanner rio-scanner.apk --clobber

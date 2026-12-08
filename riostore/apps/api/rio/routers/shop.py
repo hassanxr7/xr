@@ -103,6 +103,12 @@ def product(slug: str, db: Session = Depends(get_db)):
                                                 Product.category_id == p.category_id)
                          .order_by(Product.is_featured.desc(), Product.created_at.desc()).limit(4)).unique()
     out["related"] = [product_card(r) for r in related]
+    out["colors"] = []
+    if p.family:  # the same piece in other colours (made together in the product studio)
+        sibs = db.scalars(_product_query().where(Product.is_active, Product.family == p.family).order_by(Product.id)).unique()
+        out["colors"] = [{"slug": s.slug, "color_name": s.color_name, "color_hex": s.color_hex, "current": s.id == p.id,
+                          "in_stock": any(v.stock > 0 for v in s.variants)} for s in sibs]
+    out["label_ai"] = store_settings.enabled(store_settings.all_settings(db), "studio_label_ai")
     return out
 
 
@@ -216,7 +222,7 @@ class CheckoutIn(BaseModel):
     recipient_name: str = Field("", max_length=120)
     recipient_phone: str = Field("", max_length=32)
     gift_message: str = Field("", max_length=500)
-    payment_method: Literal["evc", "zaad", "sahal", "edahab", "card"]
+    payment_method: Literal["evc", "zaad", "sahal", "edahab", "premier", "card"]
     payer_phone: str = Field("", max_length=32)
     payment_ref: str = Field("", max_length=120)
     ref_code: str = Field("", max_length=40)

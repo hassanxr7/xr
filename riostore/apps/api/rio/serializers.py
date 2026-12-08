@@ -37,7 +37,7 @@ def product_detail(p: Product) -> dict:
     out = product_card(p)
     out.update({
         "description": {"en": p.description_en, "so": p.description_so},
-        "images": [{"id": i.id, "url": media(i.path), "thumb": media(i.thumb_path or i.path)} for i in p.images],
+        "images": [{"id": i.id, "url": media(i.path), "thumb": media(i.thumb_path or i.path), "kind": i.kind} for i in p.images],
         "variants": [{"id": v.id, "size": v.size, "stock": v.stock, "low_stock": 0 < v.stock <= 3} for v in p.variants],
         "category_name": {"en": p.category.name_en, "so": p.category.name_so} if p.category else None,
     })

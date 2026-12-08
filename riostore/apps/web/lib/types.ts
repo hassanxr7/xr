@@ -20,8 +20,10 @@ export type ProductCard = {
 
 export type ProductDetail = ProductCard & {
   description: L10n;
-  images: { id: number; url: string; thumb: string }[];
+  images: { id: number; url: string; thumb: string; kind?: "product" | "model" }[];
   variants: { id: number; size: string; stock: number; low_stock: boolean }[];
+  colors?: { slug: string; color_name: string; color_hex: string; current: boolean; in_stock: boolean }[];
+  label_ai?: boolean;
   category_name: L10n | null;
   reviews: { count: number; average: number | null; fit: Record<string, number> };
   related: ProductCard[];

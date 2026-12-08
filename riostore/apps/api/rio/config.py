@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     session_days: int = 30
     staff_session_hours: int = 12
     environment: str = "development"
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    partners_inbox: str = ""
 
 
 @lru_cache

@@ -5,7 +5,7 @@ import { errText, useL } from "@/components/admin/Shell";
 import { api, ApiError, money } from "@/lib/api";
 
 type W = { id: number; partner: string; code: string; phone: string | null; amount_cents: number; method: string; account: string; status: string; reference: string; note: string; created_at: string; processed_at: string | null };
-const METHOD: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", bank: "Bank", usdt: "USDT" };
+const METHOD: Record<string, string> = { evc: "EVC Plus", zaad: "Zaad", sahal: "Sahal", edahab: "eDahab", premier: "Premier Wallet", bank: "Bank", usdt: "USDT" };
 
 export default function Payouts() {
   const L = useL();

@@ -102,7 +102,7 @@ export default function Overview() {
     if (can("admin")) {
       api<Record<string, string>>("/api/admin/settings").then((s) => {
         const todo: { href: string; text: string }[] = [];
-        if (!["evc", "zaad", "sahal", "edahab"].some((m) => s[`pay_${m}_number`]))
+        if (!["evc", "zaad", "sahal", "edahab", "premier"].some((m) => s[`pay_${m}_number`]))
           todo.push({ href: "/admin/settings", text: L("Add your EVC Plus / Zaad / Sahal / eDahab merchant numbers so customers can pay.", "Ku dar lambarrada EVC Plus / Zaad / Sahal / eDahab si macaamiishu u bixiyaan.") });
         if (s.pay_card_enabled !== "1" || !s.stripe_secret_key)
           todo.push({ href: "/admin/settings", text: L("Connect Stripe to accept cards (diaspora customers).", "Ku xir Stripe si kaarka loo aqbalo (diaspora-da).") });
