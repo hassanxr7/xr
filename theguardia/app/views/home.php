@@ -117,7 +117,7 @@ $editors = rows("SELECT u.name, u.slug, u.title, u.avatar, COUNT(a.id) n FROM us
   <div>
     <h2 id="publisher-title">About the publisher</h2>
     <p><?= e(site_name()) ?> is owned and operated by <strong><?= e($company) ?></strong>. We publish original, plain-language guides and reporting to help readers understand the law, travel and immigration, small business, online safety, and life in Somalia and East Africa.</p>
-    <p>Every article is reviewed by a named editor, shows when it was published and last updated, and links to reliable sources. Read our <a href="<?= e(url('editorial-policy')) ?>">editorial policy</a>, <a href="<?= e(url('corrections')) ?>">corrections policy</a> and <a href="<?= e(url('disclaimer')) ?>">disclaimer</a>.</p>
+    <p>Every article is reviewed by a named editor, shows when it was published, and links to reliable sources. Read our <a href="<?= e(url('editorial-policy')) ?>">editorial policy</a>, <a href="<?= e(url('corrections')) ?>">corrections policy</a> and <a href="<?= e(url('disclaimer')) ?>">disclaimer</a>.</p>
   </div>
   <?php if ($editors): ?>
   <div>

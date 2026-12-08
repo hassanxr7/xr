@@ -5,7 +5,8 @@ WHAT IT CONTAINS
   admin/adsense.php        Dashboard page "AdSense readiness" (new file)
   app/adsense/             The add-on code, 27 original guides and 9 policy pages (new files)
   app/views/home.php       Home page: mission, featured articles, sections, latest, about the publisher
-  app/views/article.php    Articles: category, author photo, published + last updated dates, author box
+  app/views/article.php    Articles: category, author photo, published date, author box
+  app/views/page.php       Static pages without a "Last updated" line
   app/views/list.php       Author pages with photo; empty listing pages are not indexed
   app/views/contact.php    Contact page: business name, email, response time, form, social links
   app/views/_ticker.php    The red Breaking bar as a moving one-line ticker (home and article pages)

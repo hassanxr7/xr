@@ -34,7 +34,6 @@ $avatar = function (?array $u, string $name): string {
         <?php endif; ?>
         <span class="dates">
           <span class="published">Published <time datetime="<?= e(date('c', strtotime($a['published_at']))) ?>"><?= e(date('j M Y', strtotime($a['published_at']))) ?></time></span>
-          <span class="updated">Last updated <time datetime="<?= e(date('c', strtotime($updated ? $a['updated_at'] : $a['published_at']))) ?>"><?= e(date('j M Y', strtotime($updated ? $a['updated_at'] : $a['published_at']))) ?></time></span>
           <span class="read"><?= icon('clock') ?> <?= reading_minutes((int) $a['word_count']) ?> min read</span>
         </span>
       </div>
