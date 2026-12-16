@@ -13,3 +13,7 @@ The [`theguardia/`](theguardia/) folder contains a complete news website for **t
 ## Rio Store — online clothing store
 
 The [`riostore/`](riostore/) folder contains the Rio Store platform for **riostore.net**: a Python (FastAPI) API with PostgreSQL, a Next.js storefront and company dashboard, mobile money (EVC Plus, Zaad, Sahal, eDahab) and card payments, delivery confirmed by a one-time code, and Docker files for a VPS. See [`riostore/README.md`](riostore/README.md).
+
+## Libdex Ltd — company website (libdexltd.com)
+
+The [`libdex/`](libdex/) folder contains the website of **Libdex Ltd**, an import, export and logistics group with Libdex Merchants Ltd (Kenya), Libdex Import and Export Ltd (Ethiopia) and the iTrackzen GPS fleet-tracking brand. It includes strong SEO, shipment tracking, quote requests, and an admin panel for shipments, clients, invoices, staff, leave and official letters (written for you; only signature and stamp are added by hand, with QR verification). PHP + SQLite for Hostinger; upload `libdex.zip`. See [`libdex/README.md`](libdex/README.md).

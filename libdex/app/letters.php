@@ -1,0 +1,631 @@
+<?php
+/**
+ * Libdex — official letters. Each type has its form fields and a writer that turns the answers
+ * into a ready, professional letter. Only the signature and the company stamp are added by hand.
+ */
+declare(strict_types=1);
+
+function honorifics(): array
+{
+    return ['Mr.', 'Ms.', 'Mrs.', 'Dr.', 'Eng.', 'Prof.', 'Hon.', ''];
+}
+
+function leave_types(): array
+{
+    return ['Annual Leave', 'Sick Leave', 'Maternity Leave', 'Paternity Leave', 'Compassionate Leave', 'Study Leave', 'Hajj / Religious Leave', 'Unpaid Leave', 'Special Leave', 'Official Travel (Duty Leave)'];
+}
+
+/**
+ * Field kinds: text, date, number, textarea, select (options), position (rank list + "Other"),
+ * honorific, person (staff picker that fills the person fields).
+ */
+function letter_types(): array
+{
+    $person = [
+        ['person', 'person', 'Staff member (fills the fields below)', ''],
+        ['person_title', 'honorific', 'Title', 'Mr.'],
+        ['person_name', 'text', 'Full name', '', true],
+        ['person_position', 'position', 'Position / rank', '', true],
+        ['department', 'text', 'Department', ''],
+    ];
+    return [
+        'leave_approval' => [
+            'title' => 'Leave approval letter',
+            'group' => 'Leave',
+            'icon' => 'leave',
+            'desc' => 'Approves an officer\'s leave — dates, number of days, return date and acting officer.',
+            'fields' => array_merge($person, [
+                ['leave_type', 'select', 'Type of leave', 'Annual Leave', true, leave_types()],
+                ['application_date', 'date', 'Date of the leave application (optional)', ''],
+                ['start_date', 'date', 'Leave starts on', '', true],
+                ['end_date', 'date', 'Leave ends on (last day of leave)', '', true],
+                ['day_rule', 'select', 'Count days as', 'Working days (Mon–Fri)', true, ['Working days (Mon–Fri)', 'Working days (Mon–Sat)', 'Calendar days']],
+                ['approved_by', 'select', 'Approved by', 'Automatic (Board for CEO/Directors)', true, ['Automatic (Board for CEO/Directors)', 'The Management', 'The Board of Directors', 'The Chief Executive Officer', 'The Human Resources Department']],
+                ['acting_name', 'text', 'Acting officer during leave (optional)', ''],
+                ['acting_position', 'position', 'Acting officer\'s position', ''],
+                ['contact', 'text', 'Contact during leave (optional)', ''],
+                ['notes', 'textarea', 'Extra paragraph (optional)', ''],
+            ]),
+        ],
+        'leave_notice' => [
+            'title' => 'Leave notice to staff & partners',
+            'group' => 'Leave',
+            'icon' => 'leave',
+            'desc' => 'Announces that an officer (e.g. the CEO) is on leave and who is acting in the meantime.',
+            'fields' => array_merge($person, [
+                ['leave_type', 'select', 'Type of leave', 'Annual Leave', true, leave_types()],
+                ['start_date', 'date', 'Leave starts on', '', true],
+                ['end_date', 'date', 'Leave ends on', '', true],
+                ['acting_title', 'honorific', 'Acting officer — title', 'Mr.'],
+                ['acting_name', 'text', 'Acting officer — full name', ''],
+                ['acting_position', 'position', 'Acting officer — usual position', ''],
+                ['acting_scope', 'textarea', 'What the acting officer may do (optional)', 'approve day-to-day operations, sign operational documents and represent the company in routine matters'],
+                ['contact', 'text', 'Contact for urgent matters (optional)', ''],
+                ['audience', 'select', 'Addressed to', 'All Staff, Clients and Partners', true, ['All Staff, Clients and Partners', 'All Staff', 'To Whom It May Concern', 'All Banks and Financial Institutions']],
+            ]),
+        ],
+        'appointment' => [
+            'title' => 'Appointment letter',
+            'group' => 'Human resources',
+            'icon' => 'users',
+            'desc' => 'Offers a position with start date, salary, probation and leave entitlement.',
+            'fields' => array_merge($person, [
+                ['address', 'textarea', 'Employee address (optional)', ''],
+                ['start_date', 'date', 'Start date', '', true],
+                ['reports_to', 'position', 'Reports to', ''],
+                ['work_place', 'text', 'Place of work', ''],
+                ['salary', 'text', 'Monthly gross salary (optional, e.g. USD 1,200)', ''],
+                ['probation', 'number', 'Probation (months)', '3'],
+                ['leave_days', 'number', 'Annual leave (working days)', '21'],
+                ['hours', 'text', 'Working hours', 'Monday to Friday, 8:00 am to 5:00 pm'],
+                ['duties', 'textarea', 'Main duties (one per line, optional)', ''],
+            ]),
+        ],
+        'promotion' => [
+            'title' => 'Promotion letter',
+            'group' => 'Human resources',
+            'icon' => 'chart',
+            'desc' => 'Promotes an employee to a new rank from a chosen date.',
+            'fields' => array_merge($person, [
+                ['new_position', 'position', 'New position', '', true],
+                ['effective_date', 'date', 'Effective from', '', true],
+                ['new_salary', 'text', 'New monthly salary (optional)', ''],
+                ['reports_to', 'position', 'Will report to (optional)', ''],
+            ]),
+        ],
+        'employment_confirmation' => [
+            'title' => 'Employment confirmation',
+            'group' => 'Human resources',
+            'icon' => 'doc',
+            'desc' => 'To whom it may concern — confirms employment (for banks, embassies, landlords).',
+            'fields' => array_merge($person, [
+                ['id_number', 'text', 'Passport / ID number (optional)', ''],
+                ['start_date', 'date', 'Employed since', '', true],
+                ['still_employed', 'select', 'Employment status', 'Currently employed', true, ['Currently employed', 'No longer employed']],
+                ['end_date', 'date', 'Last day (if no longer employed)', ''],
+                ['salary', 'text', 'Monthly salary to mention (optional)', ''],
+                ['purpose', 'text', 'Issued for (optional, e.g. a bank account / visa application)', ''],
+            ]),
+        ],
+        'experience' => [
+            'title' => 'Experience / service certificate',
+            'group' => 'Human resources',
+            'icon' => 'doc',
+            'desc' => 'Certifies the period of service and duties of a former or current employee.',
+            'fields' => array_merge($person, [
+                ['start_date', 'date', 'From', '', true],
+                ['end_date', 'date', 'To (leave empty if still working)', ''],
+                ['duties', 'textarea', 'Main duties (one per line)', ''],
+                ['remark', 'select', 'Remark on performance', 'Very good', true, ['Excellent', 'Very good', 'Good', 'No remark']],
+            ]),
+        ],
+        'warning' => [
+            'title' => 'Warning letter',
+            'group' => 'Human resources',
+            'icon' => 'shield',
+            'desc' => 'A formal first, second or final written warning.',
+            'fields' => array_merge($person, [
+                ['level', 'select', 'Warning', 'First Written Warning', true, ['Verbal Warning (Confirmation)', 'First Written Warning', 'Second Written Warning', 'Final Written Warning']],
+                ['incident_date', 'date', 'Date of the incident', ''],
+                ['issue', 'textarea', 'What happened', '', true],
+                ['expected', 'textarea', 'What is expected from now on', 'comply fully with company policies and the instructions of your supervisor'],
+                ['reply_days', 'number', 'Days to respond in writing', '3'],
+            ]),
+        ],
+        'termination' => [
+            'title' => 'Termination of employment',
+            'group' => 'Human resources',
+            'icon' => 'doc',
+            'desc' => 'Ends employment with a reason, effective date and final settlement.',
+            'fields' => array_merge($person, [
+                ['effective_date', 'date', 'Effective date', '', true],
+                ['reason', 'textarea', 'Reason', '', true],
+                ['notice', 'text', 'Notice (e.g. one month\'s salary in lieu of notice)', ''],
+                ['settlement', 'textarea', 'Final dues', 'your salary up to the effective date, payment for accrued and untaken leave and any other dues in accordance with your contract and the applicable labour law'],
+                ['property', 'text', 'Company property to return', 'identification card, keys, laptop, phone, documents and any other company property'],
+            ]),
+        ],
+        'resignation_acceptance' => [
+            'title' => 'Acceptance of resignation',
+            'group' => 'Human resources',
+            'icon' => 'doc',
+            'desc' => 'Accepts a resignation and confirms the last working day.',
+            'fields' => array_merge($person, [
+                ['resignation_date', 'date', 'Date of the resignation letter', '', true],
+                ['last_day', 'date', 'Last working day', '', true],
+                ['handover_to', 'text', 'Hand over to (optional)', ''],
+            ]),
+        ],
+        'authorization' => [
+            'title' => 'Letter of authorization',
+            'group' => 'Operations',
+            'icon' => 'shield',
+            'desc' => 'Authorizes a person to act for the company — e.g. clear and collect cargo, sign, or collect documents.',
+            'fields' => [
+                ['addressed_to', 'textarea', 'Addressed to', "The Manager\nCustoms Services Department", true],
+                ['person', 'person', 'Staff member (optional — fills the fields below)', ''],
+                ['person_title', 'honorific', 'Title', 'Mr.'],
+                ['person_name', 'text', 'Authorized person — full name', '', true],
+                ['person_position', 'position', 'Position (or choose Other → "Clearing Agent")', ''],
+                ['id_type', 'select', 'Identity document', 'Passport', true, ['Passport', 'National ID', 'Driving Licence', 'Staff ID']],
+                ['id_number', 'text', 'Document number', '', true],
+                ['purpose', 'textarea', 'Authorized to', 'clear and collect the consignment described below and sign all documents related to its clearance and release', true],
+                ['cargo_ref', 'textarea', 'Shipment details (B/L, container, invoice — optional)', ''],
+                ['valid_from', 'date', 'Valid from', ''],
+                ['valid_until', 'date', 'Valid until', ''],
+            ],
+        ],
+        'introduction' => [
+            'title' => 'Letter of introduction',
+            'group' => 'Operations',
+            'icon' => 'building',
+            'desc' => 'Introduces Libdex (and optionally a representative) to a partner, bank, authority or client.',
+            'fields' => [
+                ['addressed_to', 'textarea', 'Addressed to', '', true],
+                ['salutation', 'text', 'Salutation', 'Dear Sir/Madam'],
+                ['purpose', 'textarea', 'Purpose of the letter', 'to explore a business partnership in import, export and logistics services', true],
+                ['person_title', 'honorific', 'Representative — title (optional)', 'Mr.'],
+                ['person_name', 'text', 'Representative — name (optional)', ''],
+                ['person_position', 'position', 'Representative — position', ''],
+            ],
+        ],
+        'invitation' => [
+            'title' => 'Business invitation (visa support)',
+            'group' => 'Operations',
+            'icon' => 'plane',
+            'desc' => 'Invites a business visitor and supports their visa application.',
+            'fields' => [
+                ['addressed_to', 'textarea', 'Addressed to', "The Consular Section\nEmbassy of ________", true],
+                ['person_title', 'honorific', 'Visitor — title', 'Mr.'],
+                ['person_name', 'text', 'Visitor — full name', '', true],
+                ['nationality', 'text', 'Nationality', '', true],
+                ['passport', 'text', 'Passport number', '', true],
+                ['visitor_company', 'text', 'Visitor\'s company and position (optional)', ''],
+                ['destination', 'text', 'City / country of the visit', '', true],
+                ['from', 'date', 'Arrival', '', true],
+                ['to', 'date', 'Departure', '', true],
+                ['purpose', 'textarea', 'Purpose of the visit', 'business meetings and discussions on import, export and logistics cooperation', true],
+                ['costs', 'select', 'Costs', 'Visitor pays own costs', true, ['Visitor pays own costs', 'Libdex covers accommodation', 'Libdex covers accommodation and local transport', 'Libdex covers all costs']],
+            ],
+        ],
+        'board_resolution' => [
+            'title' => 'Board resolution',
+            'group' => 'Corporate',
+            'icon' => 'users',
+            'desc' => 'Minutes-style resolution of the Board of Directors, with signature lines for every director.',
+            'fields' => [
+                ['meeting_date', 'date', 'Date of the meeting', '', true],
+                ['place', 'text', 'Place of the meeting', ''],
+                ['chair', 'select', 'Chaired by', 'Hassan Mohamed Mohamud', true, array_values(array_map(fn ($p) => $p['name'], leaders()))],
+                ['resolutions', 'textarea', 'Resolutions (one per line)', "THAT the company opens a bank account with ________ Bank.\nTHAT the Chief Executive Officer, Mr. Hassan Mohamed Mohamud, is authorized to sign on behalf of the company.", true],
+            ],
+        ],
+        'memo' => [
+            'title' => 'Internal memo',
+            'group' => 'Corporate',
+            'icon' => 'mail',
+            'desc' => 'A short internal memorandum to staff or a department.',
+            'fields' => [
+                ['memo_to', 'text', 'To', 'All Staff', true],
+                ['memo_from', 'text', 'From', 'Office of the Chief Executive Officer', true],
+                ['subject_line', 'text', 'Subject', '', true],
+                ['message', 'textarea', 'Message', '', true],
+            ],
+        ],
+        'general' => [
+            'title' => 'General official letter',
+            'group' => 'Corporate',
+            'icon' => 'doc',
+            'desc' => 'Any other official letter on the company letterhead — you write the subject and the text.',
+            'fields' => [
+                ['addressed_to', 'textarea', 'Addressed to', 'To Whom It May Concern', true],
+                ['salutation', 'text', 'Salutation', 'Dear Sir/Madam'],
+                ['subject', 'text', 'Subject', '', true],
+                ['message', 'textarea', 'Text of the letter', '', true],
+                ['closing', 'select', 'Closing', 'Yours faithfully', true, ['Yours faithfully', 'Yours sincerely', 'Best regards']],
+            ],
+        ],
+    ];
+}
+
+/* --------------------------------------------------------------- writing the letter */
+
+function lf(array $f, string $k, string $d = ''): string
+{
+    return trim((string) ($f[$k] ?? $d));
+}
+
+function person_full(array $f, string $prefix = 'person'): string
+{
+    return trim(lf($f, $prefix . '_title') . ' ' . lf($f, $prefix . '_name'));
+}
+
+function ldate(string $d): string
+{
+    return $d ? fmt_date($d, 'jS F Y') : '';
+}
+
+/** Counts leave days by the chosen rule and works out the date of return. */
+function leave_days(string $start, string $end, string $rule): array
+{
+    $s = strtotime($start);
+    $e = strtotime($end);
+    if (!$s || !$e || $e < $s) {
+        return [0, ''];
+    }
+    $isWorking = function (int $t) use ($rule): bool {
+        $dow = (int) date('N', $t); // 1 = Mon … 7 = Sun
+        if (str_contains($rule, 'Mon–Fri')) {
+            return $dow <= 5;
+        }
+        if (str_contains($rule, 'Mon–Sat')) {
+            return $dow <= 6;
+        }
+        return true;
+    };
+    $days = 0;
+    for ($t = $s; $t <= $e; $t = strtotime('+1 day', $t)) {
+        if ($isWorking($t)) {
+            $days++;
+        }
+    }
+    $r = strtotime('+1 day', $e);
+    for ($i = 0; $i < 7 && !$isWorking($r); $i++) {
+        $r = strtotime('+1 day', $r);
+    }
+    return [$days, date('Y-m-d', $r)];
+}
+
+function number_words(int $n): string
+{
+    $w = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+    $t = [2 => 'twenty', 3 => 'thirty', 4 => 'forty', 5 => 'fifty', 6 => 'sixty', 7 => 'seventy', 8 => 'eighty', 9 => 'ninety'];
+    if ($n < 20) {
+        return $w[$n];
+    }
+    if ($n < 100) {
+        return $t[intdiv($n, 10)] . ($n % 10 ? '-' . $w[$n % 10] : '');
+    }
+    return (string) $n;
+}
+
+function is_senior(string $position): bool
+{
+    return (bool) preg_match('~CEO|Chief Executive|Director|Chairman|Managing~i', $position);
+}
+
+function lines_to_list(string $text): string
+{
+    $lines = array_filter(array_map('trim', preg_split('~\R~', $text)));
+    return implode("\n", array_map(fn ($l) => '- ' . ltrim($l, "-• \t"), $lines));
+}
+
+/**
+ * Builds the letter from the form answers.
+ * Returns: subject, body (plain text: blank line = new paragraph, "- " = list item, **bold**),
+ * recipient (name), recipient_block (address lines), closing.
+ */
+function compose_letter(string $type, array $f, array $entity): array
+{
+    $co = $entity['name'];
+    $name = person_full($f);
+    $pos = lf($f, 'person_position');
+    $dept = lf($f, 'department');
+    $posDept = $pos . ($dept ? ', ' . (preg_match('~Department|Board|Office|Unit|Division|Team~i', $dept) ? $dept : $dept . ' Department') : '');
+    $dear = 'Dear ' . ($name ?: 'Sir/Madam') . ',';
+    $recipientBlock = trim($name . "\n" . $posDept);
+    $closing = 'Yours sincerely';
+    $subject = '';
+    $p = [];
+
+    switch ($type) {
+        case 'leave_approval':
+            [$days, $return] = leave_days(lf($f, 'start_date'), lf($f, 'end_date'), lf($f, 'day_rule'));
+            $unit = str_contains(lf($f, 'day_rule'), 'Calendar') ? 'calendar' : 'working';
+            $lt = lf($f, 'leave_type', 'Annual Leave');
+            $by = lf($f, 'approved_by');
+            if ($by === '' || str_starts_with($by, 'Automatic')) {
+                $by = is_senior($pos) ? 'the Board of Directors' : 'the Management';
+            } else {
+                $by = lcfirst($by);
+            }
+            $subject = 'APPROVAL OF ' . strtoupper($lt);
+            $p[] = $dear;
+            if (lf($f, 'application_date')) {
+                $p[] = 'We refer to your application for ' . strtolower($lt) . ' dated ' . ldate(lf($f, 'application_date')) . '.';
+            }
+            $p[] = 'We are pleased to inform you that ' . $by . ' of ' . $co . ' has approved your ' . strtolower($lt) . ' of **' . number_words($days) . ' (' . $days . ') ' . $unit . ' days**, starting on **' . ldate(lf($f, 'start_date')) . '** and ending on **' . ldate(lf($f, 'end_date')) . '**.';
+            $p[] = 'You are expected to resume your duties as ' . $pos . ' on **' . ldate($return) . '**.';
+            if (lf($f, 'acting_name')) {
+                $p[] = 'During your absence, ' . lf($f, 'acting_name') . (lf($f, 'acting_position') ? ', ' . lf($f, 'acting_position') . ',' : '') . ' will act in your position and will handle the duties of your office. Please make sure that a complete handover of pending work, files and responsibilities is done before your leave begins.';
+            } else {
+                $p[] = 'Please make sure that a complete handover of pending work, files and responsibilities is done before your leave begins.';
+            }
+            if (lf($f, 'contact')) {
+                $p[] = 'For urgent matters during your leave you may be contacted on ' . lf($f, 'contact') . '.';
+            }
+            if (lf($f, 'notes')) {
+                $p[] = lf($f, 'notes');
+            }
+            $p[] = 'We wish you a restful and enjoyable leave.';
+            break;
+
+        case 'leave_notice':
+            [$days, $return] = leave_days(lf($f, 'start_date'), lf($f, 'end_date'), 'Calendar days');
+            $lt = strtolower(lf($f, 'leave_type', 'Annual Leave'));
+            $aud = lf($f, 'audience', 'All Staff, Clients and Partners');
+            $recipientBlock = $aud === 'To Whom It May Concern' ? 'TO WHOM IT MAY CONCERN' : 'To: ' . $aud;
+            $subject = 'NOTICE OF ' . strtoupper(lf($f, 'leave_type', 'Annual Leave')) . ' — ' . strtoupper($pos);
+            $p[] = $aud === 'To Whom It May Concern' ? 'Dear Sir/Madam,' : 'Dear all,';
+            $p[] = 'This is to inform you that ' . $name . ', ' . $posDept . ' of ' . $co . ', will be on ' . $lt . ' from **' . ldate(lf($f, 'start_date')) . '** to **' . ldate(lf($f, 'end_date')) . '** and will resume duty on **' . ldate($return) . '**.';
+            if (lf($f, 'acting_name')) {
+                $acting = person_full($f, 'acting');
+                $p[] = 'During this period, ' . $acting . (lf($f, 'acting_position') ? ', ' . lf($f, 'acting_position') . ',' : '') . ' has been appointed **Acting ' . $pos . '**' . (lf($f, 'acting_scope') ? ' and is authorized to ' . rtrim(lf($f, 'acting_scope'), '.') : '') . '.';
+                $p[] = 'All matters normally addressed to the ' . $pos . ' should be directed to ' . $acting . ' until ' . ldate($return) . '.';
+            }
+            if (lf($f, 'contact')) {
+                $p[] = 'For urgent matters please contact ' . lf($f, 'contact') . '.';
+            }
+            $p[] = 'We thank you for your continued cooperation.';
+            $closing = $aud === 'To Whom It May Concern' ? 'Yours faithfully' : 'Yours sincerely';
+            break;
+
+        case 'appointment':
+            $subject = 'LETTER OF APPOINTMENT — ' . strtoupper($pos);
+            if (lf($f, 'address')) {
+                $recipientBlock = trim($name . "\n" . lf($f, 'address'));
+            } else {
+                $recipientBlock = $name;
+            }
+            $p[] = $dear;
+            $p[] = 'We are pleased to offer you appointment to the position of **' . $pos . '**' . ($dept ? ' in the ' . (preg_match('~Department|Board|Office|Unit|Division|Team~i', $dept) ? $dept : $dept . ' Department') : '') . ' of ' . $co . ', with effect from **' . ldate(lf($f, 'start_date')) . '**, on the following terms:';
+            $terms = ['Position: ' . $pos];
+            if (lf($f, 'reports_to')) {
+                $terms[] = 'Reporting to: ' . lf($f, 'reports_to');
+            }
+            if (lf($f, 'work_place')) {
+                $terms[] = 'Place of work: ' . lf($f, 'work_place');
+            }
+            if (lf($f, 'salary')) {
+                $terms[] = 'Monthly gross salary: ' . lf($f, 'salary');
+            }
+            if ((int) lf($f, 'probation') > 0) {
+                $terms[] = 'Probation period: ' . number_words((int) lf($f, 'probation')) . ' (' . (int) lf($f, 'probation') . ') months';
+            }
+            $terms[] = 'Annual leave: ' . (int) lf($f, 'leave_days', '21') . ' working days per year';
+            if (lf($f, 'hours')) {
+                $terms[] = 'Working hours: ' . lf($f, 'hours');
+            }
+            $p[] = implode("\n", array_map(fn ($t) => '- ' . $t, $terms));
+            if (lf($f, 'duties')) {
+                $p[] = 'Your main duties will include:';
+                $p[] = lines_to_list(lf($f, 'duties'));
+            }
+            $p[] = 'This appointment is subject to the policies, rules and regulations of the company as amended from time to time, and to the applicable labour laws. You are required to keep all company information confidential during and after your employment.';
+            $p[] = 'Please confirm your acceptance of this offer by signing and returning a copy of this letter.';
+            $p[] = 'We welcome you to the Libdex Group and look forward to working with you.';
+            $p[] = "**Acceptance by the employee**\nI, ________________________________, accept the appointment on the terms stated above.\nSignature: ____________________   Date: ____________________";
+            break;
+
+        case 'promotion':
+            $subject = 'PROMOTION TO THE POSITION OF ' . strtoupper(lf($f, 'new_position'));
+            $p[] = $dear;
+            $p[] = 'In recognition of your performance, commitment and contribution to ' . $co . ', we are pleased to inform you that you have been promoted from the position of ' . $pos . ' to the position of **' . lf($f, 'new_position') . '**, with effect from **' . ldate(lf($f, 'effective_date')) . '**.';
+            if (lf($f, 'new_salary')) {
+                $p[] = 'Your new monthly salary will be **' . lf($f, 'new_salary') . '**. All other terms of your employment remain unchanged.';
+            }
+            if (lf($f, 'reports_to')) {
+                $p[] = 'In your new role you will report to the ' . lf($f, 'reports_to') . '.';
+            }
+            $p[] = 'Congratulations on this well-deserved promotion. We are confident that you will continue to serve the company with the same dedication.';
+            break;
+
+        case 'employment_confirmation':
+            $current = lf($f, 'still_employed') !== 'No longer employed';
+            $recipientBlock = 'TO WHOM IT MAY CONCERN';
+            $subject = 'CONFIRMATION OF EMPLOYMENT — ' . strtoupper($name);
+            $closing = 'Yours faithfully';
+            $p[] = 'Dear Sir/Madam,';
+            $idTxt = lf($f, 'id_number') ? ', holder of passport/ID number ' . lf($f, 'id_number') . ',' : '';
+            if ($current) {
+                $p[] = 'This is to confirm that ' . $name . $idTxt . ' is employed by ' . $co . ' as **' . $posDept . '** since **' . ldate(lf($f, 'start_date')) . '** and is currently in the service of the company.';
+            } else {
+                $p[] = 'This is to confirm that ' . $name . $idTxt . ' was employed by ' . $co . ' as **' . $posDept . '** from **' . ldate(lf($f, 'start_date')) . '** to **' . ldate(lf($f, 'end_date')) . '**.';
+            }
+            if (lf($f, 'salary')) {
+                $p[] = 'The monthly gross salary ' . ($current ? 'is' : 'was') . ' ' . lf($f, 'salary') . '.';
+            }
+            $p[] = 'This letter is issued at the request of the employee' . (lf($f, 'purpose') ? ' for the purpose of ' . rtrim(lf($f, 'purpose'), '.') : '') . ' and does not create any financial obligation or guarantee on the part of the company.';
+            $p[] = 'For verification, please contact us using the details below or verify this letter online with the reference shown.';
+            break;
+
+        case 'experience':
+            $recipientBlock = 'TO WHOM IT MAY CONCERN';
+            $subject = 'CERTIFICATE OF SERVICE — ' . strtoupper($name);
+            $closing = 'Yours faithfully';
+            $p[] = 'This is to certify that ' . $name . ' has worked with ' . $co . ' as **' . $posDept . '** from **' . ldate(lf($f, 'start_date')) . '**' . (lf($f, 'end_date') ? ' to **' . ldate(lf($f, 'end_date')) . '**.' : ' to date.');
+            if (lf($f, 'duties')) {
+                $p[] = 'During this period the main duties included:';
+                $p[] = lines_to_list(lf($f, 'duties'));
+            }
+            $rem = lf($f, 'remark', 'Very good');
+            if ($rem !== 'No remark') {
+                $p[] = 'During the period of service, the conduct and performance were found to be **' . strtolower($rem) . '**.';
+            }
+            $p[] = 'We wish ' . $name . ' every success in future endeavours.';
+            break;
+
+        case 'warning':
+            $lvl = lf($f, 'level', 'First Written Warning');
+            $subject = strtoupper($lvl);
+            $p[] = $dear;
+            $p[] = 'This letter is a formal **' . strtolower($lvl) . '** concerning the following matter' . (lf($f, 'incident_date') ? ' that occurred on ' . ldate(lf($f, 'incident_date')) : '') . ':';
+            $p[] = lf($f, 'issue');
+            $p[] = 'This conduct is contrary to the policies and standards of ' . $co . '. You are required to ' . rtrim(lf($f, 'expected'), '.') . '.';
+            $p[] = 'Please note that any further breach may lead to further disciplinary action, up to and including termination of employment.';
+            $p[] = 'You may submit a written response to this letter within ' . number_words((int) lf($f, 'reply_days', '3')) . ' (' . (int) lf($f, 'reply_days', '3') . ') working days of receiving it. A copy of this letter will be kept in your personnel file.';
+            $p[] = "**Acknowledgement of receipt**\nName: ____________________   Signature: ____________________   Date: ____________________";
+            break;
+
+        case 'termination':
+            $subject = 'TERMINATION OF EMPLOYMENT';
+            $p[] = $dear;
+            $p[] = 'We regret to inform you that your employment with ' . $co . ' as ' . $posDept . ' is terminated with effect from **' . ldate(lf($f, 'effective_date')) . '**.';
+            $p[] = 'Reason: ' . lf($f, 'reason');
+            if (lf($f, 'notice')) {
+                $p[] = 'Notice: ' . lf($f, 'notice') . '.';
+            }
+            $p[] = 'You will be paid ' . rtrim(lf($f, 'settlement'), '.') . ', after clearance with all departments.';
+            $p[] = 'You are requested to return all company property in your possession, including ' . rtrim(lf($f, 'property'), '.') . ', to the Human Resources office on or before the effective date.';
+            $p[] = 'We thank you for your service to the company and wish you well in the future.';
+            break;
+
+        case 'resignation_acceptance':
+            $subject = 'ACCEPTANCE OF RESIGNATION';
+            $p[] = $dear;
+            $p[] = 'We acknowledge receipt of your letter of resignation dated ' . ldate(lf($f, 'resignation_date')) . ' from the position of ' . $posDept . '.';
+            $p[] = 'The management of ' . $co . ' has accepted your resignation. Your last working day will be **' . ldate(lf($f, 'last_day')) . '**.';
+            $p[] = 'Before your departure, please hand over all files, pending work and company property' . (lf($f, 'handover_to') ? ' to ' . lf($f, 'handover_to') : '') . ' and complete the clearance process. Your final dues will be paid after clearance, in accordance with your contract.';
+            $p[] = 'We thank you for your contribution to the company and wish you success in your future career.';
+            break;
+
+        case 'authorization':
+            $recipientBlock = lf($f, 'addressed_to');
+            $subject = 'LETTER OF AUTHORIZATION';
+            $closing = 'Yours faithfully';
+            $p[] = 'Dear Sir/Madam,';
+            $who = $name . ($pos ? ', ' . $pos . ',' : '') . ' holder of ' . lf($f, 'id_type', 'Passport') . ' No. **' . lf($f, 'id_number') . '**,';
+            $p[] = $co . ' hereby authorizes ' . $who . ' to ' . rtrim(lf($f, 'purpose'), '.') . ' on behalf of the company.';
+            if (lf($f, 'cargo_ref')) {
+                $p[] = "Details:\n" . lines_to_list(lf($f, 'cargo_ref'));
+            }
+            if (lf($f, 'valid_from') || lf($f, 'valid_until')) {
+                $p[] = 'This authorization is valid' . (lf($f, 'valid_from') ? ' from ' . ldate(lf($f, 'valid_from')) : '') . (lf($f, 'valid_until') ? ' until ' . ldate(lf($f, 'valid_until')) : '') . '.';
+            }
+            $p[] = 'Kindly accord the authorized person the necessary assistance. The company takes full responsibility for all actions carried out by the authorized person within the scope of this letter.';
+            $p[] = "Specimen signature of the authorized person: ______________________________";
+            break;
+
+        case 'introduction':
+            $recipientBlock = lf($f, 'addressed_to');
+            $subject = 'LETTER OF INTRODUCTION — ' . strtoupper($co);
+            $p[] = (lf($f, 'salutation') ?: 'Dear Sir/Madam') . ',';
+            $p[] = 'We are pleased to introduce ' . $co . ', ' . ($entity['key'] === 'libdex' ? 'the parent company of the Libdex Group' : 'a member of the Libdex Group') . '. Libdex is an import, export and logistics group whose companies include Libdex Merchants Ltd, registered in Kenya, and Libdex Import and Export Ltd, registered in Ethiopia, together with the iTrackzen GPS fleet-tracking brand (itrackzen.net).';
+            $p[] = 'Our services include import and export handling, freight forwarding by sea, air and road, customs clearance, road transport, warehousing, procurement and GPS fleet tracking.';
+            $p[] = 'The purpose of this letter is ' . rtrim(lf($f, 'purpose'), '.') . '.';
+            if (lf($f, 'person_name')) {
+                $p[] = 'We hereby introduce ' . $name . ($pos ? ', our ' . $pos . ',' : '') . ' who is authorized to discuss this matter with you on behalf of the company. Any assistance given to our representative will be highly appreciated.';
+            }
+            $p[] = 'We look forward to a fruitful relationship. For further information, please contact us using the details below.';
+            break;
+
+        case 'invitation':
+            $recipientBlock = lf($f, 'addressed_to');
+            $subject = 'INVITATION LETTER — ' . strtoupper($name) . ' (PASSPORT NO. ' . strtoupper(lf($f, 'passport')) . ')';
+            $closing = 'Yours faithfully';
+            $p[] = 'Dear Sir/Madam,';
+            $p[] = $co . ' is pleased to invite ' . $name . ', a national of ' . lf($f, 'nationality') . ', holder of passport number **' . lf($f, 'passport') . '**' . (lf($f, 'visitor_company') ? ', ' . lf($f, 'visitor_company') : '') . ', to visit ' . lf($f, 'destination') . ' from **' . ldate(lf($f, 'from')) . '** to **' . ldate(lf($f, 'to')) . '**.';
+            $p[] = 'The purpose of the visit is ' . rtrim(lf($f, 'purpose'), '.') . '.';
+            $cost = lf($f, 'costs');
+            $p[] = match ($cost) {
+                'Libdex covers accommodation' => 'During the visit, ' . $co . ' will cover the cost of accommodation. All other costs will be met by the visitor.',
+                'Libdex covers accommodation and local transport' => 'During the visit, ' . $co . ' will cover the cost of accommodation and local transport. All other costs will be met by the visitor.',
+                'Libdex covers all costs' => $co . ' will cover the costs of the visit, including travel, accommodation and local transport.',
+                default => 'All costs of travel and accommodation will be met by the visitor.',
+            };
+            $p[] = 'We confirm that the visit is for business purposes only. We kindly request you to grant the necessary visa. Please do not hesitate to contact us should you need any further information.';
+            break;
+
+        case 'board_resolution':
+            $recipientBlock = '';
+            $subject = 'RESOLUTION OF THE BOARD OF DIRECTORS OF ' . strtoupper($co);
+            $closing = '';
+            $directors = array_values(array_map(fn ($l) => $l['name'], leaders()));
+            $p[] = 'Minutes of the meeting of the Board of Directors of ' . $co . ' held on **' . ldate(lf($f, 'meeting_date')) . '**' . (lf($f, 'place') ? ' at ' . lf($f, 'place') : '') . '.';
+            $p[] = "**Present:**\n" . implode("\n", array_map(fn ($d) => '- ' . $d . ($d === lf($f, 'chair') ? ' (Chairperson of the meeting)' : ''), $directors));
+            $p[] = 'Having confirmed that a quorum was present, the Board of Directors **RESOLVED** as follows:';
+            $i = 1;
+            $res = [];
+            foreach (array_filter(array_map('trim', preg_split('~\R~', lf($f, 'resolutions')))) as $line) {
+                $res[] = $i++ . '. ' . $line;
+            }
+            $p[] = implode("\n", $res);
+            $p[] = 'There being no other business, the meeting was closed. Certified as a true record of the resolutions of the Board.';
+            break;
+
+        case 'memo':
+            $recipientBlock = '';
+            $subject = strtoupper(lf($f, 'subject_line', '')) ?: 'MEMO';
+            $closing = '';
+            $p[] = lf($f, 'message');
+            break;
+
+        case 'general':
+        default:
+            $recipientBlock = lf($f, 'addressed_to');
+            $subject = strtoupper(lf($f, 'subject'));
+            $closing = lf($f, 'closing', 'Yours faithfully');
+            $p[] = (lf($f, 'salutation') ?: 'Dear Sir/Madam') . ',';
+            $p[] = lf($f, 'message');
+            break;
+    }
+
+    return [
+        'subject' => $subject,
+        'body' => implode("\n\n", array_filter($p, fn ($x) => trim($x) !== '')),
+        'recipient' => $name,
+        'recipient_block' => $recipientBlock,
+        'closing' => $closing,
+    ];
+}
+
+function letter_ref(string $entity, string $type): string
+{
+    $dept = match (true) {
+        in_array($type, ['leave_approval', 'leave_notice', 'appointment', 'promotion', 'employment_confirmation', 'experience', 'warning', 'termination', 'resignation_acceptance'], true) => 'HR',
+        in_array($type, ['board_resolution'], true) => 'BRD',
+        in_array($type, ['memo'], true) => 'MEMO',
+        default => 'ADM',
+    };
+    $year = date('Y');
+    $n = next_counter('letter:' . $entity . ':' . $dept . ':' . $year);
+    return entity_prefix($entity) . '/' . $dept . '/' . $year . '/' . str_pad((string) $n, 4, '0', STR_PAD_LEFT);
+}
+
+function verify_code(): string
+{
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    do {
+        $c = '';
+        for ($i = 0; $i < 10; $i++) {
+            $c .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        $c = substr($c, 0, 5) . '-' . substr($c, 5);
+    } while (val('SELECT 1 FROM letters WHERE verify_code = ?', [$c]));
+    return $c;
+}
+
+function letter_type_title(string $type): string
+{
+    return letter_types()[$type]['title'] ?? ucfirst(str_replace('_', ' ', $type));
+}

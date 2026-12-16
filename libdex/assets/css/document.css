@@ -1,0 +1,88 @@
+/* Libdex — A4 official documents (letters, invoices). Print with margins "None" or "Default". */
+@font-face{font-family:Inter;font-weight:400;src:url(../fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;src:url(../fonts/inter-latin-700-normal.woff2) format("woff2")}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9edf3;color:#111c2e;font-family:Inter,"Segoe UI",Arial,sans-serif}
+body.embed{background:#fff}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#0a1f3c;color:#fff;padding:10px 20px;font-size:14px}
+.toolbar a{color:#ffd28a;text-decoration:none}
+.tb-title{font-weight:700;flex:1}
+.tb-opts{display:flex;gap:14px;flex-wrap:wrap}.tb-opts label{display:flex;gap:6px;align-items:center;color:#c6d3e8}
+.toolbar button{background:linear-gradient(135deg,#ffb020,#f28a12);border:0;color:#fff;font-weight:700;padding:9px 16px;border-radius:9px;cursor:pointer;font-size:14px}
+.sheet{position:relative;width:210mm;min-height:297mm;margin:20px auto;background:#fff;padding:14mm 18mm 40mm;box-shadow:0 10px 40px rgba(0,0,0,.15);font-size:11.5pt;line-height:1.55;display:flex;flex-direction:column}
+body.embed .sheet{margin:0 auto;box-shadow:none}
+
+/* letterhead */
+.lh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.lh-brand img{height:52px;width:auto}
+.lh-co{text-align:right;font-size:8.6pt;color:#3b4a63;line-height:1.45;display:flex;flex-direction:column}
+.lh-co strong{font-size:12.5pt;color:#0a1f3c;letter-spacing:.02em}
+.lh-member{color:#c66d06;font-weight:600}
+.lh-rule{height:3px;margin:10px 0 18px;background:linear-gradient(90deg,#0a1f3c 0,#1d5fbf 55%,#ffb020 80%,#f28a12 100%);border-radius:2px}
+.no-letterhead .lh,.no-letterhead .lh-rule,.no-letterhead .doc-foot .df-text strong{visibility:hidden}
+.no-letterhead .lh{height:30mm}
+
+/* letter */
+.meta{display:flex;justify-content:space-between;gap:20px;font-size:10.5pt;margin-bottom:16px}
+.meta b{color:#0a1f3c}
+.confidential{display:inline-block;border:1.5px solid #b42318;color:#b42318;font-weight:700;font-size:9pt;letter-spacing:.12em;padding:2px 8px;margin-bottom:12px}
+.recipient{margin-bottom:16px;white-space:pre-line}
+.subject{font-weight:700;text-decoration:underline;text-underline-offset:3px;margin:4px 0 14px;color:#0a1f3c}
+.body p{margin:0 0 10px;text-align:justify}
+.body ul{margin:0 0 10px;padding-left:22px}.body li{margin-bottom:3px}
+.closing{margin-top:14px}
+.sigs{display:flex;gap:30px;flex-wrap:wrap;margin-top:4px;page-break-inside:avoid}
+.sigs.three .sig{flex:1;min-width:0}
+.sig{position:relative;min-width:240px;page-break-inside:avoid}
+.sig-space{height:58px}
+.sig-line{width:230px;max-width:100%;border-top:1px solid #111c2e;margin-bottom:5px}
+.sig-name{font-weight:700;color:#0a1f3c}
+.sig-title{font-size:10.5pt}
+.sig-co{font-size:9pt;color:#55627a}
+.stamp-area{position:absolute;left:250px;top:-4px;width:34mm;height:34mm;border-radius:50%;border:1.5px dashed transparent;display:flex;align-items:center;justify-content:center}
+.stamp-area span{font-size:8pt;color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.sigs.three .stamp-area{display:none}
+.guides .stamp-area{border-color:#9fb2cf}.guides .stamp-area span{color:#9fb2cf}
+.guides .sig-space{background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(159,178,207,.25) 6px 7px)}
+.stamp-block{display:none}
+.cc{margin-top:16px;font-size:10pt;white-space:pre-line}
+.draft-mark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+.draft-mark span{transform:rotate(-30deg);font-size:110pt;font-weight:700;color:rgba(180,35,24,.08);letter-spacing:.1em}
+.revoked-mark span{color:rgba(180,35,24,.16)}
+
+/* memo */
+.memo-title{font-size:22pt;font-weight:700;letter-spacing:.2em;color:#0a1f3c;margin:4px 0 12px}
+.memo-table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:10.5pt}
+.memo-table th{text-align:left;width:90px;padding:4px 0;color:#0a1f3c}
+.memo-table td{padding:4px 0}
+.memo-table tr:last-child td,.memo-table tr:last-child th{border-bottom:2px solid #0a1f3c;padding-bottom:10px}
+
+/* invoice */
+.inv-top{display:flex;justify-content:space-between;gap:24px;margin-bottom:18px}
+.inv-title{font-size:22pt;font-weight:700;letter-spacing:.06em;color:#0a1f3c;margin:0}
+.inv-meta{font-size:10pt;border-collapse:collapse}.inv-meta td{padding:2px 0 2px 14px}.inv-meta td:first-child{color:#55627a;padding-left:0}
+.bill{font-size:10.5pt}.bill b{display:block;color:#55627a;font-size:8.5pt;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+table.items{width:100%;border-collapse:collapse;font-size:10.5pt;margin:8px 0 14px}
+.items th{background:#0a1f3c;color:#fff;text-align:left;padding:8px 10px;font-weight:600;font-size:9.5pt}
+.items td{padding:8px 10px;border-bottom:1px solid #e1e7f0;vertical-align:top}
+.items .num{text-align:right;white-space:nowrap}
+.totals{margin-left:auto;width:280px;font-size:10.5pt;border-collapse:collapse}
+.totals td{padding:5px 10px}.totals td:last-child{text-align:right}
+.totals tr.grand td{background:#fff3e0;font-weight:700;font-size:12pt;color:#0a1f3c;border-top:2px solid #f28a12}
+.inv-notes{font-size:9.5pt;color:#3b4a63;margin-top:14px;white-space:pre-line}
+
+/* footer */
+.doc-foot{position:absolute;left:18mm;right:18mm;bottom:10mm;display:flex;gap:14px;align-items:flex-end;justify-content:space-between;border-top:1px solid #d6deea;padding-top:7px;font-size:7.6pt;color:#55627a;line-height:1.45}
+.df-verify{color:#0a1f3c}
+.qr{width:21mm;height:21mm;flex:none}.qr svg{width:100%;height:100%;display:block}
+
+@media print{
+  html,body{background:#fff}
+  .no-print{display:none!important}
+  .sheet{margin:0;box-shadow:none;width:210mm;min-height:297mm}
+  .guides .stamp-area,.guides .sig-space{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .lh-rule,.items th,.totals tr.grand td{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media screen and (max-width:820px){body{overflow-x:auto}.sheet{margin:0}}

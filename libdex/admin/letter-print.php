@@ -1,0 +1,65 @@
+<?php
+/** Prints an official letter on the A4 letterhead (Print → Save as PDF works too). */
+declare(strict_types=1);
+require __DIR__ . '/_layout.php';
+require_login();
+
+$l = row('SELECT * FROM letters WHERE id = ?', [(int) get('id', '0')]);
+if (!$l) {
+    redirect('admin/letters.php');
+}
+$f = json_decode($l['fields'], true) ?: [];
+$en = entity($l['entity']);
+$embed = get('embed') === '1';
+$lh = get('lh') !== '0';
+$guides = get('guides') === '1';
+if (!$embed) {
+    audit('letter.print', $l['ref']);
+}
+
+doc_open($l['ref'] . ' — ' . letter_type_title($l['type']), [
+    'letterhead' => $lh, 'guides' => $guides, 'embed' => $embed,
+    'back' => url('admin/letter.php?id=' . $l['id']), 'keep' => ['id' => $l['id']],
+]);
+if ($l['status'] !== 'issued') {
+    echo '<div class="draft-mark' . ($l['status'] === 'revoked' ? ' revoked-mark' : '') . '"><span>' . ($l['status'] === 'revoked' ? 'REVOKED' : 'DRAFT') . '</span></div>';
+}
+doc_letterhead($en);
+
+if ($l['type'] === 'memo'): ?>
+  <div class="memo-title">MEMO</div>
+  <table class="memo-table">
+    <tr><th>To:</th><td><?= e($f['memo_to'] ?? '') ?></td></tr>
+    <tr><th>From:</th><td><?= e($f['memo_from'] ?? '') ?></td></tr>
+    <tr><th>Date:</th><td><?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></td></tr>
+    <tr><th>Ref:</th><td><?= e($l['ref']) ?></td></tr>
+    <tr><th>Subject:</th><td><strong><?= e($l['subject']) ?></strong></td></tr>
+  </table>
+<?php else: ?>
+  <div class="meta"><div><b>Ref:</b> <?= e($l['ref']) ?></div><div><b>Date:</b> <?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></div></div>
+  <?php if ($l['confidential']): ?><div class="confidential">CONFIDENTIAL</div><?php endif; ?>
+  <?php if (trim($l['recipient_block']) !== ''): ?><div class="recipient"><?= e($l['recipient_block']) ?></div><?php endif; ?>
+  <?php if ($l['type'] === 'board_resolution'): ?><h2 class="subject" style="text-align:center;text-decoration:none;font-size:13pt"><?= e($l['subject']) ?></h2>
+  <?php elseif ($l['subject'] !== ''): ?><div class="subject">RE: <?= e($l['subject']) ?></div><?php endif; ?>
+<?php endif; ?>
+
+  <div class="body"><?= paragraphs($l['body']) ?></div>
+
+<?php if ($l['type'] === 'board_resolution'): ?>
+  <p class="closing"><strong>Signed by the Directors:</strong></p>
+  <div class="sigs three">
+    <?php foreach (leaders() as $p): ?><?= doc_signature($p['name'], $p['short'], $en['name'], false) ?><?php endforeach; ?>
+  </div>
+  <div class="sig" style="margin-top:6px"><div class="stamp-area" style="position:relative;left:0;top:0"><span>Company stamp</span></div></div>
+<?php else: ?>
+  <?php if (!empty($f['closing'])): ?><p class="closing"><?= e($f['closing']) ?>,</p><?php endif; ?>
+  <div class="sigs">
+    <?= doc_signature($l['signer_name'], $l['signer_title'], $en['name'], $l['second_signer_name'] === '') ?>
+    <?php if ($l['second_signer_name'] !== ''): ?><?= doc_signature($l['second_signer_name'], $l['second_signer_title'], $en['name'], true) ?><?php endif; ?>
+  </div>
+<?php endif; ?>
+<?php if (trim($l['cc']) !== ''): ?><div class="cc"><strong>cc:</strong>
+<?= e($l['cc']) ?></div><?php endif; ?>
+<?php
+doc_footer($en, $l['status'] === 'draft' ? '' : $l['verify_code']);
+doc_close();

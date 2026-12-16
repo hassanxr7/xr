@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 66" width="268" height="66" role="img" aria-label="Libdex Ltd">
+  <defs>
+    <linearGradient id="lw-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a6fd1"/><stop offset="1" stop-color="#0a1f3c"/></linearGradient>
+    <linearGradient id="lw-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#f07c10"/></linearGradient>
+  </defs>
+  <rect x="2" y="5" width="56" height="56" rx="14" fill="url(#lw-a)"/>
+  <path d="M17 17v29h26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 33l8-8 8 8" fill="none" stroke="url(#lw-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="45" cy="18" r="4" fill="#ffb020"/>
+  <text x="70" y="41" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" letter-spacing="1.5" fill="#ffffff">LIBDEX</text>
+  <text x="71" y="58" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="9.6" font-weight="600" letter-spacing="1.9" fill="#ffb020">IMPORT · EXPORT · LOGISTICS</text>
+</svg>
