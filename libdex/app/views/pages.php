@@ -65,7 +65,8 @@ function page_home(): void
         'schema' => [schema_faq(home_faq())],
     ]);
     ?>
-<section class="hero">
+<section class="hero<?= photo('home') ? ' has-photo' : '' ?>">
+  <?php if (photo('home')): ?><div class="hero-photo" aria-hidden="true"><?= photo_img('home', '', '100vw', true) ?></div><?php endif; ?>
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
@@ -266,7 +267,25 @@ function flag(string $c): string
     if ($c === 'et') {
         return '<svg width="36" height="24" viewBox="0 0 36 24" aria-label="Ethiopia"><rect width="36" height="8" fill="#078930"/><rect y="8" width="36" height="8" fill="#fcdd09"/><rect y="16" width="36" height="8" fill="#da121a"/><circle cx="18" cy="12" r="5.5" fill="#0f47af"/><path d="M18 8.2l1 3.1h3.2l-2.6 1.9 1 3.1-2.6-1.9-2.6 1.9 1-3.1-2.6-1.9H17z" fill="none" stroke="#fcdd09" stroke-width=".7"/></svg>';
     }
-    return icon('globe', 26);
+    $star = fn ($cx, $cy, $r, $fill) => '<path fill="' . $fill . '" d="' . star_path($cx, $cy, $r) . '"/>';
+    return match ($c) {
+        'so' => '<svg width="36" height="24" viewBox="0 0 36 24" aria-label="Somalia"><rect width="36" height="24" fill="#4189dd"/>' . $star(18, 12, 6, '#fff') . '</svg>',
+        'cn' => '<svg width="36" height="24" viewBox="0 0 36 24" aria-label="China"><rect width="36" height="24" fill="#de2910"/>' . $star(7, 7, 4.2, '#ffde00') . $star(13, 3, 1.3, '#ffde00') . $star(15.5, 6, 1.3, '#ffde00') . $star(15.5, 9.6, 1.3, '#ffde00') . $star(13, 12.4, 1.3, '#ffde00') . '</svg>',
+        'ae' => '<svg width="36" height="24" viewBox="0 0 36 24" aria-label="United Arab Emirates"><rect width="36" height="8" fill="#00732f"/><rect y="8" width="36" height="8" fill="#fff"/><rect y="16" width="36" height="8" fill="#000"/><rect width="9" height="24" fill="#ff0000"/></svg>',
+        'dj' => '<svg width="36" height="24" viewBox="0 0 36 24" aria-label="Djibouti"><rect width="36" height="12" fill="#6ab2e7"/><rect y="12" width="36" height="12" fill="#12ad2b"/><path d="M0 0l20 12L0 24z" fill="#fff"/>' . $star(6.5, 12, 3, '#d7141a') . '</svg>',
+        default => icon('globe', 26),
+    };
+}
+
+function star_path(float $cx, float $cy, float $r): string
+{
+    $d = '';
+    for ($i = 0; $i < 10; $i++) {
+        $rad = $i % 2 ? $r * 0.4 : $r;
+        $a = -M_PI / 2 + $i * M_PI / 5;
+        $d .= ($i ? 'L' : 'M') . round($cx + $rad * cos($a), 2) . ' ' . round($cy + $rad * sin($a), 2);
+    }
+    return $d . 'Z';
 }
 
 function leader_cards(bool $full): void
@@ -600,7 +619,7 @@ function page_entity(string $key): void
       <?php if ($isKe): ?>
         <p>Libdex Merchants Ltd is the home of <a href="<?= e(url('itrackzen')) ?>"><strong>iTrackzen</strong></a>, the Libdex fleet-management and GPS-tracking brand. Transport companies, logistics firms and businesses in Kenya use iTrackzen at <a href="https://itrackzen.net" rel="noopener" target="_blank">itrackzen.net</a> to see their vehicles live, review trips and get alerts.</p>
         <?php $mb = port_images()['mombasa']; ?>
-        <figure class="port-card inline"><img src="<?= e(url($mb['src'])) ?>" alt="<?= e(($mb['photo'] ? 'Photo: ' : 'Illustration: ') . $mb['title']) ?>" width="1920" height="1080" loading="lazy"><figcaption><strong><?= e($mb['title']) ?></strong><?php if (!$mb['photo']): ?><small>Illustration</small><?php endif; ?></figcaption></figure>
+        <figure class="port-card inline"><img src="<?= e(url($mb['src'])) ?>" alt="<?= e(($mb['photo'] ? 'Photo: ' : 'Illustration: ') . $mb['title']) ?>" width="1920" height="1080" loading="lazy"><figcaption><strong><?= e($mb['title']) ?></strong><?php if (!$mb['photo']): ?><small>Illustration</small><?php elseif ($mb['credit']): ?><?= photo_credit($mb['credit']) ?><?php endif; ?></figcaption></figure>
         <p>In Kenya, Libdex Merchants Ltd offers import and export handling, clearing and forwarding, inland and cross-border transport, procurement and general trading, as well as GPS tracking devices and fleet management.</p>
       <?php else: ?>
         <p>In Ethiopia, Libdex Import and Export Ltd helps importers bring in goods and helps Ethiopian producers sell to buyers abroad. The company handles trade documentation, freight forwarding, customs procedures and inland transport, and sources goods on behalf of its customers.</p>
@@ -808,8 +827,8 @@ function enquiry_form(string $kind, array $old = [], array $errors = []): void
       <label>Transport
         <select name="mode"><?php foreach (shipment_modes() as $k => $m): ?><option value="<?= e($m) ?>"<?= ($old['mode'] ?? '') === $m ? ' selected' : '' ?>><?= e($m) ?></option><?php endforeach; ?><option value="Not sure">Not sure — advise me</option></select>
       </label>
-      <label>From (origin) *<input name="origin" required maxlength="160" placeholder="City, country" value="<?= e($old['origin'] ?? '') ?>"></label>
-      <label>To (destination) *<input name="destination" required maxlength="160" placeholder="City, country" value="<?= e($old['destination'] ?? '') ?>"></label>
+      <label>From (origin) *<input name="origin" required maxlength="160" placeholder="City, country" value="<?= e($old['origin'] ?? get('from')) ?>"></label>
+      <label>To (destination) *<input name="destination" required maxlength="160" placeholder="City, country" value="<?= e($old['destination'] ?? get('to')) ?>"></label>
     </div>
     <label>Cargo description *<input name="cargo" required maxlength="300" placeholder="e.g. 2 × 40ft containers of building materials, 24 tonnes" value="<?= e($old['cargo'] ?? '') ?>"></label>
   <?php else: ?>
@@ -835,8 +854,8 @@ function handle_enquiry(string $kind): array
         'email' => mb_substr(post('email'), 0, 160),
         'phone' => mb_substr(post('phone'), 0, 40),
         'service' => mb_substr(post('service'), 0, 120),
-        'origin' => mb_substr(post('origin'), 0, 160),
-        'destination' => mb_substr(post('destination'), 0, 160),
+        'origin' => mb_substr(post('origin', get('from')), 0, 160),
+        'destination' => mb_substr(post('destination', get('to')), 0, 160),
         'cargo' => mb_substr(post('cargo'), 0, 300),
         'message' => mb_substr(post('message'), 0, 4000),
         'mode' => mb_substr(post('mode'), 0, 60),
@@ -868,22 +887,13 @@ function handle_enquiry(string $kind): array
         return [false, $d, $err];
     }
     $svcName = services()[$d['service']]['title'] ?? $d['service'];
-    insert('enquiries', [
+    $id = insert('enquiries', [
         'kind' => $kind, 'name' => $d['name'], 'company' => $d['company'], 'email' => $d['email'], 'phone' => $d['phone'],
         'service' => $svcName, 'origin' => $d['origin'], 'destination' => $d['destination'],
         'cargo' => trim($d['cargo'] . ($d['mode'] ? ' (' . $d['mode'] . ')' : '')), 'message' => $d['message'],
         'ip' => client_ip(), 'created_at' => now(),
     ]);
-    if (setting('notify_email', '1') === '1') {
-        $to = setting('notify_to', contact_email());
-        $body = "New " . ($kind === 'quote' ? 'quote request' : 'message') . " on libdexltd.com\n\n"
-            . "Name: {$d['name']}\nCompany: {$d['company']}\nEmail: {$d['email']}\nPhone: {$d['phone']}\nService: {$svcName}\n"
-            . ($kind === 'quote' ? "From: {$d['origin']}\nTo: {$d['destination']}\nCargo: {$d['cargo']} {$d['mode']}\n" : '')
-            . "\n{$d['message']}\n\nOpen the admin panel: " . abs_url('admin/enquiries.php');
-        $host = parse_url(base_url(), PHP_URL_HOST) ?: 'libdexltd.com';
-        @mail($to, '[Libdex] ' . ($kind === 'quote' ? 'Quote request' : 'Message') . ' from ' . $d['name'], $body,
-            "From: Libdex Website <no-reply@" . preg_replace('~^www\.~', '', $host) . ">\r\nReply-To: " . $d['email'] . "\r\nContent-Type: text/plain; charset=utf-8");
-    }
+    notify_enquiry($id);
     return [true, $d, []];
 }
 
@@ -1324,7 +1334,7 @@ function ports_section(string $title = 'Ports and gateways for your cargo'): voi
           <figcaption>
             <strong><?= e($img['title']) ?></strong>
             <span><?= e($img['text']) ?></span>
-            <?php if (!$img['photo']): ?><small>Illustration</small><?php endif; ?>
+            <?php if (!$img['photo']): ?><small>Illustration</small><?php elseif ($img['credit']): ?><?= photo_credit($img['credit']) ?><?php endif; ?>
           </figcaption>
         </figure>
       <?php endforeach; ?>

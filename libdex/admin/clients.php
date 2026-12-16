@@ -30,12 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $qtext = get('q');
 $list = rows("SELECT c.*, (SELECT COUNT(*) FROM shipments s WHERE s.client_id = c.id) AS ships, (SELECT COALESCE(SUM(total - paid),0) FROM invoices i WHERE i.client_id = c.id AND i.kind = 'invoice' AND i.status IN ('unpaid','partial')) AS due
   FROM clients c WHERE (? = '' OR c.name LIKE ? OR c.company LIKE ? OR c.phone LIKE ? OR c.email LIKE ?) ORDER BY c.name LIMIT 500", [$qtext, "%$qtext%", "%$qtext%", "%$qtext%", "%$qtext%"]);
+if (get('export') === 'csv') {
+    csv_download('libdex-clients-' . date('Y-m-d') . '.csv', ['Name', 'Company', 'Email', 'Phone', 'Country', 'Address', 'Tax ID', 'Shipments', 'Owes', 'Notes'],
+        array_map(fn ($r) => [$r['name'], $r['company'], $r['email'], $r['phone'], $r['country'], $r['address'], $r['tax_id'], $r['ships'], $r['due'], $r['notes']], $list));
+}
 $c = $c ?: ['name' => '', 'company' => '', 'email' => '', 'phone' => '', 'country' => '', 'address' => '', 'tax_id' => '', 'notes' => ''];
 admin_header('Clients', 'clients');
 ?>
 <div class="grid g-main">
   <div class="card">
-    <form class="filters" method="get"><?= f_text('q', 'Search', $qtext, ['placeholder' => 'Name, company, phone, email']) ?><button class="btn btn-primary">Search</button><a class="btn" href="clients.php" style="margin-left:auto">+ New client</a></form>
+    <form class="filters" method="get"><?= f_text('q', 'Search', $qtext, ['placeholder' => 'Name, company, phone, email']) ?><button class="btn btn-primary">Search</button><a class="btn btn-ghost" href="?<?= e(http_build_query(['q' => $qtext, 'export' => 'csv'])) ?>">Export CSV</a><a class="btn" href="clients.php" style="margin-left:auto">+ New client</a></form>
     <?php if (!$list): ?><p class="empty">No clients yet.</p><?php else: ?>
     <div class="table-wrap"><table class="t"><tr><th>Client</th><th>Contact</th><th>Country</th><th class="right">Shipments</th><th class="right">Owes</th></tr>
       <?php foreach ($list as $r): ?><tr>

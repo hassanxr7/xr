@@ -23,6 +23,11 @@ if ($qtext !== '') {
     array_push($args, ...array_fill(0, 8, '%' . $qtext . '%'));
 }
 $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+if (get('export') === 'csv') {
+    $all = rows("SELECT s.*, c.name AS client, c.company FROM shipments s LEFT JOIN clients c ON c.id = s.client_id $sqlWhere ORDER BY s.id DESC", $args);
+    csv_download('libdex-shipments-' . date('Y-m-d') . '.csv', ['Tracking no.', 'Company', 'Client', 'Direction', 'Mode', 'From', 'To', 'Cargo', 'Packages', 'Weight kg', 'Container', 'B/L / AWB', 'Truck', 'Value', 'Currency', 'Status', 'ETA', 'Delivered', 'Created'],
+        array_map(fn ($r) => [$r['tracking_no'], entity($r['entity'])['name'], trim($r['client'] . ($r['company'] ? ' (' . $r['company'] . ')' : '')), shipment_directions()[$r['direction']] ?? $r['direction'], shipment_modes()[$r['mode']] ?? $r['mode'], $r['origin'], $r['destination'], $r['cargo'], $r['packages'], $r['weight_kg'], $r['container_no'], $r['bl_awb'], $r['vehicle'], $r['value'], $r['currency'], shipment_statuses()[$r['status']] ?? $r['status'], $r['eta'], $r['delivered_at'], $r['created_at']], $all));
+}
 $total = (int) val("SELECT COUNT(*) FROM shipments s LEFT JOIN clients c ON c.id = s.client_id $sqlWhere", $args);
 $page = max(1, (int) get('p', '1'));
 $per = 30;
@@ -36,6 +41,7 @@ admin_header('Shipments', 'shipments');
     <?= f_select('status', 'Status', ['open' => 'All open'] + shipment_statuses(), $status, ['empty' => 'All']) ?>
     <?= f_select('entity', 'Company', entity_options(), $entity, ['empty' => 'All companies']) ?>
     <button class="btn btn-primary">Filter</button>
+    <a class="btn btn-ghost" href="?<?= e(http_build_query(['q' => $qtext, 'status' => $status, 'entity' => $entity, 'export' => 'csv'])) ?>"><?= icon('doc', 15) ?> Export CSV</a>
     <a class="btn btn-accent" href="shipment.php" style="margin-left:auto"><?= icon('ship', 16) ?> New shipment</a>
   </form>
   <?php if (!$list): ?><p class="empty">No shipments found.</p><?php else: ?>

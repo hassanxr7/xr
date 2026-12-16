@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/app/bootstrap.php';
 require APP_PATH . '/views/layout.php';
 require APP_PATH . '/views/pages.php';
+require APP_PATH . '/views/pages2.php';
 
 $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
 $prefix = trim((string) parse_url((string) config('base_url', ''), PHP_URL_PATH), '/');
@@ -23,7 +24,7 @@ $aliases = [
     'about-us' => 'about', 'our-team' => 'leadership', 'team' => 'leadership', 'management' => 'leadership', 'directors' => 'leadership', 'ceo' => 'leadership',
     'libdex-merchants' => 'kenya', 'libdex-merchants-ltd' => 'kenya', 'libdex-kenya' => 'kenya',
     'libdex-import-and-export' => 'ethiopia', 'libdex-import-export' => 'ethiopia', 'libdex-ethiopia' => 'ethiopia',
-    'tracking' => 'track', 'logo' => 'brand', 'new-logo' => 'brand', 'hassan-mohamed-mohamud' => 'leadership/hassan-mohamed-mohamud', 'liban-mire-hashi' => 'leadership/liban-mire-hashi', 'ahmed-omar-nimale' => 'leadership/ahmed-omar-nimale', 'contact-us' => 'contact', 'get-a-quote' => 'quote', 'companies' => 'group',
+    'tracking' => 'track', 'logo' => 'brand', 'new-logo' => 'brand', 'hassan-mohamed-mohamud' => 'leadership/hassan-mohamed-mohamud', 'liban-mire-hashi' => 'leadership/liban-mire-hashi', 'ahmed-omar-nimale' => 'leadership/ahmed-omar-nimale', 'contact-us' => 'contact', 'blog' => 'news', 'insights' => 'news', 'guides' => 'news/category/guide', 'jobs' => 'careers', 'vacancies' => 'careers', 'partner' => 'partners', 'partnership' => 'partners', 'partnerships' => 'partners', 'become-a-partner' => 'partners', 'partner-with-us' => 'partners', 'routes' => 'shipping', 'shipping-routes' => 'shipping', 'rss' => 'feed.xml', 'feed' => 'feed.xml', 'get-a-quote' => 'quote', 'companies' => 'group',
 ];
 if (isset($aliases[$path])) {
     redirect($aliases[$path], 301);
@@ -83,6 +84,40 @@ switch (true) {
         break;
     case $path === 'sitemap':
         page_sitemap_html();
+        break;
+    case $path === 'news':
+        page_news();
+        break;
+    case (bool) preg_match('~^news/category/([a-z]+)$~', $path, $m) && isset(post_categories()[$m[1]]):
+        page_news($m[1]);
+        break;
+    case (bool) preg_match('~^news/([a-z0-9-]+)$~', $path, $m) && ($post = row("SELECT * FROM posts WHERE slug = ? AND status = 'published' AND published_at <= ?", [$m[1], now()])):
+        page_post($post);
+        break;
+    case $path === 'shipping':
+        page_routes();
+        break;
+    case (bool) preg_match('~^shipping/([a-z0-9-]+)$~', $path, $m) && isset(trade_routes()[$m[1]]):
+        page_route($m[1]);
+        break;
+    case $path === 'careers':
+        page_careers();
+        break;
+    case (bool) preg_match('~^careers/([a-z0-9-]+)$~', $path, $m) && ($job = row("SELECT * FROM jobs WHERE slug = ? AND status <> 'draft'", [$m[1]])):
+        page_job($job);
+        break;
+    case $path === 'partners':
+        page_partners();
+        break;
+    case $path === 'photo-credits':
+        page_photo_credits();
+        break;
+    case $path === 'feed.xml':
+        render_feed();
+        break;
+    case $path === indexnow_key() . '.txt':
+        header('Content-Type: text/plain; charset=utf-8');
+        echo indexnow_key();
         break;
     case $path === 'sitemap.xml':
         render_sitemap_xml();

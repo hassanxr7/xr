@@ -28,6 +28,7 @@ function page_header(array $page): void
 <link rel="preload" href="<?= e(url('assets/fonts/inter-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= e(url('assets/fonts/inter-latin-700-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
+<link rel="alternate" type="application/rss+xml" title="Libdex — News &amp; guides" href="<?= e(abs_url('feed.xml')) ?>">
 <?php if ($ga = setting('ga_id')): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga) ?>"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',<?= json_encode($ga) ?>);</script>
@@ -66,6 +67,7 @@ function page_header(array $page): void
             <li><a href="<?= e(url('kenya')) ?>">Libdex Merchants Ltd — Kenya</a></li>
             <li><a href="<?= e(url('ethiopia')) ?>">Libdex Import &amp; Export Ltd — Ethiopia</a></li>
             <?php foreach (leaders() as $p): ?><li><a href="<?= e(url($p['url'])) ?>"><?= e($p['name']) ?> — <?= e($p['short']) ?></a></li><?php endforeach; ?>
+            <li><a href="<?= e(url('careers')) ?>">Careers</a></li>
             <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
           </ul>
         </li>
@@ -77,9 +79,17 @@ function page_header(array $page): void
             <?php endforeach; ?>
           </ul>
         </li>
-        <li><a href="<?= e(url('group')) ?>"<?= nav_active('group', $cur) ?>>Group</a></li>
+        <li class="has-sub">
+          <a href="<?= e(url('shipping')) ?>"<?= nav_active('shipping', $cur) ?>>Shipping</a>
+          <ul class="sub">
+            <li><a href="<?= e(url('shipping')) ?>">All shipping routes</a></li>
+            <?php foreach (trade_routes() as $slug => $r): ?><li><a href="<?= e(url('shipping/' . $slug)) ?>"><?= e($r['title']) ?></a></li><?php endforeach; ?>
+            <li><a href="<?= e(url('track')) ?>">Track a shipment</a></li>
+          </ul>
+        </li>
         <li><a href="<?= e(url('itrackzen')) ?>"<?= nav_active('itrackzen', $cur) ?>>iTrackzen</a></li>
-        <li><a href="<?= e(url('track')) ?>"<?= nav_active('track', $cur) ?>>Tracking</a></li>
+        <li><a href="<?= e(url('news')) ?>"<?= nav_active('news', $cur) ?>>News</a></li>
+        <li><a href="<?= e(url('partners')) ?>"<?= nav_active('partners', $cur) ?>>Partners</a></li>
         <li><a href="<?= e(url('contact')) ?>"<?= nav_active('contact', $cur) ?>>Contact</a></li>
       </ul>
       <a class="btn btn-accent nav-cta" href="<?= e(url('quote')) ?>">Get a quote <?= icon('arrow', 18) ?></a>
@@ -102,10 +112,12 @@ function breadcrumbs(array $crumbs): string
     return $h . '</nav>';
 }
 
-function page_hero(string $eyebrow, string $title, string $lead, array $crumbs = [], string $extra = ''): void
+function page_hero(string $eyebrow, string $title, string $lead, array $crumbs = [], string $extra = '', string $photo = ''): void
 {
+    $ph = $photo !== '' ? photo($photo) : null;
     ?>
-<section class="page-hero">
+<section class="page-hero<?= $ph ? ' has-photo' : '' ?>">
+  <?php if ($ph): ?><div class="hero-photo" aria-hidden="true"><?= photo_img($photo, '', '100vw', true) ?></div><?php endif; ?>
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap">
     <?= $crumbs ? breadcrumbs($crumbs) : '' ?>
@@ -162,6 +174,9 @@ function page_footer(): void
         <li><a href="<?= e(url('about')) ?>">About Libdex</a></li>
         <li><a href="<?= e(url('leadership')) ?>">CEO &amp; Directors</a></li>
         <li><a href="<?= e(url('group')) ?>">Group companies</a></li>
+        <li><a href="<?= e(url('news')) ?>">News &amp; guides</a></li>
+        <li><a href="<?= e(url('partners')) ?>">Partner with us</a></li>
+        <li><a href="<?= e(url('careers')) ?>">Careers</a></li>
         <li><a href="<?= e(url('track')) ?>">Track a shipment</a></li>
         <li><a href="<?= e(url('verify')) ?>">Verify a document</a></li>
         <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
@@ -183,6 +198,7 @@ function page_footer(): void
         <?php foreach (services() as $slug => $s): ?>
           <li><a href="<?= e(url('services/' . $slug)) ?>"><?= e($s['title']) ?></a></li>
         <?php endforeach; ?>
+        <li><a href="<?= e(url('shipping')) ?>"><strong>Shipping routes →</strong></a></li>
       </ul>
     </div>
     <div>
@@ -207,7 +223,7 @@ function page_footer(): void
   </div>
   <div class="wrap footer-bottom">
     <p>© <?= date('Y') ?> Libdex Ltd. All rights reserved. Libdex Merchants Ltd (Kenya) and Libdex Import and Export Ltd (Ethiopia) are members of the Libdex Group. iTrackzen is a brand of Libdex Merchants Ltd.</p>
-    <p><a href="<?= e(url('privacy')) ?>">Privacy</a> · <a href="<?= e(url('terms')) ?>">Terms</a> · <a href="<?= e(url('sitemap')) ?>">Sitemap</a></p>
+    <p><a href="<?= e(url('privacy')) ?>">Privacy</a> · <a href="<?= e(url('terms')) ?>">Terms</a> · <a href="<?= e(url('sitemap')) ?>">Sitemap</a> · <a href="<?= e(url('photo-credits')) ?>">Photo credits</a> · <a href="<?= e(url('feed.xml')) ?>">RSS</a></p>
   </div>
 </footer>
 <?php if ($wa): ?>

@@ -113,10 +113,20 @@ function migrate(): void
 {
     $have = (int) db()->query('PRAGMA user_version')->fetchColumn();
     $schema = file_get_contents(APP_PATH . '/schema.sql');
-    $target = 1;
+    $target = 2;
     if ($have < $target) {
+        // Every statement in schema.sql is "IF NOT EXISTS", so running it again only adds what is new.
         db()->exec($schema);
+        $cols = array_column(rows('PRAGMA table_info(enquiries)'), 'name');
+        foreach (['extra' => "TEXT NOT NULL DEFAULT ''", 'country' => "TEXT NOT NULL DEFAULT ''", 'replied_at' => 'TEXT'] as $col => $def) {
+            if (!in_array($col, $cols, true)) {
+                db()->exec("ALTER TABLE enquiries ADD COLUMN $col $def");
+            }
+        }
         db()->exec('PRAGMA user_version = ' . $target);
+        if ($have < 2 && function_exists('seed_starter_posts')) {
+            seed_starter_posts();
+        }
     }
 }
 
@@ -331,9 +341,9 @@ function inline_fmt(string $s): string
 }
 
 /** Saves an uploaded image (JPEG/PNG/WebP), re-encoded through GD when available. Returns the public path or null. */
-function save_upload_image(array $file, string $prefix = 'img'): ?string
+function save_upload_image(array $file, string $prefix = 'img', int $maxW = 1400): ?string
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || $file['size'] > 6 * 1024 * 1024) {
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || $file['size'] > 8 * 1024 * 1024) {
         return null;
     }
     $info = @getimagesize($file['tmp_name']);
@@ -352,12 +362,12 @@ function save_upload_image(array $file, string $prefix = 'img'): ?string
         }
         $w = imagesx($img);
         $h = imagesy($img);
-        if ($w > 1400) {
-            $nh = (int) round($h * 1400 / $w);
-            $res = imagecreatetruecolor(1400, $nh);
+        if ($w > $maxW) {
+            $nh = (int) round($h * $maxW / $w);
+            $res = imagecreatetruecolor($maxW, $nh);
             imagealphablending($res, false);
             imagesavealpha($res, true);
-            imagecopyresampled($res, $img, 0, 0, 0, 0, 1400, $nh, $w, $h);
+            imagecopyresampled($res, $img, 0, 0, 0, 0, $maxW, $nh, $w, $h);
             $img = $res;
         }
         $ok = match ($ext) {

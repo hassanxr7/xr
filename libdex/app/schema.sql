@@ -172,7 +172,7 @@ CREATE INDEX IF NOT EXISTS idx_letters_type ON letters(type);
 
 CREATE TABLE IF NOT EXISTS enquiries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  kind TEXT NOT NULL DEFAULT 'contact',        -- contact | quote | tracking
+  kind TEXT NOT NULL DEFAULT 'contact',        -- contact | quote | partnership | application
   name TEXT NOT NULL,
   company TEXT NOT NULL DEFAULT '',
   email TEXT NOT NULL DEFAULT '',
@@ -184,7 +184,10 @@ CREATE TABLE IF NOT EXISTS enquiries (
   message TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'new',          -- new | in_progress | closed
   ip TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  extra TEXT NOT NULL DEFAULT '',              -- JSON: extra form fields (partnership type, website, job …)
+  country TEXT NOT NULL DEFAULT '',
+  replied_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS activity (
@@ -201,3 +204,78 @@ CREATE TABLE IF NOT EXISTS counters (
   name TEXT PRIMARY KEY,
   value INTEGER NOT NULL DEFAULT 0
 );
+
+-- v2: website content — news & guides, careers, media library
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'news',       -- news | guide | announcement
+  excerpt TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  cover TEXT NOT NULL DEFAULT '',
+  cover_alt TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '',             -- leader key (hassan, liban, ahmed) or a name
+  meta_title TEXT NOT NULL DEFAULT '',
+  meta_description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft',        -- draft | published
+  published_at TEXT,
+  views INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status, published_at);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  entity TEXT NOT NULL DEFAULT 'libdex',
+  department TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT 'Kenya',
+  employment_type TEXT NOT NULL DEFAULT 'FULL_TIME',
+  summary TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  requirements TEXT NOT NULL DEFAULT '',
+  how_to_apply TEXT NOT NULL DEFAULT '',
+  salary_min REAL,
+  salary_max REAL,
+  salary_currency TEXT NOT NULL DEFAULT 'KES',
+  salary_unit TEXT NOT NULL DEFAULT 'MONTH',
+  status TEXT NOT NULL DEFAULT 'draft',        -- draft | open | closed
+  posted_at TEXT,
+  closes_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  path TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  alt TEXT NOT NULL DEFAULT '',
+  credit TEXT NOT NULL DEFAULT '',
+  width INTEGER,
+  height INTEGER,
+  bytes INTEGER,
+  created_by INTEGER,
+  created_at TEXT NOT NULL
+);
+
+-- Emails sent from the admin in reply to an enquiry (and the original message, for the thread)
+CREATE TABLE IF NOT EXISTS enquiry_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  enquiry_id INTEGER NOT NULL REFERENCES enquiries(id) ON DELETE CASCADE,
+  direction TEXT NOT NULL DEFAULT 'out',       -- out (our reply) | note (internal note)
+  to_email TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  sent_ok INTEGER NOT NULL DEFAULT 0,
+  error TEXT NOT NULL DEFAULT '',
+  user_id INTEGER,
+  user_name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_enq_msg ON enquiry_messages(enquiry_id);

@@ -121,21 +121,23 @@ function leader_duties(string $key): array
     ];
 }
 
-/** Port pictures: an uploaded photo (Admin → Website & company → Images) replaces the illustration. */
+/** Port pictures: an uploaded photo (Admin → Images) first, then the licensed photo in assets/img/photos, then the illustration. */
 function port_images(): array
 {
     return [
         'mombasa' => [
             'title' => 'Port of Mombasa, Kenya',
             'text' => 'Kenya\'s main seaport on the Indian Ocean and the gateway for cargo to Kenya, Uganda, Rwanda, South Sudan and the wider region. Libdex Merchants Ltd handles clearing, forwarding and inland transport for cargo moving through Mombasa.',
-            'src' => setting('img_port_mombasa') ?: 'assets/img/ports/port-of-mombasa.svg',
-            'photo' => setting('img_port_mombasa') !== '',
+            'src' => photo('mombasa')['src'] ?? 'assets/img/ports/port-of-mombasa.svg',
+            'photo' => photo('mombasa') !== null,
+            'credit' => photo('mombasa') && !photo('mombasa')['own'] ? 'mombasa' : '',
         ],
         'mogadishu' => [
             'title' => 'Port of Mogadishu, Somalia',
             'text' => 'The main seaport of Somalia\'s capital on the Indian Ocean coast. Libdex arranges shipments, documentation and delivery for cargo moving to and from Mogadishu.',
-            'src' => setting('img_port_mogadishu') ?: 'assets/img/ports/port-of-mogadishu.svg',
-            'photo' => setting('img_port_mogadishu') !== '',
+            'src' => photo('mogadishu')['src'] ?? 'assets/img/ports/port-of-mogadishu.svg',
+            'photo' => photo('mogadishu') !== null,
+            'credit' => photo('mogadishu') && !photo('mogadishu')['own'] ? 'mogadishu' : '',
         ],
     ];
 }

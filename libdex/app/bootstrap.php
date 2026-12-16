@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 define('APP', true);
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', '1.1.0');
 define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', __DIR__);
 define('STORAGE_PATH', APP_PATH . '/storage');
@@ -17,6 +17,8 @@ require APP_PATH . '/company.php';
 require APP_PATH . '/seo.php';
 require APP_PATH . '/letters.php';
 require APP_PATH . '/document.php';
+require APP_PATH . '/content.php';
+require APP_PATH . '/mail.php';
 
 $configFile = APP_PATH . '/config.php';
 if (!is_file($configFile)) {

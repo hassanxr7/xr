@@ -81,4 +81,40 @@
     document.querySelector('[name="tax_rate"]').addEventListener('input', recalc);
     recalc();
   }
+
+  // Enquiry reply: ready answers fill the message box.
+  var tp = document.getElementById('tpl-pick');
+  if (tp) tp.addEventListener('change', function () {
+    var o = tp.options[tp.selectedIndex], box = document.querySelector('textarea[name="body"]');
+    if (!o || !o.value || !box) return;
+    if (box.value.replace(/\s+/g, '').length > 80 && !confirm('Replace the text you have written?')) { tp.value = ''; return; }
+    box.value = o.dataset.text; box.focus();
+  });
+
+  // Character counters for SEO titles and descriptions: <input data-count="60">
+  document.querySelectorAll('[data-count]').forEach(function (f) {
+    var max = +f.dataset.count, out = document.createElement('small'); out.className = 'counter';
+    f.parentNode.appendChild(out);
+    function upd() { var n = f.value.length; out.textContent = n + ' / ' + max + ' characters' + (n > max ? ' — too long for Google' : ''); out.classList.toggle('over', n > max); var pv = document.querySelector('[data-preview="' + f.name + '"]'); if (pv) pv.textContent = f.value || pv.dataset.fallback || ''; }
+    f.addEventListener('input', upd); upd();
+  });
+
+  // Slug follows the title until it is edited by hand.
+  var title = document.querySelector('input[data-slug-src]'), slug = document.querySelector('input[name="slug"]');
+  if (title && slug) {
+    var manual = slug.value !== '';
+    slug.addEventListener('input', function () { manual = true; });
+    title.addEventListener('input', function () {
+      if (manual) return;
+      slug.value = title.value.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 80);
+    });
+  }
+
+  // Copy buttons (media library).
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.dataset.copy;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { prompt('Copy this:', t); });
+    });
+  });
 })();

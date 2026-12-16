@@ -34,6 +34,15 @@ $recentLetters = rows('SELECT * FROM letters ORDER BY id DESC LIMIT 6');
 $enqs = rows("SELECT * FROM enquiries WHERE status = 'new' ORDER BY id DESC LIMIT 5");
 $leaveNow = rows('SELECT * FROM leave_records WHERE start_date <= ? AND end_date >= ? ORDER BY end_date', [$today, $today]);
 $leaveSoon = rows('SELECT * FROM leave_records WHERE start_date > ? AND start_date <= ? ORDER BY start_date', [$today, date('Y-m-d', strtotime('+30 days'))]);
+$web = [
+    'unanswered' => (int) val("SELECT COUNT(*) FROM enquiries WHERE replied_at IS NULL AND status <> 'closed'"),
+    'partners' => (int) val("SELECT COUNT(*) FROM enquiries WHERE kind = 'partnership' AND status = 'new'"),
+    'apps' => (int) val("SELECT COUNT(*) FROM enquiries WHERE kind = 'application' AND status = 'new'"),
+    'posts' => (int) val("SELECT COUNT(*) FROM posts WHERE status = 'published'"),
+    'reads' => (int) val('SELECT COALESCE(SUM(views),0) FROM posts'),
+    'jobs' => count(open_jobs()),
+    'last_post' => val("SELECT MAX(published_at) FROM posts WHERE status = 'published'"),
+];
 $overdueEta = (int) val("SELECT COUNT(*) FROM shipments WHERE eta < ? AND status NOT IN ('delivered','cancelled')", [$today]);
 
 $setup = [
@@ -43,6 +52,7 @@ $setup = [
     'Photos of the CEO and directors' => setting('leader_hassan_photo') !== '',
     'Google Search Console verification' => setting('google_verification') !== '',
     'At least one staff member added' => $k['staff'] > 0,
+    'Company mailbox for email replies' => setting('smtp_host') !== '' && setting('smtp_user') !== '',
 ];
 
 admin_header('Dashboard', 'index');
@@ -59,7 +69,7 @@ admin_header('Dashboard', 'index');
 <div class="kpis">
   <a class="kpi" href="shipments.php?status=open"><span class="lbl"><?= icon('ship', 16) ?> Active shipments</span><strong><?= $k['active'] ?></strong><small><?= $overdueEta ? $overdueEta . ' past ETA' : 'none past ETA' ?></small></a>
   <a class="kpi" href="shipments.php?status=delivered"><span class="lbl"><?= icon('check', 16) ?> Delivered this month</span><strong><?= $k['delivered_m'] ?></strong><small><?= e(date('F Y')) ?></small></a>
-  <a class="kpi" href="enquiries.php"><span class="lbl"><?= icon('mail', 16) ?> New enquiries</span><strong><?= $k['enq'] ?></strong><small>quotes &amp; messages</small></a>
+  <a class="kpi" href="enquiries.php"><span class="lbl"><?= icon('mail', 16) ?> New enquiries</span><strong><?= $k['enq'] ?></strong><small>quotes, messages, partners, jobs</small></a>
   <a class="kpi" href="letters.php"><span class="lbl"><?= icon('doc', 16) ?> Letters this month</span><strong><?= $k['letters_m'] ?></strong><small>official documents</small></a>
   <a class="kpi" href="staff.php"><span class="lbl"><?= icon('users', 16) ?> Staff</span><strong><?= $k['staff'] ?></strong><small><?= $k['on_leave'] ?> on leave today</small></a>
   <a class="kpi" href="invoices.php?status=open"><span class="lbl"><?= icon('chart', 16) ?> Unpaid invoices</span><strong><?= $owed ? e($owed[0]['currency']) . ' ' . number_format((float) $owed[0]['due'], 0) : '0' ?></strong><small><?= $owed ? implode(' · ', array_map(fn ($o) => (int) $o['n'] . ' in ' . $o['currency'], $owed)) : 'all paid' ?></small></a>
@@ -119,7 +129,19 @@ admin_header('Dashboard', 'index');
     <div class="card">
       <div class="card-head"><h2>New enquiries</h2><a class="btn btn-sm" href="enquiries.php">All</a></div>
       <?php if (!$enqs): ?><p class="muted">No new enquiries.</p><?php endif; ?>
-      <?php foreach ($enqs as $q): ?><p><a class="strong" href="enquiries.php?id=<?= (int) $q['id'] ?>"><?= e($q['name']) ?></a> <?= status_badge($q['kind'] === 'quote' ? 'new' : 'draft', $q['kind'] === 'quote' ? 'Quote' : 'Message') ?><br><small class="muted"><?= e($q['service']) ?> · <?= e(fmt_date($q['created_at'], 'j M H:i')) ?></small></p><?php endforeach; ?>
+      <?php foreach ($enqs as $q): ?><p><a class="strong" href="enquiries.php?id=<?= (int) $q['id'] ?>"><?= e($q['name']) ?></a> <?= status_badge($q['kind'] === 'quote' ? 'new' : 'draft', enquiry_kinds()[$q['kind']] ?? 'Message') ?><br><small class="muted"><?= e($q['service']) ?> · <?= e(fmt_date($q['created_at'], 'j M H:i')) ?></small></p><?php endforeach; ?>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Website &amp; partners</h2><a class="btn btn-sm" href="seo.php">SEO centre</a></div>
+      <div class="web-kpis">
+        <a href="enquiries.php?status=unanswered"><strong><?= $web['unanswered'] ?></strong><small>waiting for a reply</small></a>
+        <a href="enquiries.php?kind=partnership"><strong><?= $web['partners'] ?></strong><small>new partnership proposals</small></a>
+        <a href="enquiries.php?kind=application"><strong><?= $web['apps'] ?></strong><small>new job applications</small></a>
+        <a href="jobs.php"><strong><?= $web['jobs'] ?></strong><small>open positions</small></a>
+        <a href="posts.php"><strong><?= $web['posts'] ?></strong><small>articles published</small></a>
+        <a href="posts.php"><strong><?= number_format($web['reads']) ?></strong><small>article reads</small></a>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Last article: <?= $web['last_post'] ? e(fmt_date($web['last_post'])) : 'none yet' ?> · <a href="post.php">Write one</a></p>
     </div>
     <div class="card">
       <h2>Quick links</h2>

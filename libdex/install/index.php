@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_setting('contact_email', $contact ?: 'info@libdexltd.com');
         set_setting('installed_at', now());
         set_setting('content_updated_at', date('Y-m-d'));
-        $cfg = "<?php\n// Libdex Ltd — configuration written by the installer.\nreturn " . var_export(['base_url' => $base, 'debug' => false, 'installed' => date('c')], true) . ";\n";
+        $cfg = "<?php\n// Libdex Ltd — configuration written by the installer.\nreturn " . var_export(['base_url' => $base, 'debug' => false, 'installed' => date('c'), 'app_key' => bin2hex(random_bytes(32))], true) . ";\n";
         file_put_contents($configFile, $cfg);
         header('Location: ' . $base . '/admin/login.php?installed=1');
         exit;

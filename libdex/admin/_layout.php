@@ -16,7 +16,11 @@ function admin_nav(): array
         'letters' => ['Official letters', 'stamp', 'letters.php'],
         'staff' => ['Staff', 'users', 'staff.php'],
         'leave' => ['Leave register', 'leave', 'leave.php'],
-        'enquiries' => ['Enquiries', 'mail', 'enquiries.php'],
+        'enquiries' => ['Enquiries & partners', 'mail', 'enquiries.php'],
+        'posts' => ['News & guides', 'doc', 'posts.php'],
+        'jobs' => ['Careers', 'users', 'jobs.php'],
+        'media' => ['Media library', 'box', 'media.php'],
+        'seo' => ['SEO centre', 'search', 'seo.php'],
         'settings' => ['Website & company', 'globe', 'settings.php'],
         'users' => ['Admin users', 'shield', 'users.php'],
         'activity' => ['Activity log', 'clock', 'activity.php'],
@@ -49,9 +53,10 @@ function admin_header(string $title, string $active = ''): void
   <header class="topnav">
     <button class="side-toggle" type="button" aria-label="Menu"><?= icon('menu', 22) ?></button>
     <h1><?= e($title) ?></h1>
+    <form class="gsearch" action="<?= e(url('admin/search.php')) ?>" method="get" role="search"><?= icon('search', 16) ?><input type="search" name="q" placeholder="Search shipments, clients, letters…" value="<?= e($_GET['q'] ?? '') ?>" aria-label="Search the admin"></form>
     <div class="me">
-      <a class="btn btn-sm btn-accent" href="<?= e(url('admin/letter.php')) ?>"><?= icon('doc', 16) ?> New letter</a>
-      <a class="btn btn-sm" href="<?= e(url('admin/shipment.php')) ?>"><?= icon('ship', 16) ?> New shipment</a>
+      <a class="btn btn-sm btn-accent" href="<?= e(url('admin/letter.php')) ?>"><?= icon('doc', 16) ?> <span>New letter</span></a>
+      <a class="btn btn-sm hide-sm" href="<?= e(url('admin/shipment.php')) ?>"><?= icon('ship', 16) ?> New shipment</a>
       <span class="who"><?= e($u['name'] ?? '') ?> <small><?= e($u['role'] ?? '') ?></small></span>
       <a class="btn btn-sm btn-ghost" href="<?= e(url('admin/users.php?me=1')) ?>">Profile</a>
       <a class="btn btn-sm btn-ghost" href="<?= e(url('admin/logout.php')) ?>">Sign out</a>
@@ -164,4 +169,21 @@ function signer_suggestions(): string
         $h .= '<option value="' . e($r['n']) . '">';
     }
     return $h . '</datalist>';
+}
+
+/** Sends a CSV file (opens in Excel) and stops. */
+function csv_download(string $filename, array $head, array $rows): never
+{
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . preg_replace('~[^\w.-]~', '', $filename) . '"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // UTF-8 marker so Excel shows Somali/Amharic names correctly
+    fputcsv($out, $head);
+    foreach ($rows as $r) {
+        // Cells starting with = + - @ could run as formulas in Excel.
+        fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('~^[=+\-@]~', $v) ? "'" . $v : $v, $r));
+    }
+    fclose($out);
+    audit('export.csv', $filename);
+    exit;
 }

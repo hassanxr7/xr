@@ -22,6 +22,12 @@ function social_links(): array
     return $out;
 }
 
+/** Every official profile of Libdex (social pages, Google Business Profile), for schema sameAs. */
+function same_as(): array
+{
+    return array_values(array_filter(array_merge(social_links(), [setting('gbp_url'), 'https://itrackzen.net'])));
+}
+
 /** The core Organization graph shared by every page. */
 function schema_organization(): array
 {
@@ -78,7 +84,7 @@ function schema_organization(): array
         'founder' => [['@type' => 'Person', 'name' => 'Hassan Mohamed Mohamud']],
         'employee' => $people,
         'member' => $people,
-        'sameAs' => array_values(array_merge(social_links(), ['https://itrackzen.net'])),
+        'sameAs' => same_as(),
     ];
     if (setting('contact_phone')) {
         $org['telephone'] = setting('contact_phone');
@@ -201,16 +207,36 @@ function sitemap_pages(): array
         'track' => ['Track a shipment', '0.7', 'monthly'],
         'quote' => ['Request a quote', '0.8', 'monthly'],
         'contact' => ['Contact', '0.8', 'monthly'],
+        'shipping' => ['Shipping routes', '0.9', 'monthly'],
+        'news' => ['News & guides', '0.8', 'daily'],
+        'partners' => ['Partner with Libdex', '0.8', 'monthly'],
+        'careers' => ['Careers', '0.7', 'weekly'],
         'brand' => ['Our new logo', '0.6', 'yearly'],
         'verify' => ['Verify a Libdex document', '0.5', 'yearly'],
         'privacy' => ['Privacy policy', '0.3', 'yearly'],
         'terms' => ['Terms of service', '0.3', 'yearly'],
+        'photo-credits' => ['Photo credits', '0.2', 'yearly'],
     ];
     foreach (services() as $slug => $s) {
         $pages['services/' . $slug] = [$s['title'], '0.8', 'monthly'];
     }
     foreach (leaders() as $p) {
         $pages[$p['url']] = [$p['name'] . ' — ' . $p['title'], $p['key'] === 'hassan' ? '0.8' : '0.7', 'monthly'];
+    }
+    foreach (trade_routes() as $slug => $r) {
+        $pages['shipping/' . $slug] = [$r['title'], '0.8', 'monthly'];
+    }
+    try {
+        foreach (array_keys(post_categories()) as $c) {
+            $pages['news/category/' . $c] = ['News & guides — ' . post_categories()[$c], '0.5', 'weekly'];
+        }
+        foreach (published_posts(1000) as $p) {
+            $pages[post_url($p)] = [$p['title'], '0.7', 'monthly', substr((string) $p['updated_at'], 0, 10), post_cover($p)];
+        }
+        foreach (open_jobs() as $j) {
+            $pages['careers/' . $j['slug']] = [$j['title'] . ' (job)', '0.6', 'weekly', substr((string) $j['updated_at'], 0, 10)];
+        }
+    } catch (Throwable $e) {
     }
     return $pages;
 }
@@ -231,12 +257,29 @@ function render_sitemap_xml(): void
             $images['leadership'][] = $p['photo'];
         }
     }
-    foreach (sitemap_pages() as $path => [$name, $prio, $freq]) {
+    foreach (['home', 'ship', 'containers', 'truck'] as $k) {
+        if (($ph = photo($k)) && $ph['own']) {
+            $images[''][] = $ph['src'];
+        }
+    }
+    foreach (photos() as $k => $ph) {
+        $images['photo-credits'][] = 'assets/img/photos/' . $k . '-1600.jpg';
+    }
+    foreach (trade_routes() as $slug => $r) {
+        if ($ph = route_photo($r)) {
+            $images['shipping/' . $slug][] = $ph['src'];
+        }
+    }
+    foreach (sitemap_pages() as $path => $info) {
+        [$name, $prio, $freq] = $info;
+        if (!empty($info[4])) {
+            $images[$path][] = $info[4];
+        }
         $img = '';
-        foreach ($images[$path] ?? [] as $src) {
+        foreach (array_unique($images[$path] ?? []) as $src) {
             $img .= '<image:image><image:loc>' . e(abs_url($src)) . '</image:loc></image:image>';
         }
-        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . $lastmod . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . '</priority>' . $img . "</url>\n";
+        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . ($info[3] ?? $lastmod) . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . '</priority>' . $img . "</url>\n";
     }
     echo "</urlset>\n";
 }
@@ -244,5 +287,5 @@ function render_sitemap_xml(): void
 function render_robots(): void
 {
     header('Content-Type: text/plain; charset=utf-8');
-    echo "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /install/\nDisallow: /track?\nDisallow: /verify/\n\nSitemap: " . abs_url('sitemap.xml') . "\n";
+    echo "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /install/\nDisallow: /track?\nDisallow: /verify/\nDisallow: /uploads/*.php\n\nSitemap: " . abs_url('sitemap.xml') . "\n";
 }
