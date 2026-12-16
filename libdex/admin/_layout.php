@@ -23,6 +23,7 @@ function admin_nav(): array
         'seo' => ['SEO centre', 'search', 'seo.php'],
         'settings' => ['Website & company', 'globe', 'settings.php'],
         'users' => ['Admin users', 'shield', 'users.php'],
+        'backups' => ['Backups', 'box', 'backups.php'],
         'activity' => ['Activity log', 'clock', 'activity.php'],
     ];
 }
@@ -30,6 +31,13 @@ function admin_nav(): array
 function admin_header(string $title, string $active = ''): void
 {
     $u = current_user();
+    if ($u) {
+        try {
+            backup_auto();
+        } catch (Throwable $e) {
+            error_log('Automatic backup: ' . $e->getMessage());
+        }
+    }
     $newEnq = (int) val("SELECT COUNT(*) FROM enquiries WHERE status = 'new'");
     ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -40,7 +48,7 @@ function admin_header(string $title, string $active = ''): void
 <aside class="side" id="side">
   <a class="side-brand" href="<?= e(url('admin/')) ?>"><img src="<?= e(url('assets/img/logo-white.svg')) ?>" alt="Libdex" width="150" height="40"><span>Admin</span></a>
   <nav>
-    <?php foreach (admin_nav() as $k => [$label, $ic, $href]): if (in_array($k, ['users'], true) && !is_admin()) continue; ?>
+    <?php foreach (admin_nav() as $k => [$label, $ic, $href]): if (in_array($k, ['users', 'backups'], true) && !is_admin()) continue; ?>
       <a href="<?= e(url('admin/' . $href)) ?>" class="<?= $active === $k ? 'on' : '' ?>"><?= icon($ic, 19) ?> <span><?= e($label) ?></span><?php if ($k === 'enquiries' && $newEnq): ?><b class="badge"><?= $newEnq ?></b><?php endif; ?></a>
     <?php endforeach; ?>
   </nav>

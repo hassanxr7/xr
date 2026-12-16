@@ -465,3 +465,47 @@ a.org-node:hover{border-color:var(--blue)}
   .tr-route{grid-template-columns:1fr}.tr-route>div:last-child{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- v1.2: customer portal, Somali page ---------- */
+.portal-bar{background:#eef3fa;border-bottom:1px solid var(--line)}
+.pb-in{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;flex-wrap:wrap}
+.pb-crumbs{display:flex;gap:8px;align-items:center;font-size:.92rem;flex-wrap:wrap}
+.pb-crumbs a{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.pb-crumbs span{color:var(--muted)}
+.pb-user{display:flex;gap:12px;align-items:center;font-size:.92rem;font-weight:600;color:var(--ink)}
+.pb-user form{margin:0}
+.btn-sm{padding:7px 14px;font-size:.85rem}
+.portal-main{padding-top:36px}
+.portal-h1{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 20px}
+h1.h2{font-size:1.6rem;margin:0}
+h2.h3{font-size:1.15rem;margin-top:26px}
+.pkpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px}
+.pkpis .card{padding:18px 20px}
+.pkpis span{display:block;font-size:.85rem}
+.pkpis strong{display:block;font-size:1.5rem;color:var(--ink);margin-top:4px;line-height:1.2}
+.ptable-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:30px}
+.ptable{width:100%;border-collapse:collapse;font-size:.94rem;min-width:520px}
+.ptable th{text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#f7f9fc;padding:11px 14px;border-bottom:1px solid var(--line)}
+.ptable td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptable tr:last-child td{border-bottom:0}
+.ptable .num{text-align:right;white-space:nowrap}
+.ptable .status-pill{padding:4px 10px;font-size:.78rem}
+.ipill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;background:#e8f0fb;color:var(--blue)}
+.ipill.i-paid{background:#e2f6ee;color:#0b6b4a}.ipill.i-partial{background:#fff1d9;color:#8a5200}.ipill.i-unpaid{background:#fde6e6;color:#a11}.ipill.i-cancelled{background:#eceff3;color:#5b6b82}
+.portal-cols{gap:0 36px;align-items:start}
+.doc-list{list-style:none;margin:0 0 18px;padding:0}
+.doc-list li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.doc-list li:last-child{border-bottom:0}
+.doc-list a{display:flex;gap:10px;align-items:flex-start;padding:10px 0;flex:1;color:var(--ink)}
+.doc-list a .ic{color:var(--blue);flex:none;margin-top:2px}
+.doc-list strong{display:block;font-weight:600}
+.doc-list small{display:block;font-size:.8rem}
+.doc-list a.dl{flex:none;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-weight:700}
+.help-card{background:#f7f9fc}
+.so-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.so-routes .card{display:flex;align-items:center;gap:12px;padding:18px 20px;color:var(--ink)}
+.so-routes .card .ic{color:var(--blue);flex:none}
+.so-routes .more{margin-left:auto;color:var(--accent)}
+@media (max-width:860px){.pkpis{grid-template-columns:1fr 1fr}.portal-cols{grid-template-columns:1fr}}
+@media (max-width:520px){.pkpis strong{font-size:1.2rem}.pb-user span{display:none}}
+.portal-cols>div,.with-aside>*{min-width:0}

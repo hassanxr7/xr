@@ -18,6 +18,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Deleted.');
         redirect('admin/invoices.php');
     }
+    if (post('action') === 'email' && $inv) {
+        $to = trim(post('to'));
+        if ($inv['status'] === 'draft') {
+            flash('This is still a draft. Set the status to “Issued” and save before sending it.', 'bad');
+        } elseif (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            flash('Enter a valid email address.', 'bad');
+        } else {
+            $link = invoice_share_url($inv);
+            $label = $kinds[$inv['kind']];
+            $body = trim(post('message')) . "\n\n" . $label . ' ' . $inv['number'] . ': ' . money($inv['total'], $inv['currency']) . "\nView, print or save it as PDF: " . $link;
+            if (($sig = trim((string) setting('mail_signature'))) !== '') {
+                $body .= "\n\n" . $sig;
+            }
+            [$ok, $err] = send_mail($to, $label . ' ' . $inv['number'] . ' from ' . entity($inv['entity'])['name'], $body, ['button' => ['View ' . strtolower($label) . ' ' . $inv['number'], $link], 'bcc' => post('bcc_me') ? ($u['email'] ?? '') : '']);
+            if ($ok) {
+                q('UPDATE invoices SET sent_at = ? WHERE id = ?', [now(), $inv['id']]);
+            }
+            audit('invoice.email', $inv['number'] . ' → ' . $to . ($ok ? '' : ' — failed: ' . $err));
+            flash($ok ? $label . ' sent to ' . $to . '.' : 'Not sent: ' . $err, $ok ? 'ok' : 'bad');
+        }
+        redirect('admin/invoice.php?id=' . $inv['id']);
+    }
+    if (post('action') === 'revoke_link' && $inv) {
+        q('UPDATE invoices SET share_token = NULL WHERE id = ?', [$inv['id']]);
+        audit('invoice.revoke_link', $inv['number']);
+        flash('The old link no longer works. Sending the invoice again creates a new link.');
+        redirect('admin/invoice.php?id=' . $inv['id']);
+    }
     $items = [];
     $desc = $_POST['desc'] ?? [];
     $qty = $_POST['qty'] ?? [];
@@ -131,5 +159,29 @@ $line = fn ($it) => '<tr><td><input name="desc[]" value="' . e($it['description'
     <a class="btn" href="invoices.php">Back</a>
   </div>
 </form>
+<?php if ($id):
+    $cl = $inv['client_id'] ? row('SELECT name, email FROM clients WHERE id = ?', [$inv['client_id']]) : null; ?>
+<div class="card send-card">
+  <h2><?= icon('mail', 18) ?> Email to the client</h2>
+  <?php if ($inv['sent_at']): ?><p class="small"><?= status_badge('issued', 'Sent') ?> last sent <?= e(fmt_date($inv['sent_at'], 'j M Y, H:i')) ?></p><?php endif; ?>
+  <form method="post">
+    <?= csrf_field() ?>
+    <div class="form-grid">
+      <?= f_text('to', 'To', $cl['email'] ?? '', ['type' => 'email', 'required' => true]) ?>
+      <label class="check" style="align-self:end"><input type="checkbox" name="bcc_me" value="1"> Send me a copy</label>
+    </div>
+    <?= f_area('message', 'Message', 'Dear ' . ($cl['name'] ?? 'customer') . ",\n\nPlease find your " . strtolower($kinds[$inv['kind']]) . ' ' . $inv['number'] . ' from ' . entity($inv['entity'])['name'] . ($inv['kind'] === 'invoice' && $inv['due_date'] ? ', due on ' . fmt_date($inv['due_date']) : '') . ".\n\nThank you for your business.", ['rows' => 5]) ?>
+    <p class="muted small">The email has a secure link to the document — the client opens it in the browser and can print it or save it as PDF. No attachment, no login needed. <?= $inv['status'] === 'draft' ? '<strong>Drafts cannot be sent.</strong>' : '' ?></p>
+    <div class="form-actions">
+      <button class="btn btn-primary" name="action" value="email" <?= $inv['status'] === 'draft' ? 'disabled' : '' ?>><?= icon('mail', 16) ?> Send by email</button>
+      <?php if ($inv['share_token']): $link = abs_url('doc/invoice/' . $inv['share_token']); ?>
+        <button type="button" class="btn" data-copy="<?= e($link) ?>">Copy secure link</button>
+        <a class="btn btn-ghost" href="<?= e($link) ?>" target="_blank">Open link</a>
+        <button class="btn btn-ghost" name="action" value="revoke_link" data-confirm="Turn off the current link? Anyone who has it can no longer open the document.">Turn off link</button>
+      <?php endif; ?>
+    </div>
+  </form>
+</div>
+<?php endif; ?>
 <style>#lines input{width:100%;padding:7px 9px;border:1px solid #cdd7e6;border-radius:8px;font:inherit}</style>
 <?php admin_footer();

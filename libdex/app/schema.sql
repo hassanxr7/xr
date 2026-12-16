@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'staff',          -- admin | staff
   active INTEGER NOT NULL DEFAULT 1,
   last_login_at TEXT,
+  totp_secret TEXT NOT NULL DEFAULT '',       -- two-step sign-in (authenticator app); encrypted
+  totp_on INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -40,6 +42,8 @@ CREATE TABLE IF NOT EXISTS clients (
   address TEXT NOT NULL DEFAULT '',
   tax_id TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
+  portal INTEGER NOT NULL DEFAULT 0,           -- 1 = may sign in to the customer portal
+  portal_last_login TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -102,6 +106,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   notes TEXT NOT NULL DEFAULT '',
   signer_name TEXT NOT NULL DEFAULT '',
   signer_title TEXT NOT NULL DEFAULT '',
+  share_token TEXT,                            -- secret link /doc/invoice/{token}, set when emailed
+  sent_at TEXT,
   created_by INTEGER,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -279,3 +285,26 @@ CREATE TABLE IF NOT EXISTS enquiry_messages (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_enq_msg ON enquiry_messages(enquiry_id);
+
+-- v1.2: customer portal (sign-in links by email) and shipment documents
+CREATE TABLE IF NOT EXISTS portal_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shipment_docs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  shipment_id INTEGER NOT NULL REFERENCES shipments(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,                          -- file name inside app/storage/docs (not web-reachable)
+  mime TEXT NOT NULL DEFAULT '',
+  bytes INTEGER NOT NULL DEFAULT 0,
+  visible INTEGER NOT NULL DEFAULT 1,          -- 1 = the client sees it in the portal
+  uploaded_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_docs_shipment ON shipment_docs(shipment_id);

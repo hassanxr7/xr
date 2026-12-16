@@ -170,7 +170,10 @@ function seo_head(array $page): string
     $h[] = '<meta property="og:url" content="' . e($canonical) . '">';
     $h[] = '<meta property="og:image" content="' . e($image) . '">';
     $h[] = '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">';
-    $h[] = '<meta property="og:locale" content="en_GB">';
+    $h[] = '<meta property="og:locale" content="' . (($page['lang'] ?? 'en') === 'so' ? 'so_SO' : 'en_GB') . '">';
+    foreach ($page['alternates'] ?? [] as $lang => $altPath) {
+        $h[] = '<link rel="alternate" hreflang="' . e($lang) . '" href="' . e(abs_url($altPath)) . '">';
+    }
     $h[] = '<meta name="twitter:card" content="summary_large_image">';
     $h[] = '<meta name="twitter:title" content="' . e($page['og_title'] ?? $title) . '">';
     $h[] = '<meta name="twitter:description" content="' . e($desc) . '">';
@@ -190,6 +193,12 @@ function seo_head(array $page): string
     }
     $h[] = '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . '</script>';
     return implode("\n", $h) . "\n";
+}
+
+/** The home page exists in English and Somali; both point at each other (hreflang). */
+function hreflang_home(): array
+{
+    return ['en' => '', 'so' => 'so', 'x-default' => ''];
 }
 
 /** All public pages, with priority — used for sitemap.xml and the HTML sitemap. */
@@ -216,6 +225,7 @@ function sitemap_pages(): array
         'privacy' => ['Privacy policy', '0.3', 'yearly'],
         'terms' => ['Terms of service', '0.3', 'yearly'],
         'photo-credits' => ['Photo credits', '0.2', 'yearly'],
+        'so' => ['Libdex — Soomaali (Somali)', '0.8', 'monthly'],
     ];
     foreach (services() as $slug => $s) {
         $pages['services/' . $slug] = [$s['title'], '0.8', 'monthly'];
@@ -246,7 +256,11 @@ function render_sitemap_xml(): void
     header('Content-Type: application/xml; charset=utf-8');
     $lastmod = date('Y-m-d', (int) max(filemtime(APP_PATH . '/company.php'), filemtime(APP_PATH . '/views/pages.php'), strtotime((string) setting('content_updated_at', '2026-01-01'))));
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+    $alt = '';
+    foreach (hreflang_home() as $lang => $altPath) {
+        $alt .= '<xhtml:link rel="alternate" hreflang="' . $lang . '" href="' . e(abs_url($altPath)) . '"/>';
+    }
     $images = ['' => ['assets/img/logo-512.png', 'assets/img/og.png'], 'brand' => ['assets/img/logo-512.png', 'assets/img/old-logo.jpg']];
     foreach (port_images() as $img) {
         $images[''][] = $img['src'];
@@ -279,7 +293,7 @@ function render_sitemap_xml(): void
         foreach (array_unique($images[$path] ?? []) as $src) {
             $img .= '<image:image><image:loc>' . e(abs_url($src)) . '</image:loc></image:image>';
         }
-        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . ($info[3] ?? $lastmod) . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . '</priority>' . $img . "</url>\n";
+        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . ($info[3] ?? $lastmod) . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . '</priority>' . (in_array($path, hreflang_home(), true) ? $alt : '') . $img . "</url>\n";
     }
     echo "</urlset>\n";
 }
@@ -287,5 +301,5 @@ function render_sitemap_xml(): void
 function render_robots(): void
 {
     header('Content-Type: text/plain; charset=utf-8');
-    echo "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /install/\nDisallow: /track?\nDisallow: /verify/\nDisallow: /uploads/*.php\n\nSitemap: " . abs_url('sitemap.xml') . "\n";
+    echo "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /install/\nDisallow: /track?\nDisallow: /verify/\nDisallow: /portal\nDisallow: /doc/\nDisallow: /uploads/*.php\n\nSitemap: " . abs_url('sitemap.xml') . "\n";
 }

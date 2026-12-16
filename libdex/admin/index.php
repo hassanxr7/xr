@@ -53,6 +53,7 @@ $setup = [
     'Google Search Console verification' => setting('google_verification') !== '',
     'At least one staff member added' => $k['staff'] > 0,
     'Company mailbox for email replies' => setting('smtp_host') !== '' && setting('smtp_user') !== '',
+    'Two-step sign-in on your account (My profile)' => (int) (current_user()['totp_on'] ?? 0) === 1,
 ];
 
 admin_header('Dashboard', 'index');

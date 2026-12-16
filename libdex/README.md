@@ -74,8 +74,25 @@ the main pages under the result (sitelinks) when someone searches "Libdex".
 - **Search** box at the top of every admin page (shipments, containers, clients, invoices, letters, staff, enquiries, articles) and CSV export of shipments, clients and invoices.
 - **Website & company**: phone, WhatsApp, addresses, registration numbers and tax PINs per company, photos, bios and full profiles of the CEO and directors, all website photos (Images tab), company mailbox for replies (Email tab: Hostinger `smtp.hostinger.com`, port 465, SSL — the password is stored encrypted), date of the logo change, Google Search Console / Bing codes, Google Analytics, social media, texts.
 - **Admin users** (admin / staff roles) and **activity log**.
+- **Customer portal** (`/portal`, new in v1.2): in **Clients**, tick *Customer portal access* and click *Give access & email an invite*.
+  The client signs in with a one-time link sent to their email (no password) and sees their shipments with the full history,
+  the documents you mark as visible, and their invoices. Requests for a link give the same answer whether or not the address
+  has an account, and are rate-limited.
+- **Shipment documents** (v1.2): upload the bill of lading, packing list, customs entry, delivery note … (PDF, JPG, PNG, up to 10 MB)
+  on the shipment page. Files are kept in `app/storage/docs`, outside the public web; each one is *Client sees it* or *Internal*.
+- **Status emails** (v1.2): when you add a status update, tick *Email the client* — they get an email with the new status,
+  location, note, ETA and a tracking button.
+- **Email invoices** (v1.2): on an invoice, *Send by email* sends a secure link (`/doc/invoice/…`, not indexed by Google)
+  that opens the invoice ready to print or save as PDF. The link can be copied or turned off.
+- **Two-step sign-in** (v1.2): *Profile → Set up two-step sign-in*, scan the QR code with Google Authenticator,
+  Microsoft Authenticator or Authy. An administrator can reset it for a user who lost their phone.
+- **Backups** (v1.2, administrators): one compressed database backup every day (made the first time the admin is opened that day,
+  no cron needed; 14 daily + 10 manual are kept), *Make a backup now*, download, and restore instructions.
+- **Somali page** (`/so`, v1.2): the home page in Somali, linked to the English home page with `hreflang` and in the sitemap,
+  so Google shows it to Somali-speaking searchers.
 
-Security: bcrypt passwords, CSRF tokens, login throttling, prepared SQL, `app/` and the database blocked from the web, uploads re-encoded.
+Security: bcrypt passwords, optional two-step sign-in (TOTP), CSRF tokens, login throttling, prepared SQL, `app/` and the database
+blocked from the web, uploads re-encoded, documents served only after an access check, secrets (SMTP password, 2FA keys) encrypted.
 
 ## Install on Hostinger
 
@@ -120,5 +137,18 @@ haddii aad haysato sawirro dhab ah, ku soo geli **Admin → Website & company �
 - **Careers**: shaqooyin bannaan ku dhaji; codsiyadu waxay yimaadaan Enquiries.
 - **Images**: ku soo geli sawirro dhab ah (dekedaha, gawaarida, xafiiska) — meel kasta oo website-ka ah.
 - **SEO centre**: wuxuu ku tusayaa waxa ka dhiman si Libdex Google ugu soo baxdo.
+
+**Cusub (v1.2)**:
+- **Bogga macaamiisha** (`libdexltd.com/portal`): **Clients** → fur macmiilka → calaamadee *Customer portal access* → riix
+  *Give access & email an invite*. Macmiilku wuxuu helayaa email leh link uu ku galo (password ma jiro). Wuxuu arkayaa
+  shixnadihiisa, taariikhda shixnad kasta, dukumentiyada iyo qaansheegyadiisa.
+- **Dukumentiyada shixnadda**: bogga shixnadda → *Documents* → soo geli bill of lading, packing list, iwm. (PDF/JPG/PNG).
+  *Client sees it* = macmiilka ayaa arka; *Internal* = shaqaalaha oo keliya.
+- **Email marka status-ku isbeddelo**: marka aad ku darto *status update*, calaamadee *Email the client* — macmiilka ayaa email helaya.
+- **Qaansheeg email ku dir**: bogga invoice-ka → *Send by email*. Macmiilku wuxuu helayaa link ammaan ah oo uu ku arko, daabaco ama PDF ka dhigto.
+- **Ammaanka (two-step sign-in)**: *Profile* → *Set up two-step sign-in* → ku sawir QR code-ka app-ka Google Authenticator.
+  Markaas kadib gelitaanka admin-ka wuxuu u baahan yahay password + code 6 god ah oo telefoonka ka yimaada.
+- **Backups**: maalin kasta si toos ah ayaa kaydka xogta (database) loo sameeyaa; **Admin → Backups** ka soo dejiso.
+- **Bogga Af-Soomaaliga** (`libdexltd.com/so`): Google wuxuu u muujinayaa dadka Soomaaliga ku raadiya.
 
 **Rakibidda Hostinger**: eeg qaybta *Install on Hostinger* ee kor ku qoran (soo geli `libdex.zip` → Extract → fur libdexltd.com → buuxi foomka → tirtir galka `install`).

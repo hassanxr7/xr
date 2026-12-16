@@ -16,7 +16,7 @@ function page_header(array $page): void
     $phone = setting('contact_phone');
     $wa = setting('whatsapp');
     ?><!doctype html>
-<html lang="en">
+<html lang="<?= e($page['lang'] ?? 'en') ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,9 @@ function page_header(array $page): void
       <span class="tb-countries"><?= icon('globe', 15) ?> Kenya · Ethiopia<?= setting('hq_country') && !in_array(setting('hq_country'), ['Kenya', 'Ethiopia'], true) ? ' · ' . e(setting('hq_country')) : '' ?></span>
     </div>
     <div class="tb-right">
+      <?php if (($page['lang'] ?? 'en') === 'so'): ?><a href="<?= e(url('')) ?>" hreflang="en" lang="en">English</a><?php else: ?><a href="<?= e(url('so')) ?>" hreflang="so" lang="so">Soomaali</a><?php endif; ?>
       <a href="<?= e(url('track')) ?>"><?= icon('search', 15) ?> Track shipment</a>
+      <a href="<?= e(url('portal')) ?>"><?= icon('box', 15) ?> Customer portal</a>
       <a href="https://itrackzen.net" rel="noopener" target="_blank"><?= icon('gps', 15) ?> iTrackzen login</a>
     </div>
   </div>
@@ -178,7 +180,9 @@ function page_footer(): void
         <li><a href="<?= e(url('partners')) ?>">Partner with us</a></li>
         <li><a href="<?= e(url('careers')) ?>">Careers</a></li>
         <li><a href="<?= e(url('track')) ?>">Track a shipment</a></li>
+        <li><a href="<?= e(url('portal')) ?>">Customer portal</a></li>
         <li><a href="<?= e(url('verify')) ?>">Verify a document</a></li>
+        <li><a href="<?= e(url('so')) ?>" hreflang="so" lang="so">Soomaali</a></li>
         <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
         <li><a href="<?= e(url('contact')) ?>">Contact</a></li>
       </ul>

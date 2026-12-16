@@ -8,11 +8,18 @@ $s = $id ? row('SELECT * FROM shipments WHERE id = ?', [$id]) : null;
 if ($id && !$s) {
     redirect('admin/shipments.php');
 }
+if ($s && get('doc') !== '' && ($d = row('SELECT * FROM shipment_docs WHERE id = ? AND shipment_id = ?', [(int) get('doc'), $s['id']]))) {
+    send_doc_file($d, get('dl') === '1');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = post('action', 'save');
     if ($action === 'delete' && $s && is_admin()) {
+        foreach (rows('SELECT path FROM shipment_docs WHERE shipment_id = ?', [$s['id']]) as $d) {
+            @unlink(docs_dir() . '/' . basename($d['path']));
+        }
+        q('DELETE FROM shipment_docs WHERE shipment_id = ?', [$s['id']]);
         q('DELETE FROM shipments WHERE id = ?', [$s['id']]);
         audit('shipment.delete', $s['tracking_no']);
         flash('Shipment ' . $s['tracking_no'] . ' deleted.');
@@ -22,7 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st = post('ev_status');
         if (isset(shipment_statuses()[$st])) {
             $at = post('ev_at') ? date('Y-m-d H:i:s', strtotime(post('ev_at'))) : now();
-            insert('shipment_events', ['shipment_id' => $s['id'], 'status' => $st, 'location' => post('ev_location'), 'note' => post('ev_note'), 'is_public' => post('ev_public') ? 1 : 0, 'happened_at' => $at, 'created_by' => $u['name']]);
+            $event = ['shipment_id' => $s['id'], 'status' => $st, 'location' => post('ev_location'), 'note' => post('ev_note'), 'is_public' => post('ev_public') ? 1 : 0, 'happened_at' => $at, 'created_by' => $u['name']];
+            insert('shipment_events', $event);
             $upd = ['status' => $st, 'updated_at' => now()];
             if ($st === 'delivered') {
                 $upd['delivered_at'] = $at;
@@ -30,8 +38,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             update('shipments', $upd, (int) $s['id']);
             audit('shipment.event', $s['tracking_no'] . ' → ' . $st);
             flash('Update added. The customer sees it on the tracking page' . (post('ev_public') ? '.' : ' (internal only — hidden).'));
+            if (post('ev_public') && post('ev_notify')) {
+                [$ok, $err] = notify_shipment_update(array_merge($s, $upd), $event);
+                audit('shipment.notify', $s['tracking_no'] . ($ok ? '' : ' — failed: ' . $err));
+                flash($ok ? 'The client was emailed about this update.' : 'The client was not emailed: ' . $err, $ok ? 'ok' : 'bad');
+            }
         }
         redirect('admin/shipment.php?id=' . $s['id']);
+    }
+    if ($action === 'doc_upload' && $s) {
+        [$ok, $err] = save_shipment_doc($_FILES['doc'] ?? [], (int) $s['id'], post('doc_name'), post('doc_visible') === '1', $u['name']);
+        if ($ok) {
+            audit('shipment.doc', $s['tracking_no'] . ' + ' . (post('doc_name') ?: ($_FILES['doc']['name'] ?? '')));
+            flash('Document uploaded' . (post('doc_visible') === '1' ? ' — the client sees it in the customer portal.' : ' (internal only).'));
+        } else {
+            flash($err, 'bad');
+        }
+        redirect('admin/shipment.php?id=' . $s['id'] . '#docs');
+    }
+    if (in_array($action, ['doc_toggle', 'doc_delete'], true) && $s && ($d = row('SELECT * FROM shipment_docs WHERE id = ? AND shipment_id = ?', [(int) post('doc_id'), $s['id']]))) {
+        if ($action === 'doc_toggle') {
+            q('UPDATE shipment_docs SET visible = 1 - visible WHERE id = ?', [$d['id']]);
+        } else {
+            @unlink(docs_dir() . '/' . basename($d['path']));
+            q('DELETE FROM shipment_docs WHERE id = ?', [$d['id']]);
+            audit('shipment.doc_delete', $s['tracking_no'] . ' − ' . $d['name']);
+            flash('Document deleted.');
+        }
+        redirect('admin/shipment.php?id=' . $s['id'] . '#docs');
     }
     if ($action === 'del_event' && $s) {
         q('DELETE FROM shipment_events WHERE id = ? AND shipment_id = ?', [(int) post('event_id'), $s['id']]);
@@ -80,6 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $s = $s ?: ['tracking_no' => '', 'entity' => 'libdex', 'client_id' => null, 'direction' => 'import', 'mode' => 'sea', 'origin' => '', 'destination' => '', 'cargo' => '', 'packages' => '', 'weight_kg' => '', 'container_no' => '', 'bl_awb' => '', 'vehicle' => '', 'value' => '', 'currency' => 'USD', 'status' => 'booked', 'eta' => '', 'notes' => ''];
 $clients = rows('SELECT id, name, company FROM clients ORDER BY name');
 $events = $id ? rows('SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY happened_at DESC, id DESC', [$id]) : [];
+$docs = $id ? rows('SELECT * FROM shipment_docs WHERE shipment_id = ? ORDER BY created_at DESC', [$id]) : [];
+$client = $s['client_id'] ? row('SELECT * FROM clients WHERE id = ?', [$s['client_id']]) : null;
+$canMail = $client && filter_var($client['email'], FILTER_VALIDATE_EMAIL);
 
 admin_header($id ? 'Shipment ' . $s['tracking_no'] : 'New shipment', 'shipments');
 ?>
@@ -133,7 +170,7 @@ admin_header($id ? 'Shipment ' . $s['tracking_no'] : 'New shipment', 'shipments'
     <div class="card">
       <h2>Tracking number</h2>
       <p style="font-size:1.6rem;font-weight:700;color:var(--ink);letter-spacing:.04em;margin:0"><?= e($s['tracking_no']) ?></p>
-      <p class="muted small">Give this number to the client. They track at <strong>libdexltd.com/track</strong>.</p>
+      <p class="muted small">Give this number to the client. They track at <strong>libdexltd.com/track</strong><?= $client && $client['portal'] ? ', or in the <a href="clients.php?id=' . (int) $client['id'] . '">customer portal</a>' : '' ?>.</p>
       <?php if ($s['vehicle']): ?><a class="btn btn-teal btn-sm" href="https://itrackzen.net" target="_blank" rel="noopener"><?= icon('gps', 15) ?> Locate <?= e($s['vehicle']) ?> on iTrackzen</a><?php endif; ?>
     </div>
     <div class="card">
@@ -145,7 +182,29 @@ admin_header($id ? 'Shipment ' . $s['tracking_no'] : 'New shipment', 'shipments'
         <?= f_text('ev_at', 'Date & time', date('Y-m-d\TH:i'), ['type' => 'datetime-local']) ?>
         <?= f_area('ev_note', 'Note', '', ['rows' => 2]) ?>
         <label class="check"><input type="checkbox" name="ev_public" value="1" checked> Show to the client on the tracking page</label>
+        <label class="check"><input type="checkbox" name="ev_notify" value="1" <?= $canMail ? 'checked' : 'disabled' ?>> Email the client<?= $canMail ? ' (' . e($client['email']) . ')' : ' — <small class="muted">' . ($client ? 'add an email to the client first' : 'no client on this shipment') . '</small>' ?></label>
         <button class="btn btn-primary btn-block">Add update</button>
+      </form>
+    </div>
+    <div class="card" id="docs">
+      <h2>Documents</h2>
+      <?php if ($docs): ?><ul class="doclist">
+        <?php foreach ($docs as $d): ?><li>
+          <a href="?id=<?= $id ?>&amp;doc=<?= (int) $d['id'] ?>" target="_blank"><?= icon('doc', 16) ?> <?= e($d['name']) ?></a>
+          <small class="muted"><?= e(strtoupper(pathinfo($d['path'], PATHINFO_EXTENSION))) ?> · <?= e(fmt_bytes((int) $d['bytes'])) ?> · <?= e(fmt_date($d['created_at'], 'j M Y')) ?></small>
+          <span class="doc-acts">
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="doc_id" value="<?= (int) $d['id'] ?>"><button class="btn btn-sm <?= $d['visible'] ? '' : 'btn-ghost' ?>" name="action" value="doc_toggle" title="Click to change"><?= $d['visible'] ? 'Client sees it' : 'Internal' ?></button>
+            <button class="btn btn-sm btn-ghost" style="color:#a11" name="action" value="doc_delete" data-confirm="Delete this document?">×</button></form>
+          </span>
+        </li><?php endforeach; ?>
+      </ul><?php else: ?><p class="muted small">No documents yet. Upload the bill of lading, packing list, commercial invoice, customs entry or delivery note.</p><?php endif; ?>
+      <form method="post" enctype="multipart/form-data" class="doc-up">
+        <?= csrf_field() ?><input type="hidden" name="action" value="doc_upload">
+        <?= f_text('doc_name', 'Document name', '', ['placeholder' => 'e.g. Bill of lading', 'list' => 'doc-names']) ?>
+        <datalist id="doc-names"><option value="Bill of lading"><option value="Air waybill"><option value="Packing list"><option value="Commercial invoice"><option value="Certificate of origin"><option value="Customs entry"><option value="Release order"><option value="Delivery note"><option value="Proof of delivery"></datalist>
+        <label class="fld"><span>File (PDF, JPG or PNG, up to 10 MB)</span><input type="file" name="doc" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
+        <label class="check"><input type="checkbox" name="doc_visible" value="1" checked> Client can see it in the customer portal</label>
+        <button class="btn btn-primary btn-block">Upload document</button>
       </form>
     </div>
     <div class="card">

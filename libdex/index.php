@@ -6,6 +6,8 @@ require __DIR__ . '/app/bootstrap.php';
 require APP_PATH . '/views/layout.php';
 require APP_PATH . '/views/pages.php';
 require APP_PATH . '/views/pages2.php';
+require APP_PATH . '/views/portal.php';
+require APP_PATH . '/views/somali.php';
 
 $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
 $prefix = trim((string) parse_url((string) config('base_url', ''), PHP_URL_PATH), '/');
@@ -24,7 +26,7 @@ $aliases = [
     'about-us' => 'about', 'our-team' => 'leadership', 'team' => 'leadership', 'management' => 'leadership', 'directors' => 'leadership', 'ceo' => 'leadership',
     'libdex-merchants' => 'kenya', 'libdex-merchants-ltd' => 'kenya', 'libdex-kenya' => 'kenya',
     'libdex-import-and-export' => 'ethiopia', 'libdex-import-export' => 'ethiopia', 'libdex-ethiopia' => 'ethiopia',
-    'tracking' => 'track', 'logo' => 'brand', 'new-logo' => 'brand', 'hassan-mohamed-mohamud' => 'leadership/hassan-mohamed-mohamud', 'liban-mire-hashi' => 'leadership/liban-mire-hashi', 'ahmed-omar-nimale' => 'leadership/ahmed-omar-nimale', 'contact-us' => 'contact', 'blog' => 'news', 'insights' => 'news', 'guides' => 'news/category/guide', 'jobs' => 'careers', 'vacancies' => 'careers', 'partner' => 'partners', 'partnership' => 'partners', 'partnerships' => 'partners', 'become-a-partner' => 'partners', 'partner-with-us' => 'partners', 'routes' => 'shipping', 'shipping-routes' => 'shipping', 'rss' => 'feed.xml', 'feed' => 'feed.xml', 'get-a-quote' => 'quote', 'companies' => 'group',
+    'tracking' => 'track', 'logo' => 'brand', 'new-logo' => 'brand', 'hassan-mohamed-mohamud' => 'leadership/hassan-mohamed-mohamud', 'liban-mire-hashi' => 'leadership/liban-mire-hashi', 'ahmed-omar-nimale' => 'leadership/ahmed-omar-nimale', 'contact-us' => 'contact', 'blog' => 'news', 'insights' => 'news', 'guides' => 'news/category/guide', 'jobs' => 'careers', 'vacancies' => 'careers', 'partner' => 'partners', 'partnership' => 'partners', 'partnerships' => 'partners', 'become-a-partner' => 'partners', 'partner-with-us' => 'partners', 'routes' => 'shipping', 'shipping-routes' => 'shipping', 'rss' => 'feed.xml', 'feed' => 'feed.xml', 'get-a-quote' => 'quote', 'companies' => 'group', 'customer-portal' => 'portal', 'client-portal' => 'portal', 'my-account' => 'portal', 'account' => 'portal', 'somali' => 'so', 'soomaali' => 'so', 'af-soomaali' => 'so',
 ];
 if (isset($aliases[$path])) {
     redirect($aliases[$path], 301);
@@ -111,6 +113,15 @@ switch (true) {
         break;
     case $path === 'photo-credits':
         page_photo_credits();
+        break;
+    case $path === 'portal' || str_starts_with($path, 'portal/'):
+        portal_route(substr($path, 7));
+        break;
+    case (bool) preg_match('~^doc/invoice/([a-z0-9]+)$~', $path, $m):
+        public_invoice($m[1]);
+        break;
+    case $path === 'so':
+        page_somali();
         break;
     case $path === 'feed.xml':
         render_feed();

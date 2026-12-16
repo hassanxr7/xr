@@ -112,21 +112,30 @@ function update(string $table, array $data, int $id): void
 function migrate(): void
 {
     $have = (int) db()->query('PRAGMA user_version')->fetchColumn();
-    $schema = file_get_contents(APP_PATH . '/schema.sql');
-    $target = 2;
-    if ($have < $target) {
-        // Every statement in schema.sql is "IF NOT EXISTS", so running it again only adds what is new.
-        db()->exec($schema);
-        $cols = array_column(rows('PRAGMA table_info(enquiries)'), 'name');
-        foreach (['extra' => "TEXT NOT NULL DEFAULT ''", 'country' => "TEXT NOT NULL DEFAULT ''", 'replied_at' => 'TEXT'] as $col => $def) {
-            if (!in_array($col, $cols, true)) {
-                db()->exec("ALTER TABLE enquiries ADD COLUMN $col $def");
+    $target = 3;
+    if ($have >= $target) {
+        return;
+    }
+    // Every statement in schema.sql is "IF NOT EXISTS", so running it again only adds what is new.
+    db()->exec(file_get_contents(APP_PATH . '/schema.sql'));
+    $add = [
+        'enquiries' => ['extra' => "TEXT NOT NULL DEFAULT ''", 'country' => "TEXT NOT NULL DEFAULT ''", 'replied_at' => 'TEXT'],
+        'clients' => ['portal' => 'INTEGER NOT NULL DEFAULT 0', 'portal_last_login' => 'TEXT'],
+        'invoices' => ['share_token' => 'TEXT', 'sent_at' => 'TEXT'],
+        'users' => ['totp_secret' => "TEXT NOT NULL DEFAULT ''", 'totp_on' => 'INTEGER NOT NULL DEFAULT 0'],
+    ];
+    foreach ($add as $table => $columns) {
+        $have_cols = array_column(rows("PRAGMA table_info($table)"), 'name');
+        foreach ($columns as $col => $def) {
+            if (!in_array($col, $have_cols, true)) {
+                db()->exec("ALTER TABLE $table ADD COLUMN $col $def");
             }
         }
-        db()->exec('PRAGMA user_version = ' . $target);
-        if ($have < 2 && function_exists('seed_starter_posts')) {
-            seed_starter_posts();
-        }
+    }
+    db()->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_share ON invoices(share_token)');
+    db()->exec('PRAGMA user_version = ' . $target);
+    if ($have < 2 && function_exists('seed_starter_posts')) {
+        seed_starter_posts();
     }
 }
 

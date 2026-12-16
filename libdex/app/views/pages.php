@@ -62,6 +62,7 @@ function page_home(): void
         'description' => setting('site_description', default_description()),
         'path' => '',
         'body_class' => 'home',
+        'alternates' => hreflang_home(),
         'schema' => [schema_faq(home_faq())],
     ]);
     ?>

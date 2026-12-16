@@ -24,11 +24,16 @@ function mail_header_encode(string $s): string
 }
 
 /** The branded HTML version of a plain-text email. */
-function mail_html(string $text, string $quoted = ''): string
+function mail_html(string $text, string $quoted = '', ?array $button = null): string
 {
     $paras = '';
     foreach (preg_split("~\R{2,}~", trim($text)) as $p) {
-        $paras .= '<p style="margin:0 0 14px;line-height:1.6">' . nl2br(e($p)) . '</p>';
+        // Links in the text become clickable in the HTML part.
+        $html = preg_replace('~https?://[^\s<>"]+~', '<a href="$0" style="color:#0b57d0;word-break:break-all">$0</a>', e($p));
+        $paras .= '<p style="margin:0 0 14px;line-height:1.6">' . nl2br($html) . '</p>';
+    }
+    if ($button && !empty($button[1])) {
+        $paras .= '<p style="margin:22px 0"><a href="' . e($button[1]) . '" style="display:inline-block;background:#f28a12;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">' . e($button[0]) . '</a></p>';
     }
     $q = $quoted !== '' ? '<div style="margin-top:22px;padding:12px 16px;border-left:3px solid #d5deeb;color:#5b6b82;font-size:13px">' . nl2br(e($quoted)) . '</div>' : '';
     $logo = abs_url('assets/img/logo-email.png');
@@ -73,7 +78,7 @@ function send_mail(string $to, string $subject, string $text, array $o = []): ar
     $body = "--$boundary\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
         . chunk_split(base64_encode($plain))
         . "--$boundary\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-        . chunk_split(base64_encode(mail_html($text, (string) ($o['quoted'] ?? ''))))
+        . chunk_split(base64_encode(mail_html($text, (string) ($o['quoted'] ?? ''), $o['button'] ?? null)))
         . "--$boundary--\r\n";
 
     if (setting('smtp_host') !== '' && setting('smtp_user') !== '') {
@@ -157,22 +162,31 @@ function smtp_send(string $from, array $rcpt, string $data): array
 /** The SMTP password is stored encrypted with the app secret, never in plain text. */
 function smtp_password(): string
 {
-    $v = (string) setting('smtp_pass');
+    return secret_decrypt((string) setting('smtp_pass'));
+}
+
+function smtp_password_store(string $plain): string
+{
+    return secret_encrypt($plain);
+}
+
+/** AES-256-CBC with the app key; used for the SMTP password and two-step sign-in secrets. */
+function secret_encrypt(string $plain): string
+{
+    $key = hash('sha256', mail_secret(), true);
+    $iv = random_bytes(16);
+    return 'enc:' . base64_encode($iv . openssl_encrypt($plain, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv));
+}
+
+function secret_decrypt(string $v): string
+{
     if ($v === '' || !str_starts_with($v, 'enc:')) {
         return $v;
     }
     $raw = base64_decode(substr($v, 4), true) ?: '';
     $key = hash('sha256', mail_secret(), true);
-    $iv = substr($raw, 0, 16);
-    $out = openssl_decrypt(substr($raw, 16), 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
+    $out = openssl_decrypt(substr($raw, 16), 'aes-256-cbc', $key, OPENSSL_RAW_DATA, substr($raw, 0, 16));
     return $out === false ? '' : $out;
-}
-
-function smtp_password_store(string $plain): string
-{
-    $key = hash('sha256', mail_secret(), true);
-    $iv = random_bytes(16);
-    return 'enc:' . base64_encode($iv . openssl_encrypt($plain, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv));
 }
 
 function mail_secret(): string
