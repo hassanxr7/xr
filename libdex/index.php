@@ -23,7 +23,7 @@ $aliases = [
     'about-us' => 'about', 'our-team' => 'leadership', 'team' => 'leadership', 'management' => 'leadership', 'directors' => 'leadership', 'ceo' => 'leadership',
     'libdex-merchants' => 'kenya', 'libdex-merchants-ltd' => 'kenya', 'libdex-kenya' => 'kenya',
     'libdex-import-and-export' => 'ethiopia', 'libdex-import-export' => 'ethiopia', 'libdex-ethiopia' => 'ethiopia',
-    'tracking' => 'track', 'contact-us' => 'contact', 'get-a-quote' => 'quote', 'companies' => 'group',
+    'tracking' => 'track', 'logo' => 'brand', 'new-logo' => 'brand', 'hassan-mohamed-mohamud' => 'leadership/hassan-mohamed-mohamud', 'liban-mire-hashi' => 'leadership/liban-mire-hashi', 'ahmed-omar-nimale' => 'leadership/ahmed-omar-nimale', 'contact-us' => 'contact', 'get-a-quote' => 'quote', 'companies' => 'group',
 ];
 if (isset($aliases[$path])) {
     redirect($aliases[$path], 301);
@@ -44,6 +44,12 @@ switch (true) {
         break;
     case (bool) preg_match('~^services/([a-z0-9-]+)$~', $path, $m) && isset(services()[$m[1]]):
         page_service($m[1]);
+        break;
+    case (bool) preg_match('~^leadership/([a-z0-9-]+)$~', $path, $m) && leader_by_slug($m[1]):
+        page_leader(leader_by_slug($m[1]));
+        break;
+    case $path === 'brand':
+        page_brand();
         break;
     case $path === 'group':
         page_group();

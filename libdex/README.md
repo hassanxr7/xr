@@ -16,6 +16,8 @@ Plain **PHP 8.1+ and SQLite**: it runs on Hostinger shared hosting as-is (no Com
 | Home (services, group, iTrackzen, leadership, FAQ) | `/` |
 | About Libdex (facts, mission, vision, values, structure, countries) | `/about` |
 | Leadership — CEO & Directors | `/leadership` |
+| A profile page for each leader (linked in the footer) | `/leadership/hassan-mohamed-mohamud`, `/leadership/liban-mire-hashi`, `/leadership/ahmed-omar-nimale` |
+| Our new logo (old logo → new logo) | `/brand` |
 | Services + 8 service pages | `/services`, `/services/import-services` … |
 | Group companies | `/group` |
 | Libdex Merchants Ltd — Kenya | `/kenya` |
@@ -29,10 +31,14 @@ Plain **PHP 8.1+ and SQLite**: it runs on Hostinger shared hosting as-is (no Com
 Leadership shown on the site: **Hassan Mohamed Mohamud** (CEO & Director), **Liban Mire Hashi** (Director),
 **Ahmed Omar Nimale** (Director).
 
+**Port images**: the home page and the Kenya page show the Port of Mombasa and the Port of Mogadishu.
+They are vector illustrations (`assets/img/ports/*.svg`, 3840×2160, sharp at any size and marked "Illustration"),
+drawn by `app/tools/port_art.py`. To use real photos instead, upload them in **Admin → Website & company → Images**.
+
 **SEO**: every page has its own title, description, canonical URL, Open Graph image and breadcrumbs.
 Google gets structured data for the Organization (with alternate names "Libdex", "Libdex Group" …),
-its two subsidiaries, the iTrackzen brand, the CEO and directors, the WebSite (with tracking search),
-services and FAQs, plus `sitemap.xml` and `robots.txt`. A consistent menu and footer help Google show
+its two subsidiaries, the iTrackzen brand, the CEO and directors (each with a profile page), the WebSite (with tracking search),
+services and FAQs, plus `sitemap.xml` (with image entries) and `robots.txt`. A consistent menu and footer help Google show
 the main pages under the result (sitelinks) when someone searches "Libdex".
 
 ## Admin panel (`/admin/`)
@@ -49,7 +55,7 @@ the main pages under the result (sitelinks) when someone searches "Libdex".
   Issued letters are locked; they can be revoked, and anyone can check them at `/verify`.
 - **Staff** register and **leave register** (filled automatically from leave letters).
 - **Enquiries** from the quote and contact forms (with email notification).
-- **Website & company**: phone, WhatsApp, addresses, registration numbers and tax PINs per company, photos and bios of the CEO and directors, Google Search Console / Bing codes, Google Analytics, social media, texts.
+- **Website & company**: phone, WhatsApp, addresses, registration numbers and tax PINs per company, photos, bios and full profiles of the CEO and directors, port photos (Images tab), date of the logo change, Google Search Console / Bing codes, Google Analytics, social media, texts.
 - **Admin users** (admin / staff roles) and **activity log**.
 
 Security: bcrypt passwords, CSRF tokens, login throttling, prepared SQL, `app/` and the database blocked from the web, uploads re-encoded.
@@ -75,6 +81,10 @@ Local test: `php -S localhost:8000 router.php` inside this folder.
 **Websaydhka** wuxuu muujinayaa Libdex Ltd, shirkadaha hoos yimaada — **Libdex Merchants Ltd** (Kenya) iyo
 **Libdex Import and Export Ltd** (Itoobiya) — iyo **iTrackzen** (GPS fleet tracking, itrackzen.net, oo hoos timaada Kenya).
 Bogga **Leadership** waxaa ku qoran: Hassan Mohamed Mohamud (CEO & Director), Liban Mire Hashi (Director), Ahmed Omar Nimale (Director).
+Qof kasta wuxuu leeyahay **bog gaar ah** (tusaale `libdexltd.com/leadership/hassan-mohamed-mohamud`), waxaana xiriirkooda ku yaal footer-ka.
+Bogga **`/brand`** ("Our new logo") wuxuu sharxayaa in Libdex ka guurtay logadii hore oo u guurtay logada cusub.
+Sawirrada **dekedda Mombasa iyo Muqdisho** waa sawirro gacan-ku-sameys ah (vector, way fiican yihiin cabbir kasta oo 8K ah);
+haddii aad haysato sawirro dhab ah, ku soo geli **Admin → Website & company → Images**.
 
 **Admin panel-ka** (`libdexltd.com/admin/`):
 - **Official letters → New letter**: dooro nooca warqadda (tusaale: *Leave approval letter* marka fasax la siinayo).
@@ -84,6 +94,6 @@ Bogga **Leadership** waxaa ku qoran: Hassan Mohamed Mohamud (CEO & Director), Li
 - Warqad kasta waxay leedahay lambar tixraac iyo **QR code**; qof walba wuxuu ku hubin karaa `libdexltd.com/verify`.
 - **Shipments**: shixnad cusub → lambarka raadraaca (tracking) ayaa la sameynayaa; macmiilku wuxuu ku eegayaa `libdexltd.com/track`.
 - **Website & company**: geli lambarka taleefanka, WhatsApp, ciwaannada, lambarada diiwaangelinta (Kenya, Itoobiya),
-  sawirrada CEO-ga iyo agaasimayaasha, iyo koodhka Google Search Console.
+  sawirrada iyo taariikh-nololeedka CEO-ga iyo agaasimayaasha, sawirrada dekedaha, iyo koodhka Google Search Console.
 
 **Rakibidda Hostinger**: eeg qaybta *Install on Hostinger* ee kor ku qoran (soo geli `libdex.zip` → Extract → fur libdexltd.com → buuxi foomka → tirtir galka `install`).

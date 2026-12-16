@@ -89,12 +89,55 @@ function leaders(): array
     ];
     foreach ($list as $k => &$p) {
         $p['key'] = $k;
+        $p['slug'] = slugify($p['name']);
+        $p['url'] = 'leadership/' . $p['slug'];
+        $p['profile'] = setting("leader_{$k}_profile");
         $p['bio'] = setting("leader_{$k}_bio", $p['bio']);
         $p['photo'] = setting("leader_{$k}_photo");
         $p['linkedin'] = setting("leader_{$k}_linkedin");
         $p['initials'] = implode('', array_map(fn ($w) => mb_substr($w, 0, 1), array_slice(explode(' ', $p['name']), 0, 2)));
     }
     return $list;
+}
+
+/** What each role is responsible for at Libdex (shown on the personal pages). */
+function leader_duties(string $key): array
+{
+    if ($key === 'hassan') {
+        return [
+            'Leads the Libdex Group and its day-to-day management',
+            'Sets and carries out the strategy agreed with the Board of Directors',
+            'Oversees Libdex Merchants Ltd (Kenya), Libdex Import and Export Ltd (Ethiopia) and the iTrackzen brand',
+            'Builds partnerships with shipping lines, suppliers, customers and authorities',
+            'Signs official company documents and represents Libdex Ltd',
+        ];
+    }
+    return [
+        'Serves on the Board of Directors of Libdex Ltd',
+        'Approves the group\'s strategy, budgets and major decisions',
+        'Oversees governance, compliance and risk across the Libdex companies',
+        'Supports the Chief Executive Officer and the management team',
+        'Signs board resolutions together with the other directors',
+    ];
+}
+
+/** Port pictures: an uploaded photo (Admin → Website & company → Images) replaces the illustration. */
+function port_images(): array
+{
+    return [
+        'mombasa' => [
+            'title' => 'Port of Mombasa, Kenya',
+            'text' => 'Kenya\'s main seaport on the Indian Ocean and the gateway for cargo to Kenya, Uganda, Rwanda, South Sudan and the wider region. Libdex Merchants Ltd handles clearing, forwarding and inland transport for cargo moving through Mombasa.',
+            'src' => setting('img_port_mombasa') ?: 'assets/img/ports/port-of-mombasa.svg',
+            'photo' => setting('img_port_mombasa') !== '',
+        ],
+        'mogadishu' => [
+            'title' => 'Port of Mogadishu, Somalia',
+            'text' => 'The main seaport of Somalia\'s capital on the Indian Ocean coast. Libdex arranges shipments, documentation and delivery for cargo moving to and from Mogadishu.',
+            'src' => setting('img_port_mogadishu') ?: 'assets/img/ports/port-of-mogadishu.svg',
+            'photo' => setting('img_port_mogadishu') !== '',
+        ],
+    ];
 }
 
 /** Ranks used in letters, staff records and signature blocks. "Other" lets you type any title. */

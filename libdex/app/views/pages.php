@@ -49,6 +49,7 @@ function home_faq(): array
         ['What is iTrackzen?', 'iTrackzen is the Libdex fleet-management and GPS-tracking system, operated by Libdex Merchants Ltd in Kenya. Fleet owners can see their vehicles live, review trips and receive alerts at itrackzen.net.'],
         ['Who leads Libdex?', 'Libdex Ltd is led by Hassan Mohamed Mohamud, Chief Executive Officer and Director, together with Directors Liban Mire Hashi and Ahmed Omar Nimale.'],
         ['How do I track my shipment?', 'Enter the Libdex tracking number from your booking confirmation on the Track a shipment page at libdexltd.com/track to see its current status and history.'],
+        ['Did Libdex change its logo?', 'Yes. Libdex moved from its old green and black logo to a new official logo: a blue L with an orange upward arrow. Only the new logo is used on Libdex documents and communication. See libdexltd.com/brand.'],
         ['How can I check that a Libdex letter is genuine?', 'Every official Libdex letter carries a reference and a verification code with a QR code. Scan the code or enter it at libdexltd.com/verify to confirm the letter was issued by Libdex.'],
     ];
 }
@@ -122,6 +123,8 @@ function page_home(): void
     </div>
   </div>
 </section>
+
+<?php ports_section(); ?>
 
 <section class="section alt">
   <div class="wrap">
@@ -272,17 +275,18 @@ function leader_cards(bool $full): void
 <div class="leaders <?= $full ? 'full' : '' ?>">
   <?php foreach (leaders() as $k => $p): ?>
     <article class="leader" id="<?= e($k) ?>">
-      <div class="avatar<?= $p['photo'] ? ' has-photo' : '' ?>">
+      <a class="avatar<?= $p['photo'] ? ' has-photo' : '' ?>" href="<?= e(url($p['url'])) ?>" aria-label="<?= e($p['name']) ?> — profile">
         <?php if ($p['photo']): ?>
           <img src="<?= e(url($p['photo'])) ?>" alt="<?= e($p['name']) ?>, <?= e($p['title']) ?>" loading="lazy" width="320" height="320">
         <?php else: ?>
           <span><?= e($p['initials']) ?></span>
         <?php endif; ?>
-      </div>
+      </a>
       <div class="leader-body">
         <p class="leader-role"><?= e($p['title']) ?></p>
-        <h3><?= e($p['name']) ?></h3>
+        <h3><a href="<?= e(url($p['url'])) ?>"><?= e($p['name']) ?></a></h3>
         <?php if ($full): ?><p><?= e($p['bio']) ?></p><?php endif; ?>
+        <a class="more" href="<?= e(url($p['url'])) ?>">Full profile <?= icon('arrow', 16) ?></a>
         <?php if ($p['linkedin']): ?><a class="li" href="<?= e($p['linkedin']) ?>" rel="noopener" target="_blank"><?= icon('linkedin', 18) ?> LinkedIn</a><?php endif; ?>
       </div>
     </article>
@@ -379,6 +383,14 @@ function page_about(): void
   <div class="wrap">
     <div class="section-head"><p class="eyebrow">Leadership</p><h2>CEO and Board of Directors</h2></div>
     <?php leader_cards(true); ?>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">Brand update</p><h2>We moved to a new logo</h2><p>The old green and black Libdex logo has been replaced by our new official logo.</p></div>
+    <?php brand_compare(true); ?>
+    <p class="center"><a class="btn btn-outline" href="<?= e(url('brand')) ?>">About the new logo <?= icon('arrow', 16) ?></a></p>
   </div>
 </section>
 
@@ -587,6 +599,8 @@ function page_entity(string $key): void
       <p><?= e($en['summary']) ?></p>
       <?php if ($isKe): ?>
         <p>Libdex Merchants Ltd is the home of <a href="<?= e(url('itrackzen')) ?>"><strong>iTrackzen</strong></a>, the Libdex fleet-management and GPS-tracking brand. Transport companies, logistics firms and businesses in Kenya use iTrackzen at <a href="https://itrackzen.net" rel="noopener" target="_blank">itrackzen.net</a> to see their vehicles live, review trips and get alerts.</p>
+        <?php $mb = port_images()['mombasa']; ?>
+        <figure class="port-card inline"><img src="<?= e(url($mb['src'])) ?>" alt="<?= e(($mb['photo'] ? 'Photo: ' : 'Illustration: ') . $mb['title']) ?>" width="1920" height="1080" loading="lazy"><figcaption><strong><?= e($mb['title']) ?></strong><?php if (!$mb['photo']): ?><small>Illustration</small><?php endif; ?></figcaption></figure>
         <p>In Kenya, Libdex Merchants Ltd offers import and export handling, clearing and forwarding, inland and cross-border transport, procurement and general trading, as well as GPS tracking devices and fleet management.</p>
       <?php else: ?>
         <p>In Ethiopia, Libdex Import and Export Ltd helps importers bring in goods and helps Ethiopian producers sell to buyers abroad. The company handles trade documentation, freight forwarding, customs procedures and inland transport, and sources goods on behalf of its customers.</p>
@@ -1121,4 +1135,201 @@ function page_404(): void
 </div></section>
 <?php
     page_footer();
+}
+
+
+function leader_by_slug(string $slug): ?array
+{
+    foreach (leaders() as $p) {
+        if ($p['slug'] === $slug) {
+            return $p;
+        }
+    }
+    return null;
+}
+
+function page_leader(array $p): void
+{
+    $isCeo = $p['key'] === 'hassan';
+    $others = array_filter(leaders(), fn ($o) => $o['key'] !== $p['key']);
+    $person = array_filter([
+        '@type' => 'Person',
+        '@id' => abs_url($p['url']) . '#person',
+        'name' => $p['name'],
+        'jobTitle' => $p['title'],
+        'description' => $p['bio'],
+        'worksFor' => ['@id' => org_id()],
+        'affiliation' => [['@id' => org_id()]],
+        'image' => $p['photo'] ? abs_url($p['photo']) : null,
+        'url' => abs_url($p['url']),
+        'sameAs' => $p['linkedin'] ? [$p['linkedin']] : null,
+    ]);
+    page_header([
+        'title' => $p['name'] . ' — ' . $p['title'] . ' of Libdex Ltd',
+        'description' => $p['name'] . ' is the ' . $p['title'] . ' of Libdex Ltd, the import, export and logistics group with Libdex Merchants Ltd (Kenya), Libdex Import and Export Ltd (Ethiopia) and iTrackzen.',
+        'path' => $p['url'],
+        'type' => 'profile',
+        'image' => $p['photo'] ?: 'assets/img/og.png',
+        'schema' => [
+            schema_breadcrumbs(['About' => 'about', 'Leadership' => 'leadership', $p['name'] => $p['url']]),
+            ['@type' => 'ProfilePage', 'url' => abs_url($p['url']), 'name' => $p['name'] . ' — Libdex Ltd', 'mainEntity' => $person],
+        ],
+    ]);
+    ?>
+<section class="page-hero profile-hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap profile-grid">
+    <div class="profile-photo<?= $p['photo'] ? ' has-photo' : '' ?>">
+      <?php if ($p['photo']): ?><img src="<?= e(url($p['photo'])) ?>" alt="<?= e($p['name']) ?>, <?= e($p['title']) ?> of Libdex Ltd" width="360" height="360"><?php else: ?><span><?= e($p['initials']) ?></span><?php endif; ?>
+    </div>
+    <div>
+      <?= breadcrumbs(['About' => 'about', 'Leadership' => 'leadership', $p['name'] => $p['url']]) ?>
+      <p class="eyebrow"><?= e($p['title']) ?></p>
+      <h1><?= e($p['name']) ?></h1>
+      <p class="lead"><?= e($p['title']) ?> · Libdex Ltd<?= $isCeo ? ' · Libdex Group' : ' · Board of Directors' ?></p>
+      <?php if ($p['linkedin']): ?><p class="row-btns"><a class="btn btn-ghost-light" href="<?= e($p['linkedin']) ?>" rel="noopener me" target="_blank"><?= icon('linkedin', 18) ?> LinkedIn</a></p><?php endif; ?>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap with-aside">
+    <div class="prose">
+      <h2>Profile</h2>
+      <p><?= e($p['bio']) ?></p>
+      <?php if ($p['profile']): ?><?= paragraphs($p['profile']) ?><?php endif; ?>
+      <h2>Responsibilities at Libdex</h2>
+      <ul class="ticks"><?php foreach (leader_duties($p['key']) as $d): ?><li><?= icon('check', 18) ?> <?= e($d) ?></li><?php endforeach; ?></ul>
+      <h2>The Libdex Group</h2>
+      <p>Libdex Ltd is an import, export and logistics group. Its companies are <a href="<?= e(url('kenya')) ?>">Libdex Merchants Ltd</a>, registered in Kenya, and <a href="<?= e(url('ethiopia')) ?>">Libdex Import and Export Ltd</a>, registered in Ethiopia, together with the <a href="<?= e(url('itrackzen')) ?>">iTrackzen</a> GPS fleet-tracking brand.</p>
+      <p>Letters signed by <?= e($p['name']) ?> on behalf of Libdex carry a reference and verification code that anyone can check at <a href="<?= e(url('verify')) ?>">libdexltd.com/verify</a>.</p>
+    </div>
+    <aside class="aside">
+      <div class="card facts">
+        <h3>At a glance</h3>
+        <dl>
+          <dt>Name</dt><dd><?= e($p['name']) ?></dd>
+          <dt>Position</dt><dd><?= e($p['title']) ?></dd>
+          <dt>Company</dt><dd>Libdex Ltd</dd>
+          <dt>Group</dt><dd>Libdex Merchants Ltd (Kenya) · Libdex Import and Export Ltd (Ethiopia) · iTrackzen</dd>
+          <dt>Contact</dt><dd><a href="mailto:<?= e(contact_email()) ?>"><?= e(contact_email()) ?></a></dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>Also on the board</h3>
+        <ul class="side-links">
+          <?php foreach ($others as $o): ?><li><a href="<?= e(url($o['url'])) ?>"><?= icon('users', 18) ?> <?= e($o['name']) ?> — <?= e($o['short']) ?></a></li><?php endforeach; ?>
+          <li><a href="<?= e(url('leadership')) ?>"><?= icon('arrow', 18) ?> All leadership</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+<?php
+    cta_band();
+    page_footer();
+}
+
+function brand_compare(bool $compact = false): void
+{
+    ?>
+<div class="brand-compare<?= $compact ? ' compact' : '' ?>">
+  <figure class="card brand-old">
+    <span class="tag tag-old">Old logo — no longer used</span>
+    <img src="<?= e(url('assets/img/old-logo.jpg')) ?>" alt="The previous Libdex logo (green and black, before the rebrand)" width="531" height="379" loading="lazy">
+    <figcaption>The former Libdex logo</figcaption>
+  </figure>
+  <div class="brand-arrow" aria-hidden="true"><?= icon('arrow', 34) ?></div>
+  <figure class="card brand-new">
+    <span class="tag tag-new">New logo — official</span>
+    <img src="<?= e(url('assets/img/logo.svg')) ?>" alt="The new official Libdex logo: a blue L with an orange upward arrow and the words LIBDEX — Import · Export · Logistics" width="512" height="132" loading="lazy">
+    <figcaption>The official Libdex logo from <?= e(setting('rebrand_date', 'December 2026')) ?></figcaption>
+  </figure>
+</div>
+<?php
+}
+
+function page_brand(): void
+{
+    page_header([
+        'title' => 'Our New Logo — Libdex Brand Update',
+        'description' => 'Libdex has moved from its old green and black logo to a new official logo: a blue L with an orange upward arrow. Learn what it means and download the official logo files.',
+        'path' => 'brand',
+        'schema' => [
+            schema_breadcrumbs(['About' => 'about', 'Our new logo' => 'brand']),
+            ['@type' => 'ImageObject', 'contentUrl' => abs_url('assets/img/logo-512.png'), 'name' => 'Libdex official logo', 'creator' => ['@id' => org_id()], 'copyrightHolder' => ['@id' => org_id()]],
+        ],
+    ]);
+    page_hero('Brand update', 'Libdex has a new logo', 'We have moved from our old logo to a new official logo for Libdex Ltd and all Libdex Group companies.', ['About' => 'about', 'Our new logo' => 'brand']);
+    ?>
+<section class="section">
+  <div class="wrap">
+    <?php brand_compare(); ?>
+  </div>
+</section>
+<section class="section alt">
+  <div class="wrap split">
+    <div class="prose">
+      <h2>Why we changed</h2>
+      <p>Libdex has grown into a group with registered companies in Kenya and Ethiopia and its own GPS fleet-tracking brand, iTrackzen. The new logo is built for that group: simple, strong and clear on documents, trucks, containers, the website and mobile screens.</p>
+      <p>From <strong><?= e(setting('rebrand_date', 'December 2026')) ?></strong>, the new logo is the only official Libdex logo. It is used by <strong>Libdex Ltd</strong>, <strong>Libdex Merchants Ltd</strong> (Kenya) and <strong>Libdex Import and Export Ltd</strong> (Ethiopia) on letters, invoices, the website and all communication.</p>
+      <p>Documents with the old logo that were issued before the change remain valid. Every new official letter carries the new logo and a verification code you can check at <a href="<?= e(url('verify')) ?>">libdexltd.com/verify</a>.</p>
+    </div>
+    <div class="prose">
+      <h2>What the new logo means</h2>
+      <ul class="ticks">
+        <li><?= icon('check', 18) ?> <span><strong>The blue L</strong> — Libdex: stable, trusted and reliable, like the ocean that carries our cargo.</span></li>
+        <li><?= icon('check', 18) ?> <span><strong>The orange arrow</strong> — trade moving forward and upward: imports, exports and growth for our customers.</span></li>
+        <li><?= icon('check', 18) ?> <span><strong>The orange dot</strong> — a location point, like a tracked truck on iTrackzen: we always know where your cargo is.</span></li>
+        <li><?= icon('check', 18) ?> <span><strong>Import · Export · Logistics</strong> — what we do, in three words.</span></li>
+      </ul>
+      <div class="swatches">
+        <span style="background:#1d5fbf">Libdex Blue<br>#1D5FBF</span>
+        <span style="background:#0a1f3c">Navy<br>#0A1F3C</span>
+        <span style="background:#f28a12">Cargo Orange<br>#F28A12</span>
+        <span style="background:#12b3a3">iTrackzen Teal<br>#12B3A3</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap narrow center">
+    <h2>Official logo files</h2>
+    <p class="muted">For partners, media and suppliers. Please do not change the colours or proportions, and do not use the old logo.</p>
+    <p class="row-btns" style="justify-content:center">
+      <a class="btn btn-outline" href="<?= e(url('assets/img/logo.svg')) ?>" download>Logo (SVG)</a>
+      <a class="btn btn-outline" href="<?= e(url('assets/img/logo-white.svg')) ?>" download>Logo for dark backgrounds (SVG)</a>
+      <a class="btn btn-outline" href="<?= e(url('assets/img/logo-512.png')) ?>" download>Icon (PNG)</a>
+    </p>
+  </div>
+</section>
+<?php
+    cta_band();
+    page_footer();
+}
+
+function ports_section(string $title = 'Ports and gateways for your cargo'): void
+{
+    ?>
+<section class="section ports">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Gateways</p>
+      <h2><?= e($title) ?></h2>
+      <p>Indian Ocean ports where Libdex cargo is loaded, discharged and cleared, then moved inland by GPS-tracked trucks.</p>
+    </div>
+    <div class="port-grid">
+      <?php foreach (port_images() as $k => $img): ?>
+        <figure class="port-card" id="port-<?= e($k) ?>">
+          <img src="<?= e(url($img['src'])) ?>" alt="<?= e(($img['photo'] ? 'Photo: ' : 'Illustration: ') . $img['title'] . ' — container ship at berth') ?>" width="1920" height="1080" loading="lazy">
+          <figcaption>
+            <strong><?= e($img['title']) ?></strong>
+            <span><?= e($img['text']) ?></span>
+            <?php if (!$img['photo']): ?><small>Illustration</small><?php endif; ?>
+          </figcaption>
+        </figure>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+<?php
 }

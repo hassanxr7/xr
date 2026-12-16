@@ -54,7 +54,8 @@ function schema_organization(): array
             'jobTitle' => $p['title'],
             'worksFor' => ['@id' => org_id()],
             'image' => $p['photo'] ? abs_url($p['photo']) : null,
-            'url' => abs_url('leadership') . '#' . $p['key'],
+            '@id' => abs_url($p['url']) . '#person',
+            'url' => abs_url($p['url']),
             'sameAs' => $p['linkedin'] ? [$p['linkedin']] : null,
         ]);
     }
@@ -200,12 +201,16 @@ function sitemap_pages(): array
         'track' => ['Track a shipment', '0.7', 'monthly'],
         'quote' => ['Request a quote', '0.8', 'monthly'],
         'contact' => ['Contact', '0.8', 'monthly'],
+        'brand' => ['Our new logo', '0.6', 'yearly'],
         'verify' => ['Verify a Libdex document', '0.5', 'yearly'],
         'privacy' => ['Privacy policy', '0.3', 'yearly'],
         'terms' => ['Terms of service', '0.3', 'yearly'],
     ];
     foreach (services() as $slug => $s) {
         $pages['services/' . $slug] = [$s['title'], '0.8', 'monthly'];
+    }
+    foreach (leaders() as $p) {
+        $pages[$p['url']] = [$p['name'] . ' — ' . $p['title'], $p['key'] === 'hassan' ? '0.8' : '0.7', 'monthly'];
     }
     return $pages;
 }
@@ -215,9 +220,23 @@ function render_sitemap_xml(): void
     header('Content-Type: application/xml; charset=utf-8');
     $lastmod = date('Y-m-d', (int) max(filemtime(APP_PATH . '/company.php'), filemtime(APP_PATH . '/views/pages.php'), strtotime((string) setting('content_updated_at', '2026-01-01'))));
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+    $images = ['' => ['assets/img/logo-512.png', 'assets/img/og.png'], 'brand' => ['assets/img/logo-512.png', 'assets/img/old-logo.jpg']];
+    foreach (port_images() as $img) {
+        $images[''][] = $img['src'];
+    }
+    foreach (leaders() as $p) {
+        if ($p['photo']) {
+            $images[$p['url']][] = $p['photo'];
+            $images['leadership'][] = $p['photo'];
+        }
+    }
     foreach (sitemap_pages() as $path => [$name, $prio, $freq]) {
-        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . $lastmod . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . "</priority></url>\n";
+        $img = '';
+        foreach ($images[$path] ?? [] as $src) {
+            $img .= '<image:image><image:loc>' . e(abs_url($src)) . '</image:loc></image:image>';
+        }
+        echo '  <url><loc>' . e(abs_url($path)) . '</loc><lastmod>' . $lastmod . '</lastmod><changefreq>' . $freq . '</changefreq><priority>' . $prio . '</priority>' . $img . "</url>\n";
     }
     echo "</urlset>\n";
 }

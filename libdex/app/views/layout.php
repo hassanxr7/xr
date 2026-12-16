@@ -65,6 +65,8 @@ function page_header(array $page): void
             <li><a href="<?= e(url('group')) ?>">Group companies</a></li>
             <li><a href="<?= e(url('kenya')) ?>">Libdex Merchants Ltd — Kenya</a></li>
             <li><a href="<?= e(url('ethiopia')) ?>">Libdex Import &amp; Export Ltd — Ethiopia</a></li>
+            <?php foreach (leaders() as $p): ?><li><a href="<?= e(url($p['url'])) ?>"><?= e($p['name']) ?> — <?= e($p['short']) ?></a></li><?php endforeach; ?>
+            <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
           </ul>
         </li>
         <li class="has-sub">
@@ -162,7 +164,17 @@ function page_footer(): void
         <li><a href="<?= e(url('group')) ?>">Group companies</a></li>
         <li><a href="<?= e(url('track')) ?>">Track a shipment</a></li>
         <li><a href="<?= e(url('verify')) ?>">Verify a document</a></li>
+        <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
         <li><a href="<?= e(url('contact')) ?>">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Leadership</h3>
+      <ul class="f-group">
+        <?php foreach (leaders() as $p): ?>
+          <li><a href="<?= e(url($p['url'])) ?>"><strong><?= e($p['name']) ?></strong><span><?= e($p['short']) ?></span></a></li>
+        <?php endforeach; ?>
+        <li><a href="<?= e(url('leadership')) ?>">All leadership →</a></li>
       </ul>
     </div>
     <div>

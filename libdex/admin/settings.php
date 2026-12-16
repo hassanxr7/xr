@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_layout.php';
 require_login('admin');
 
-$tabs = ['general' => 'Contact & head office', 'companies' => 'Registered companies', 'leaders' => 'CEO & directors', 'seo' => 'SEO & Google', 'texts' => 'Website texts', 'letters' => 'Letters & invoices'];
+$tabs = ['general' => 'Contact & head office', 'companies' => 'Registered companies', 'leaders' => 'CEO & directors', 'seo' => 'SEO & Google', 'texts' => 'Website texts', 'images' => 'Images', 'letters' => 'Letters & invoices'];
 $tab = isset($tabs[get('tab')]) ? get('tab') : 'general';
 
 $fields = [
@@ -12,7 +12,8 @@ $fields = [
     'companies' => [],
     'leaders' => [],
     'seo' => ['site_description', 'google_verification', 'bing_verification', 'yandex_verification', 'ga_id', 'social_facebook', 'social_linkedin', 'social_x', 'social_instagram', 'social_youtube', 'social_tiktok'],
-    'texts' => ['tagline', 'about_extra', 'mission', 'vision', 'footer_text', 'extra_stats'],
+    'images' => [],
+    'texts' => ['rebrand_date', 'tagline', 'about_extra', 'mission', 'vision', 'footer_text', 'extra_stats'],
     'letters' => ['extra_positions', 'invoice_notes'],
 ];
 foreach (array_keys(entities()) as $k) {
@@ -23,6 +24,7 @@ foreach (array_keys(entities()) as $k) {
 foreach (array_keys(leaders()) as $k) {
     $fields['leaders'][] = "leader_{$k}_bio";
     $fields['leaders'][] = "leader_{$k}_linkedin";
+    $fields['leaders'][] = "leader_{$k}_profile";
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -50,6 +52,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if (post("remove_photo_$k")) {
                 set_setting("leader_{$k}_photo", '');
+            }
+        }
+    }
+    if ($tab === 'images') {
+        foreach (array_keys(port_images()) as $k) {
+            if (!empty($_FILES["port_$k"]['name'])) {
+                $p = save_upload_image($_FILES["port_$k"], 'port-' . $k);
+                $p ? set_setting("img_port_$k", $p) : flash('That photo could not be used (JPG, PNG or WebP up to 6 MB).', 'bad');
+            }
+            if (post("reset_port_$k")) {
+                set_setting("img_port_$k", '');
             }
         }
     }
@@ -102,6 +115,7 @@ admin_header('Website & company', 'settings');
           <label class="fld"><span>Photo (JPG/PNG/WebP, square looks best)</span><input type="file" name="photo_<?= e($k) ?>" accept="image/jpeg,image/png,image/webp"></label>
           <?= f_area("leader_{$k}_bio", 'Biography', $p['bio'], ['rows' => 4]) ?>
           <?= f_text("leader_{$k}_linkedin", 'LinkedIn profile URL (optional)', $p['linkedin']) ?>
+          <?= f_area("leader_{$k}_profile", 'More about this person — shown on the personal page ' . $p['url'] . ' (education, experience, achievements)', $p['profile'], ['rows' => 5]) ?>
         </div>
       </div>
     </fieldset>
@@ -122,7 +136,23 @@ admin_header('Website & company', 'settings');
     </div>
   </fieldset>
 
+<?php elseif ($tab === 'images'): ?>
+  <p class="muted">The site shows drawn illustrations of the ports. Upload your own real photos here and they replace the illustrations everywhere (home page, Kenya page, Google image sitemap). Wide landscape photos (16:9) look best.</p>
+  <?php foreach (port_images() as $k => $img): ?>
+    <fieldset><legend><?= e($img['title']) ?></legend>
+      <div class="grid" style="grid-template-columns:320px 1fr;gap:18px;align-items:start">
+        <img src="<?= e(url($img['src'])) ?>" alt="" style="width:320px;aspect-ratio:16/9;object-fit:cover;border-radius:10px">
+        <div>
+          <p class="small"><?= $img['photo'] ? '<strong>Your photo</strong> is shown.' : 'The <strong>illustration</strong> is shown.' ?></p>
+          <label class="fld"><span>Upload a photo (JPG/PNG/WebP, up to 6 MB)</span><input type="file" name="port_<?= e($k) ?>" accept="image/jpeg,image/png,image/webp"></label>
+          <?php if ($img['photo']): ?><label class="check"><input type="checkbox" name="reset_port_<?= e($k) ?>" value="1"> Go back to the illustration</label><?php endif; ?>
+        </div>
+      </div>
+    </fieldset>
+  <?php endforeach; ?>
+
 <?php elseif ($tab === 'texts'): ?>
+  <?= f_text('rebrand_date', 'Date of the change to the new logo (shown on the "Our new logo" page)', $s('rebrand_date', 'December 2026')) ?>
   <?= f_text('tagline', 'Slogan', $s('tagline', 'Import · Export · Logistics')) ?>
   <?= f_area('mission', 'Mission', $s('mission'), ['rows' => 3, 'placeholder' => 'Leave empty to use the default text']) ?>
   <?= f_area('vision', 'Vision', $s('vision'), ['rows' => 3, 'placeholder' => 'Leave empty to use the default text']) ?>
