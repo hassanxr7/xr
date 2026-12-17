@@ -18,6 +18,7 @@ if (!$embed) {
 }
 
 doc_open($l['ref'] . ' — ' . letter_type_title($l['type']), [
+    'class' => $l['type'] === 'employment_confirmation' ? 'formal' : '',
     'letterhead' => $lh, 'guides' => $guides, 'embed' => $embed,
     'back' => url('admin/letter.php?id=' . $l['id']), 'keep' => ['id' => $l['id']],
 ]);
@@ -25,6 +26,7 @@ if ($l['status'] !== 'issued') {
     echo '<div class="draft-mark' . ($l['status'] === 'revoked' ? ' revoked-mark' : '') . '"><span>' . ($l['status'] === 'revoked' ? 'REVOKED' : 'DRAFT') . '</span></div>';
 }
 doc_letterhead($en);
+$formal = $l['type'] === 'employment_confirmation';
 
 if ($l['type'] === 'memo'): ?>
   <div class="memo-title">MEMO</div>
@@ -38,8 +40,9 @@ if ($l['type'] === 'memo'): ?>
 <?php else: ?>
   <div class="meta"><div><b>Ref:</b> <?= e($l['ref']) ?></div><div><b>Date:</b> <?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></div></div>
   <?php if ($l['confidential']): ?><div class="confidential">CONFIDENTIAL</div><?php endif; ?>
-  <?php if (trim($l['recipient_block']) !== ''): ?><div class="recipient"><?= e($l['recipient_block']) ?></div><?php endif; ?>
-  <?php if ($l['type'] === 'board_resolution'): ?><h2 class="subject" style="text-align:center;text-decoration:none;font-size:13pt"><?= e($l['subject']) ?></h2>
+  <?php if (trim($l['recipient_block']) !== ''): ?><div class="recipient<?= $formal && strtoupper(trim($l['recipient_block'])) === 'TO WHOM IT MAY CONCERN' ? ' twimc' : '' ?>"><?= e($l['recipient_block']) ?></div><?php endif; ?>
+  <?php if ($formal && $l['subject'] !== ''): ?><h1 class="doc-title"><?= e($l['subject']) ?></h1>
+  <?php elseif ($l['type'] === 'board_resolution'): ?><h2 class="subject" style="text-align:center;text-decoration:none;font-size:13pt"><?= e($l['subject']) ?></h2>
   <?php elseif ($l['subject'] !== ''): ?><div class="subject">RE: <?= e($l['subject']) ?></div><?php endif; ?>
 <?php endif; ?>
 
@@ -48,9 +51,32 @@ if ($l['type'] === 'memo'): ?>
 <?php if ($l['type'] === 'board_resolution'): ?>
   <p class="closing"><strong>Signed by the Directors:</strong></p>
   <div class="sigs three">
-    <?php foreach (leaders() as $p): ?><?= doc_signature($p['name'], $p['short'], $en['name'], false) ?><?php endforeach; ?>
+    <?php foreach (board() as $p): ?><?= doc_signature($p['name'], $p['title'], $en['name'], false) ?><?php endforeach; ?>
   </div>
   <div class="sig" style="margin-top:6px"><div class="stamp-area" style="position:relative;left:0;top:0"><span>Company stamp</span></div></div>
+<?php elseif ($formal):
+    $phone = $en['phone'] ?: setting('contact_phone');
+    $mail = $en['email'] ?: contact_email(); ?>
+  <p class="closing"><?= e($f['closing'] ?? 'Yours faithfully') ?>,<br><strong>For and on behalf of <?= e($en['name']) ?></strong></p>
+  <div class="auth-block">
+    <div class="ab-head">Authorized signatory</div>
+    <div class="ab-body">
+      <table class="ab-fields">
+        <tr><th>Name</th><td><strong><?= e($l['signer_name']) ?></strong></td><th>Position</th><td><?= e($l['signer_title']) ?></td></tr>
+        <tr><th>Official email</th><td><?= e($mail) ?></td><th>Telephone</th><td><?= e($phone) ?></td></tr>
+        <tr class="ab-sign"><th>Signature</th><td colspan="3"><span class="ab-line"></span></td></tr>
+      </table>
+      <div class="ab-stamp"><span>Company stamp</span></div>
+    </div>
+    <?php if ($l['second_signer_name'] !== ''): ?>
+    <div class="ab-body ab-second">
+      <table class="ab-fields">
+        <tr><th>Name</th><td><strong><?= e($l['second_signer_name']) ?></strong></td><th>Position</th><td><?= e($l['second_signer_title']) ?></td></tr>
+        <tr class="ab-sign"><th>Signature</th><td colspan="3"><span class="ab-line"></span></td></tr>
+      </table>
+    </div>
+    <?php endif; ?>
+  </div>
 <?php else: ?>
   <?php if (!empty($f['closing'])): ?><p class="closing"><?= e($f['closing']) ?>,</p><?php endif; ?>
   <div class="sigs">

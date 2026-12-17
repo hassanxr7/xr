@@ -10,7 +10,7 @@ function doc_open(string $title, array $opts = []): void
 <title><?= e($title) ?></title>
 <link rel="stylesheet" href="<?= e(asset('css/document.css')) ?>">
 </head>
-<body class="<?= $lh ? '' : 'no-letterhead' ?> <?= !empty($opts['guides']) ? 'guides' : '' ?> <?= !empty($opts['embed']) ? 'embed' : '' ?>">
+<body class="<?= e($opts['class'] ?? '') ?> <?= $lh ? '' : 'no-letterhead' ?> <?= !empty($opts['guides']) ? 'guides' : '' ?> <?= !empty($opts['embed']) ? 'embed' : '' ?>">
 <?php if (empty($opts['embed'])): ?>
 <div class="toolbar no-print">
   <a href="<?= e($opts['back'] ?? url('admin/')) ?>">← Back</a>
@@ -42,6 +42,7 @@ function doc_letterhead(array $en, array $meta = []): void
       <?php if ($addr): ?><span><?= e(preg_replace('~\R~', ', ', $addr)) ?><?= $en['country'] && !str_contains($addr, $en['country']) ? ', ' . e($en['country']) : '' ?></span><?php elseif ($en['country']): ?><span><?= e($en['country']) ?></span><?php endif; ?>
       <span><?php $ph = $en['phone'] ?: setting('contact_phone'); ?><?= $ph ? 'Tel: ' . e($ph) . ' · ' : '' ?><?= e($en['email'] ?: contact_email()) ?></span>
       <span><?= $en['key'] === 'itrackzen' ? 'www.itrackzen.net · ' : '' ?>www.libdexltd.com</span>
+      <?php if ($en['reg_no']): ?><span class="lh-reg">Company Registration No. <?= e($en['reg_no']) ?></span><?php endif; ?>
     </div>
   </header>
   <div class="lh-rule"></div>
@@ -52,7 +53,7 @@ function doc_footer(array $en, string $verifyCode = '', bool $verifyLater = fals
 {
     $bits = [];
     if ($en['reg_no']) {
-        $bits[] = 'Reg. No. ' . $en['reg_no'];
+        $bits[] = 'Company Registration No. ' . $en['reg_no'];
     }
     if ($en['tax_id']) {
         $bits[] = ($en['key'] === 'merchants' ? 'KRA PIN ' : ($en['key'] === 'ethiopia' ? 'TIN ' : 'Tax No. ')) . $en['tax_id'];

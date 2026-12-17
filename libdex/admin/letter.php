@@ -52,6 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($types[$type]['fields'] as $fd) {
             $f[$fd[0]] = post($fd[0], '');
         }
+        foreach ($types[$type]['fields'] as $fd) {
+            if (!field_active($fd, $f)) {
+                $f[$fd[0]] = ''; // hidden by the form: not part of this letter
+            }
+        }
         $entityKey = isset(entities()[post('entity')]) ? post('entity') : 'libdex';
         $common = [
             'entity' => $entityKey,
@@ -65,8 +70,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
         $missing = [];
         foreach ($types[$type]['fields'] as $fd) {
-            if (!empty($fd[4]) && $f[$fd[0]] === '') {
+            if (!empty($fd[4]) && $f[$fd[0]] === '' && field_active($fd, $f)) {
                 $missing[] = $fd[2];
+            }
+        }
+        if ($type === 'employment_confirmation') {
+            if (($f['confirm_as'] ?? '') === 'Employee' && $f['person_position'] === '') {
+                $missing[] = 'Position';
+            }
+            if (($f['still_employed'] ?? '') === 'No longer employed' && $f['end_date'] === '') {
+                $missing[] = 'Last day of employment';
+            }
+            if (($f['leave_start'] ?? '') !== '' xor ($f['leave_end'] ?? '') !== '') {
+                $missing[] = 'both leave dates (from and until)';
             }
         }
         if ($type !== 'board_resolution' && ($common['signer_name'] === '' || $common['signer_title'] === '')) {
@@ -183,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $signerMap = [];
 foreach (leaders() as $l) {
-    $signerMap[$l['name']] = str_contains($l['title'], 'Chief Executive') ? 'Chief Executive Officer (CEO)' : 'Director';
+    $signerMap[$l['name']] = $l['sign'];
 }
 foreach (rows("SELECT name, position FROM staff WHERE status <> 'left' AND position <> ''") as $s) {
     $signerMap[$s['name']] = $s['position'];
@@ -244,6 +260,9 @@ if (!$letter || $regen) {
           $req = !empty($fd[4]);
           $val = (string) ($old[$name] ?? $def);
           $full = in_array($kind, ['textarea'], true) ? 'full' : '';
+          if (!empty($fd[6])) {
+              echo '<div class="cond" data-show="' . e(json_encode($fd[6])) . '">';
+          }
           switch ($kind) {
               case 'person':
                   if (!$staff) {
@@ -277,6 +296,9 @@ if (!$letter || $regen) {
               default:
                   echo f_text($name, $label, $val, ['required' => $req]);
           }
+          if (!empty($fd[6])) {
+              echo '</div>';
+          }
       endforeach; ?>
       </div>
     </div>
@@ -293,7 +315,7 @@ if (!$letter || $regen) {
             <?= f_position('second_signer_title', 'Second signer — position', (string) ($old['second_signer_title'] ?? '')) ?>
           </details>
         <?php else: ?>
-          <p class="muted small">A board resolution gets signature lines for every director: <?= e(implode(', ', array_map(fn ($l) => $l['name'], leaders()))) ?>.</p>
+          <p class="muted small">A board resolution gets signature lines for every director: <?= e(implode(', ', array_map(fn ($l) => $l['name'], board()))) ?>.</p>
         <?php endif; ?>
         <?= f_area('cc', 'Copy to (cc) — one per line, optional', $old['cc'] ?? '', ['rows' => 2]) ?>
         <label class="check"><input type="checkbox" name="confidential" value="1" <?= !empty($old['confidential']) ? 'checked' : '' ?>> Mark as CONFIDENTIAL (hides the name on the public verification page)</label>

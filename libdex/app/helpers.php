@@ -173,6 +173,7 @@ function setting_defaults(): array
         'hq_country' => 'Somalia',
         'hq_address' => "Caananuug Tower, Floor 8, Unit B-8\nTaleex Road, Hodan District\nMogadishu",
         'contact_phone' => '+252 61 302 5084',
+        'entity_libdex_reg_no' => 'UBI: 13082476244',
     ];
 }
 
@@ -323,6 +324,23 @@ function paragraphs(string $text): string
 {
     $out = '';
     foreach (preg_split("~\R{2,}~", trim($text)) as $block) {
+        $lines = preg_split("~\R~", trim($block));
+        if (count(array_filter($lines, fn ($l) => str_starts_with(trim($l), '|'))) === count($lines)) {
+            // "| Label | Value" lines: a two-column particulars table
+            // shown two pairs per row so a long list still fits one A4 page
+            $pairs = array_map(fn ($l) => array_map('trim', explode('|', trim(trim($l), '|'), 2)), $lines);
+            $out .= '<table class="particulars">';
+            foreach (array_chunk($pairs, 2) as $row) {
+                $out .= '<tr>';
+                foreach ($row as $i => $c) {
+                    $span = (count($row) === 1) ? ' colspan="3"' : '';
+                    $out .= '<th>' . inline_fmt($c[0]) . '</th><td' . $span . '>' . inline_fmt($c[1] ?? '') . '</td>';
+                }
+                $out .= '</tr>';
+            }
+            $out .= '</table>';
+            continue;
+        }
         $buf = [];
         $items = [];
         $flush = function () use (&$buf, &$items, &$out) {

@@ -117,4 +117,23 @@
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { prompt('Copy this:', t); });
     });
   });
+
+  // Letter forms: fields shown only for some answers (data-show='{"confirm_as":["Director"]}')
+  var conds = document.querySelectorAll('.cond[data-show]');
+  if (conds.length) {
+    var form = conds[0].closest('form');
+    var refresh = function () {
+      conds.forEach(function (c) {
+        var rule = JSON.parse(c.dataset.show), ok = true;
+        Object.keys(rule).forEach(function (k) {
+          var el = form.querySelector('[name="' + k + '"]');
+          if (!el || rule[k].indexOf(el.value) < 0) { ok = false; }
+        });
+        c.style.display = ok ? 'contents' : 'none';
+        c.querySelectorAll('input,select,textarea').forEach(function (i) { i.disabled = !ok; });
+      });
+    };
+    form.addEventListener('change', refresh);
+    refresh();
+  }
 })();

@@ -39,7 +39,6 @@ function page_somali(): void
         'kenya-to-somalia' => 'Kenya → Soomaaliya',
         'dubai-to-somalia' => 'Dubai → Soomaaliya (Muqdisho)',
     ];
-    $titles = ['hassan' => 'Agaasimaha Guud (CEO) iyo Agaasime', 'liban' => 'Agaasime', 'ahmed' => 'Agaasime'];
     page_header([
         'title' => 'Libdex Ltd — Shirkadda Soo Dejinta, Dhoofinta iyo Saadka | Kenya · Itoobiya · Soomaaliya',
         'description' => 'Libdex Ltd waa shirkad ka shaqeysa soo dejinta iyo dhoofinta badeecadaha, kastamka, gaadiidka iyo saadka Bariga Afrika — Kenya, Itoobiya iyo Soomaaliya. Codso qiimo maanta.',
@@ -124,20 +123,6 @@ function page_somali(): void
       <li><span>03</span><h3>Rar iyo kastam</h3><p>Waxaan ballansanaa rarka, la soconaa shixnadda, kana saaraa kastamka dekedda la gaarayo.</p></li>
       <li><span>04</span><h3>Gaarsiin iyo raadraac</h3><p>Alaabtaada waxaa keena baabuur leh GPS, adiguna tallaabo kasta onlayn ayaad kala socotaa.</p></li>
     </ol>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">Hoggaanka</p>
-      <h2>Dadka hoggaamiya Libdex</h2>
-    </div>
-    <div class="cards-3">
-      <?php foreach (leaders() as $p): ?>
-        <a class="card" href="<?= e(url($p['url'])) ?>"><h3><?= e($p['name']) ?></h3><p class="muted"><?= e($titles[$p['key']] ?? $p['title']) ?></p><span class="more">Bogga <?= icon('arrow', 16) ?></span></a>
-      <?php endforeach; ?>
-    </div>
   </div>
 </section>
 

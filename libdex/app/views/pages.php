@@ -47,7 +47,6 @@ function home_faq(): array
         ['What does Libdex do?', 'Libdex Ltd is an import, export and logistics company. We handle importing and exporting, freight forwarding by sea, air and road, customs clearance, road transport, warehousing, procurement and GPS fleet tracking through our iTrackzen brand.'],
         ['In which countries is Libdex registered?', 'The Libdex Group has registered companies in Kenya (Libdex Merchants Ltd) and Ethiopia (Libdex Import and Export Ltd). The parent company is Libdex Ltd.'],
         ['What is iTrackzen?', 'iTrackzen is the Libdex fleet-management and GPS-tracking system, operated by Libdex Merchants Ltd in Kenya. Fleet owners can see their vehicles live, review trips and receive alerts at itrackzen.net.'],
-        ['Who leads Libdex?', 'Libdex Ltd is led by Hassan Mohamed Mohamud, Chief Executive Officer and Director, together with Directors Liban Mire Hashi and Ahmed Omar Nimale.'],
         ['How do I track my shipment?', 'Enter the Libdex tracking number from your booking confirmation on the Track a shipment page at libdexltd.com/track to see its current status and history.'],
         ['Did Libdex change its logo?', 'Yes. Libdex moved from its old green and black logo to a new official logo: a blue L with an orange upward arrow. Only the new logo is used on Libdex documents and communication. See libdexltd.com/brand.'],
         ['How can I check that a Libdex letter is genuine?', 'Every official Libdex letter carries a reference and a verification code with a QR code. Scan the code or enter it at libdexltd.com/verify to confirm the letter was issued by Libdex.'],
@@ -192,16 +191,6 @@ function page_home(): void
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="section-head">
-      <p class="eyebrow">Leadership</p>
-      <h2>The people who lead Libdex</h2>
-    </div>
-    <?php leader_cards(false); ?>
-    <p class="center"><a class="btn btn-outline" href="<?= e(url('leadership')) ?>">Meet the leadership <?= icon('arrow', 16) ?></a></p>
-  </div>
-</section>
 
 <section class="section alt">
   <div class="wrap narrow">
@@ -289,11 +278,11 @@ function star_path(float $cx, float $cy, float $r): string
     return $d . 'Z';
 }
 
-function leader_cards(bool $full): void
+function leader_cards(bool $full, ?array $people = null): void
 {
     ?>
 <div class="leaders <?= $full ? 'full' : '' ?>">
-  <?php foreach (leaders() as $k => $p): ?>
+  <?php foreach ($people ?? leaders() as $k => $p): ?>
     <article class="leader" id="<?= e($k) ?>">
       <a class="avatar<?= $p['photo'] ? ' has-photo' : '' ?>" href="<?= e(url($p['url'])) ?>" aria-label="<?= e($p['name']) ?> — profile">
         <?php if ($p['photo']): ?>
@@ -319,13 +308,11 @@ function page_about(): void
 {
     $faq = [
         ['Is Libdex a registered company?', 'Yes. The group is led by Libdex Ltd, with Libdex Merchants Ltd registered in Kenya and Libdex Import and Export Ltd registered in Ethiopia.'],
-        ['Who is the CEO of Libdex?', 'Hassan Mohamed Mohamud is the Chief Executive Officer and a Director of Libdex Ltd.'],
-        ['Who are the directors of Libdex Ltd?', 'The directors are Hassan Mohamed Mohamud (CEO and Director), Liban Mire Hashi and Ahmed Omar Nimale.'],
         ['Is iTrackzen part of Libdex?', 'Yes. iTrackzen is the Libdex fleet-management and GPS-tracking brand, operated by Libdex Merchants Ltd in Kenya.'],
     ];
     page_header([
         'title' => 'About Libdex Ltd — Import, Export & Logistics Group',
-        'description' => 'About Libdex Ltd: an import, export and logistics group with Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen GPS brand. Led by CEO Hassan Mohamed Mohamud.',
+        'description' => 'About Libdex Ltd: an import, export and logistics group with Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen GPS brand. Head office in Mogadishu, Somalia.',
         'path' => 'about',
         'schema' => [schema_breadcrumbs(['About' => 'about']), schema_faq($faq), ['@type' => 'AboutPage', 'url' => abs_url('about'), 'name' => 'About Libdex Ltd', 'about' => ['@id' => org_id()]]],
     ]);
@@ -350,8 +337,6 @@ function page_about(): void
         <dt>Kenya</dt><dd>Libdex Merchants Ltd</dd>
         <dt>Ethiopia</dt><dd>Libdex Import and Export Ltd</dd>
         <dt>Brand</dt><dd>iTrackzen — GPS fleet tracking</dd>
-        <dt>CEO</dt><dd>Hassan Mohamed Mohamud</dd>
-        <dt>Directors</dt><dd>Hassan Mohamed Mohamud, Liban Mire Hashi, Ahmed Omar Nimale</dd>
         <dt>Website</dt><dd>www.libdexltd.com</dd>
         <dt>Email</dt><dd><a href="mailto:<?= e(contact_email()) ?>"><?= e(contact_email()) ?></a></dd>
       </dl>
@@ -401,13 +386,6 @@ function page_about(): void
 
 <section class="section">
   <div class="wrap">
-    <div class="section-head"><p class="eyebrow">Leadership</p><h2>CEO and Board of Directors</h2></div>
-    <?php leader_cards(true); ?>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
     <div class="section-head"><p class="eyebrow">Brand update</p><h2>We moved to a new logo</h2><p>The old green and black Libdex logo has been replaced by our new official logo.</p></div>
     <?php brand_compare(true); ?>
     <p class="center"><a class="btn btn-outline" href="<?= e(url('brand')) ?>">About the new logo <?= icon('arrow', 16) ?></a></p>
@@ -429,7 +407,7 @@ function org_chart(): void
 {
     ?>
 <div class="org">
-  <div class="org-node top"><span class="ent-role">Parent company</span><strong>Libdex Ltd</strong><small>CEO: Hassan Mohamed Mohamud</small></div>
+  <div class="org-node top"><span class="ent-role">Parent company</span><strong>Libdex Ltd</strong><small>Head office · Mogadishu, Somalia</small></div>
   <div class="org-branches">
     <div class="org-col">
       <a class="org-node" href="<?= e(url('kenya')) ?>"><?= flag('ke') ?><strong>Libdex Merchants Ltd</strong><small>Registered in Kenya</small></a>
@@ -445,24 +423,40 @@ function org_chart(): void
 
 function page_leadership(): void
 {
+    $board = board();
+    $team = array_filter(leaders(), fn ($p) => !$p['board']);
+    $people = [];
+    foreach (leaders() as $p) {
+        $people[] = ['@type' => 'ListItem', 'position' => count($people) + 1, 'item' => ['@type' => 'Person', '@id' => abs_url($p['url']) . '#person', 'name' => $p['name'], 'jobTitle' => $p['title'], 'url' => abs_url($p['url'])]];
+    }
     page_header([
-        'title' => 'Leadership — CEO & Directors of Libdex Ltd',
-        'description' => 'Meet the leadership of Libdex Ltd: Hassan Mohamed Mohamud (CEO and Director), Liban Mire Hashi (Director) and Ahmed Omar Nimale (Director).',
+        'title' => 'Leadership — Board of Directors & Management of Libdex Ltd',
+        'description' => 'The Board of Directors and management team of Libdex Ltd: ' . implode(', ', array_map(fn ($p) => $p['name'] . ' (' . $p['short'] . ')', leaders())) . '.',
         'path' => 'leadership',
-        'schema' => [schema_breadcrumbs(['About' => 'about', 'Leadership' => 'leadership'])],
+        'schema' => [
+            schema_breadcrumbs(['Leadership' => 'leadership']),
+            ['@type' => 'ItemList', 'name' => 'Leadership of Libdex Ltd', 'itemListElement' => $people],
+        ],
     ]);
-    page_hero('Leadership', 'CEO and Board of Directors', 'Libdex Ltd is governed by a Board of Directors and led day to day by its Chief Executive Officer.', ['About' => 'about', 'Leadership' => 'leadership']);
+    page_hero('Leadership', 'Board of Directors & management', 'Libdex Ltd is governed by its Board of Directors and run day to day by its Chief Executive Officer and management team.', ['Leadership' => 'leadership']);
     ?>
 <section class="section">
   <div class="wrap">
-    <?php leader_cards(true); ?>
+    <div class="section-head"><p class="eyebrow">Governance</p><h2>Board of Directors</h2></div>
+    <?php leader_cards(true, $board); ?>
   </div>
 </section>
 <section class="section alt">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">Management</p><h2>Management team</h2><p>The executives responsible for operations, finance, technology, marketing &amp; sales and legal affairs.</p></div>
+    <?php leader_cards(true, $team); ?>
+  </div>
+</section>
+<section class="section">
   <div class="wrap narrow prose">
-    <h2>Governance</h2>
-    <p>The Board of Directors of Libdex Ltd sets the group's strategy, approves major decisions and oversees the subsidiaries: Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen brand.</p>
-    <p>The Chief Executive Officer, <strong>Hassan Mohamed Mohamud</strong>, is responsible for running the business and reports to the Board. Directors <strong>Liban Mire Hashi</strong> and <strong>Ahmed Omar Nimale</strong> serve on the Board together with the CEO.</p>
+    <h2>How Libdex is governed</h2>
+    <p>The Board of Directors of Libdex Ltd sets the company's strategy, approves major decisions and oversees its operations and subsidiaries: Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen brand.</p>
+    <p>The Board is made up of <?= implode(', ', array_map(fn ($p) => '<strong>' . e($p['name']) . '</strong> (' . e($p['title']) . ')', array_values($board))) ?>. The Chief Executive Officer runs the business with the management team and reports to the Board.</p>
     <p>Official letters of the company carry a reference and verification code. You can confirm any letter signed on behalf of Libdex at <a href="<?= e(url('verify')) ?>">libdexltd.com/verify</a>.</p>
   </div>
 </section>
@@ -633,7 +627,7 @@ function page_entity(string $key): void
         <?php endforeach; ?>
       </ul>
       <h2>Part of the Libdex Group</h2>
-      <p><?= e($en['name']) ?> is a subsidiary of <a href="<?= e(url('about')) ?>">Libdex Ltd</a>, led by Chief Executive Officer <a href="<?= e(url('leadership')) ?>">Hassan Mohamed Mohamud</a>. Its sister company is <?= $isKe ? '<a href="' . e(url('ethiopia')) . '">Libdex Import and Export Ltd</a> in Ethiopia' : '<a href="' . e(url('kenya')) . '">Libdex Merchants Ltd</a> in Kenya, which also operates the iTrackzen brand' ?>.</p>
+      <p><?= e($en['name']) ?> is a subsidiary of <a href="<?= e(url('about')) ?>">Libdex Ltd</a>. Its sister company is <?= $isKe ? '<a href="' . e(url('ethiopia')) . '">Libdex Import and Export Ltd</a> in Ethiopia' : '<a href="' . e(url('kenya')) . '">Libdex Merchants Ltd</a> in Kenya, which also operates the iTrackzen brand' ?>.</p>
     </div>
     <aside class="aside">
       <div class="card facts">
@@ -1161,7 +1155,6 @@ function leader_by_slug(string $slug): ?array
 
 function page_leader(array $p): void
 {
-    $isCeo = $p['key'] === 'hassan';
     $others = array_filter(leaders(), fn ($o) => $o['key'] !== $p['key']);
     $person = array_filter([
         '@type' => 'Person',
@@ -1182,7 +1175,7 @@ function page_leader(array $p): void
         'type' => 'profile',
         'image' => $p['photo'] ?: 'assets/img/og.png',
         'schema' => [
-            schema_breadcrumbs(['About' => 'about', 'Leadership' => 'leadership', $p['name'] => $p['url']]),
+            schema_breadcrumbs(['Leadership' => 'leadership', $p['name'] => $p['url']]),
             ['@type' => 'ProfilePage', 'url' => abs_url($p['url']), 'name' => $p['name'] . ' — Libdex Ltd', 'mainEntity' => $person],
         ],
     ]);
@@ -1194,10 +1187,10 @@ function page_leader(array $p): void
       <?php if ($p['photo']): ?><img src="<?= e(url($p['photo'])) ?>" alt="<?= e($p['name']) ?>, <?= e($p['title']) ?> of Libdex Ltd" width="360" height="360"><?php else: ?><span><?= e($p['initials']) ?></span><?php endif; ?>
     </div>
     <div>
-      <?= breadcrumbs(['About' => 'about', 'Leadership' => 'leadership', $p['name'] => $p['url']]) ?>
+      <?= breadcrumbs(['Leadership' => 'leadership', $p['name'] => $p['url']]) ?>
       <p class="eyebrow"><?= e($p['title']) ?></p>
       <h1><?= e($p['name']) ?></h1>
-      <p class="lead"><?= e($p['title']) ?> · Libdex Ltd<?= $isCeo ? ' · Libdex Group' : ' · Board of Directors' ?></p>
+      <p class="lead"><?= e($p['title']) ?> · Libdex Ltd<?= $p['board'] ? ' · Board of Directors' : ' · Management team' ?></p>
       <?php if ($p['linkedin']): ?><p class="row-btns"><a class="btn btn-ghost-light" href="<?= e($p['linkedin']) ?>" rel="noopener me" target="_blank"><?= icon('linkedin', 18) ?> LinkedIn</a></p><?php endif; ?>
     </div>
   </div>
@@ -1226,7 +1219,7 @@ function page_leader(array $p): void
         </dl>
       </div>
       <div class="card">
-        <h3>Also on the board</h3>
+        <h3>Leadership team</h3>
         <ul class="side-links">
           <?php foreach ($others as $o): ?><li><a href="<?= e(url($o['url'])) ?>"><?= icon('users', 18) ?> <?= e($o['name']) ?> — <?= e($o['short']) ?></a></li><?php endforeach; ?>
           <li><a href="<?= e(url('leadership')) ?>"><?= icon('arrow', 18) ?> All leadership</a></li>

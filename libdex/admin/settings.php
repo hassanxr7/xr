@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_layout.php';
 require_login('admin');
 
-$tabs = ['general' => 'Contact & head office', 'companies' => 'Registered companies', 'leaders' => 'CEO & directors', 'seo' => 'SEO & Google', 'texts' => 'Website texts', 'images' => 'Images', 'email' => 'Email', 'letters' => 'Letters & invoices'];
+$tabs = ['general' => 'Contact & head office', 'companies' => 'Registered companies', 'leaders' => 'Leadership team', 'seo' => 'SEO & Google', 'texts' => 'Website texts', 'images' => 'Images', 'email' => 'Email', 'letters' => 'Letters & invoices'];
 $tab = isset($tabs[get('tab')]) ? get('tab') : 'general';
 
 $fields = [
@@ -23,6 +23,7 @@ foreach (array_keys(entities()) as $k) {
     }
 }
 foreach (array_keys(leaders()) as $k) {
+    $fields['leaders'][] = "leader_{$k}_title";
     $fields['leaders'][] = "leader_{$k}_bio";
     $fields['leaders'][] = "leader_{$k}_linkedin";
     $fields['leaders'][] = "leader_{$k}_profile";
@@ -133,13 +134,14 @@ admin_header('Website & company', 'settings');
   <?php endforeach; ?>
 
 <?php elseif ($tab === 'leaders'): ?>
-  <p class="muted">The names and roles are fixed: <strong>Hassan Mohamed Mohamud</strong> (CEO &amp; Director), <strong>Liban Mire Hashi</strong> (Director) and <strong>Ahmed Omar Nimale</strong> (Director). Add photos and edit the short biographies here.</p>
+  <p class="muted">The Board of Directors and the management team. These people appear only on the <a href="<?= e(url('leadership')) ?>" target="_blank">Leadership</a> page (linked in the website footer) and on their own profile pages — not on the home page or in the menu. Edit titles, photos and biographies here.</p>
   <?php foreach (leaders() as $k => $p): ?>
     <fieldset><legend><?= e($p['name']) ?> — <?= e($p['title']) ?></legend>
       <div class="grid" style="grid-template-columns:120px 1fr;gap:18px">
         <div><?php if ($p['photo']): ?><img src="<?= e(url($p['photo'])) ?>" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:12px"><label class="check small"><input type="checkbox" name="remove_photo_<?= e($k) ?>" value="1"> Remove</label><?php else: ?><div style="width:120px;height:120px;border-radius:12px;background:#0a1f3c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700"><?= e($p['initials']) ?></div><?php endif; ?></div>
         <div>
           <label class="fld"><span>Photo (JPG/PNG/WebP, square looks best)</span><input type="file" name="photo_<?= e($k) ?>" accept="image/jpeg,image/png,image/webp"></label>
+          <?= f_text("leader_{$k}_title", 'Position shown on the website' . ($p['board'] ? ' (Board of Directors)' : ' (Management)'), $p['title']) ?>
           <?= f_area("leader_{$k}_bio", 'Biography', $p['bio'], ['rows' => 4]) ?>
           <?= f_text("leader_{$k}_linkedin", 'LinkedIn profile URL (optional)', $p['linkedin']) ?>
           <?= f_area("leader_{$k}_profile", 'More about this person — shown on the personal page ' . $p['url'] . ' (education, experience, achievements)', $p['profile'], ['rows' => 5]) ?>

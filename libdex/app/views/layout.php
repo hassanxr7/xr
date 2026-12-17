@@ -64,11 +64,9 @@ function page_header(array $page): void
           <a href="<?= e(url('about')) ?>"<?= nav_active('about', $cur) ?>>About</a>
           <ul class="sub">
             <li><a href="<?= e(url('about')) ?>">About Libdex</a></li>
-            <li><a href="<?= e(url('leadership')) ?>">Leadership — CEO &amp; Directors</a></li>
             <li><a href="<?= e(url('group')) ?>">Group companies</a></li>
             <li><a href="<?= e(url('kenya')) ?>">Libdex Merchants Ltd — Kenya</a></li>
             <li><a href="<?= e(url('ethiopia')) ?>">Libdex Import &amp; Export Ltd — Ethiopia</a></li>
-            <?php foreach (leaders() as $p): ?><li><a href="<?= e(url($p['url'])) ?>"><?= e($p['name']) ?> — <?= e($p['short']) ?></a></li><?php endforeach; ?>
             <li><a href="<?= e(url('careers')) ?>">Careers</a></li>
             <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
           </ul>
@@ -174,7 +172,7 @@ function page_footer(): void
       <h3>Company</h3>
       <ul>
         <li><a href="<?= e(url('about')) ?>">About Libdex</a></li>
-        <li><a href="<?= e(url('leadership')) ?>">CEO &amp; Directors</a></li>
+        <li><a href="<?= e(url('leadership')) ?>">Leadership &amp; management</a></li>
         <li><a href="<?= e(url('group')) ?>">Group companies</a></li>
         <li><a href="<?= e(url('news')) ?>">News &amp; guides</a></li>
         <li><a href="<?= e(url('partners')) ?>">Partner with us</a></li>
@@ -185,15 +183,6 @@ function page_footer(): void
         <li><a href="<?= e(url('so')) ?>" hreflang="so" lang="so">Soomaali</a></li>
         <li><a href="<?= e(url('brand')) ?>">Our new logo</a></li>
         <li><a href="<?= e(url('contact')) ?>">Contact</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3>Leadership</h3>
-      <ul class="f-group">
-        <?php foreach (leaders() as $p): ?>
-          <li><a href="<?= e(url($p['url'])) ?>"><strong><?= e($p['name']) ?></strong><span><?= e($p['short']) ?></span></a></li>
-        <?php endforeach; ?>
-        <li><a href="<?= e(url('leadership')) ?>">All leadership →</a></li>
       </ul>
     </div>
     <div>

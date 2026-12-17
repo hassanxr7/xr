@@ -5,10 +5,10 @@ require_login();
 
 if (get('seed') === '1' && !(int) val('SELECT COUNT(*) FROM staff')) {
     foreach (leaders() as $l) {
-        insert('staff', ['name' => $l['name'], 'title' => 'Mr.', 'position' => str_contains($l['title'], 'Chief Executive') ? 'Chief Executive Officer (CEO)' : 'Director', 'department' => 'Board of Directors', 'entity' => 'libdex', 'created_at' => now()]);
+        insert('staff', ['name' => $l['name'], 'title' => '', 'position' => $l['sign'], 'department' => $l['board'] ? 'Board of Directors' : 'Management', 'entity' => 'libdex', 'created_at' => now()]);
     }
-    audit('staff.seed', 'CEO and directors');
-    flash('The CEO and the two directors were added.');
+    audit('staff.seed', 'board and management');
+    flash('The board and the management team were added. Set each person\'s title (Mr./Ms.) on their record.');
     redirect('admin/staff.php');
 }
 
@@ -60,7 +60,7 @@ admin_header('Staff', 'staff');
     <div class="card">
       <div class="card-head"><h2>Staff register</h2><a class="btn btn-sm" href="staff.php">+ Add staff</a></div>
       <?php if (!$list): ?><p class="empty">No staff yet. Add the CEO, directors and employees here — letters can then be filled in with one click.</p>
-      <p class="center"><a class="btn btn-sm" href="staff.php?seed=1">Add the CEO and directors now</a></p><?php else: ?>
+      <p class="center"><a class="btn btn-sm" href="staff.php?seed=1">Add the board and management team now</a></p><?php else: ?>
       <div class="table-wrap"><table class="t"><tr><th>Name</th><th>Position</th><th>Company</th><th>Since</th><th>Annual leave <?= e($year) ?></th><th>Status</th><th></th></tr>
         <?php foreach ($list as $r): ?><tr>
           <td><a class="strong" href="?id=<?= (int) $r['id'] ?>"><?= e(trim($r['title'] . ' ' . $r['name'])) ?></a><br><small class="muted"><?= e($r['phone']) ?></small></td>

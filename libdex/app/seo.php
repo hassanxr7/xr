@@ -52,19 +52,8 @@ function schema_organization(): array
         }
         $sub[] = $node;
     }
-    $people = [];
-    foreach (leaders() as $p) {
-        $people[] = array_filter([
-            '@type' => 'Person',
-            'name' => $p['name'],
-            'jobTitle' => $p['title'],
-            'worksFor' => ['@id' => org_id()],
-            'image' => $p['photo'] ? abs_url($p['photo']) : null,
-            '@id' => abs_url($p['url']) . '#person',
-            'url' => abs_url($p['url']),
-            'sameAs' => $p['linkedin'] ? [$p['linkedin']] : null,
-        ]);
-    }
+    // Leaders are listed only on /leadership and their own pages (their own schema there),
+    // not in the organization data sent with every page.
     $org = [
         '@type' => ['Organization', 'Corporation'],
         '@id' => org_id(),
@@ -78,12 +67,9 @@ function schema_organization(): array
         'email' => contact_email(),
         'slogan' => setting('tagline', 'Import · Export · Logistics'),
         'knowsAbout' => ['Import', 'Export', 'Freight forwarding', 'Customs clearance', 'Logistics', 'Road transport', 'Fleet management', 'GPS tracking', 'General trading'],
-        'areaServed' => ['Kenya', 'Ethiopia', 'East Africa', 'Horn of Africa'],
+        'areaServed' => ['Somalia', 'Kenya', 'Ethiopia', 'East Africa', 'Horn of Africa'],
         'subOrganization' => $sub,
         'brand' => ['@type' => 'Brand', 'name' => 'iTrackzen', 'url' => 'https://itrackzen.net', 'description' => 'Fleet management and GPS tracking'],
-        'founder' => [['@type' => 'Person', 'name' => 'Hassan Mohamed Mohamud']],
-        'employee' => $people,
-        'member' => $people,
         'sameAs' => same_as(),
     ];
     if (setting('contact_phone')) {
@@ -209,7 +195,7 @@ function sitemap_pages(): array
     $pages = [
         '' => ['Home', '1.0', 'weekly'],
         'about' => ['About Libdex', '0.9', 'monthly'],
-        'leadership' => ['Leadership — CEO & Directors', '0.9', 'monthly'],
+        'leadership' => ['Leadership — Board & management', '0.7', 'monthly'],
         'services' => ['Services', '0.9', 'monthly'],
         'group' => ['Group companies', '0.9', 'monthly'],
         'kenya' => ['Libdex Merchants Ltd — Kenya', '0.8', 'monthly'],

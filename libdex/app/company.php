@@ -64,33 +64,135 @@ function entity(string $key): array
     return $all[$key] ?? $all['libdex'];
 }
 
-/** Board and leadership. Names are fixed by the company; bios and photos can be edited in Settings. */
+/**
+ * Board and management team. Names are fixed by the company; titles, bios and photos can be edited in Settings.
+ * 'board' = member of the Board of Directors (signs board resolutions).
+ */
 function leaders(): array
 {
     $list = [
         'hassan' => [
             'name' => 'Hassan Mohamed Mohamud',
-            'title' => 'Chief Executive Officer & Director',
-            'short' => 'CEO & Director',
-            'bio' => 'Hassan Mohamed Mohamud is the Chief Executive Officer and a Director of Libdex Ltd. As CEO, Hassan Mohamed Mohamud leads the group\'s strategy and day-to-day management across its companies in the region, including Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen fleet-tracking brand.',
+            'title' => 'Director and Chief Executive Officer',
+            'short' => 'Director & CEO',
+            'sign' => 'Chief Executive Officer (CEO)',
+            'board' => true,
+            'bio' => 'Hassan Mohamed Mohamud is a Director and the Chief Executive Officer of Libdex Ltd. As CEO, Hassan Mohamed Mohamud leads the company\'s strategy and day-to-day management across its operations in the region, including Libdex Merchants Ltd in Kenya, Libdex Import and Export Ltd in Ethiopia and the iTrackzen fleet-tracking brand.',
+            'duties' => [
+                'Leads Libdex Ltd and its day-to-day management',
+                'Sets and carries out the strategy agreed with the Board of Directors',
+                'Oversees Libdex Merchants Ltd (Kenya), Libdex Import and Export Ltd (Ethiopia) and the iTrackzen brand',
+                'Builds partnerships with shipping lines, suppliers, customers and authorities',
+                'Signs official company documents and represents Libdex Ltd',
+            ],
         ],
         'liban' => [
             'name' => 'Liban Mire Hashi',
-            'title' => 'Director',
-            'short' => 'Director',
-            'bio' => 'Liban Mire Hashi is a Director of Libdex Ltd and sits on the board that oversees the group\'s import, export and logistics operations, its governance and its growth into new markets.',
+            'title' => 'Managing Director',
+            'short' => 'Managing Director',
+            'sign' => 'Managing Director',
+            'board' => true,
+            'bio' => 'Liban Mire Hashi is the Managing Director of Libdex Ltd and a member of its Board of Directors, overseeing the management of the company\'s import, export and logistics business and its growth into new markets.',
+            'duties' => [
+                'Manages the business of Libdex Ltd together with the Chief Executive Officer',
+                'Turns the Board\'s decisions into plans, budgets and targets',
+                'Oversees the performance of the management team and the subsidiaries',
+                'Represents the company with major customers, partners and banks',
+                'Signs board resolutions together with the other directors',
+            ],
         ],
         'ahmed' => [
             'name' => 'Ahmed Omar Nimale',
-            'title' => 'Director',
-            'short' => 'Director',
-            'bio' => 'Ahmed Omar Nimale is a Director of Libdex Ltd and sits on the board that oversees the group\'s trading partnerships, compliance and service standards across the Libdex companies.',
+            'title' => 'Executive Director',
+            'short' => 'Executive Director',
+            'sign' => 'Executive Director',
+            'board' => true,
+            'bio' => 'Ahmed Omar Nimale is an Executive Director of Libdex Ltd and a member of its Board of Directors, responsible for the company\'s trading partnerships, compliance and service standards.',
+            'duties' => [
+                'Serves on the Board of Directors of Libdex Ltd',
+                'Leads trading partnerships and key commercial relationships',
+                'Oversees governance, compliance and service standards',
+                'Supports the Chief Executive Officer and the management team',
+                'Signs board resolutions together with the other directors',
+            ],
+        ],
+        'maajid' => [
+            'name' => 'Maajid Abdirahan Ali',
+            'title' => 'Chief Operating Officer',
+            'short' => 'COO',
+            'sign' => 'Chief Operating Officer (COO)',
+            'bio' => 'Maajid Abdirahan Ali is the Chief Operating Officer of Libdex Ltd, responsible for the company\'s daily operations — freight, customs clearance, transport and warehousing — so that every shipment is handled on time and to standard.',
+            'duties' => [
+                'Runs the daily operations of Libdex Ltd',
+                'Oversees freight, customs clearance, transport and warehousing',
+                'Sets operating procedures and service standards',
+                'Coordinates the operations teams and logistics partners',
+                'Reports on operational performance to the Chief Executive Officer',
+            ],
+        ],
+        'amina' => [
+            'name' => 'Amina Ali Omar',
+            'title' => 'Head of Finance',
+            'short' => 'Finance',
+            'sign' => 'Head of Finance',
+            'bio' => 'Amina Ali Omar leads the finance function of Libdex Ltd: budgeting, accounting, payments, financial reporting and relationships with banks.',
+            'duties' => [
+                'Leads budgeting, accounting and financial reporting',
+                'Manages payments, collections and cash flow',
+                'Maintains relationships with banks and auditors',
+                'Ensures tax and financial compliance',
+                'Reports the financial position to the management and the Board',
+            ],
+        ],
+        'zakariye' => [
+            'name' => 'Zakariye Jama Diini',
+            'title' => 'Chief Technology Officer',
+            'short' => 'CTO',
+            'sign' => 'Chief Technology Officer (CTO)',
+            'bio' => 'Zakariye Jama Diini is the Chief Technology Officer of Libdex Ltd, responsible for the company\'s technology, systems and digital services, including the iTrackzen fleet-tracking platform and online shipment tracking.',
+            'duties' => [
+                'Leads technology, systems and digital services',
+                'Oversees the iTrackzen GPS fleet-tracking platform',
+                'Runs the website, customer portal and online tracking',
+                'Protects company data and information security',
+                'Plans new technology that improves service to customers',
+            ],
+        ],
+        'abdalla' => [
+            'name' => 'Abdalla Abdulkadir Hassan',
+            'title' => 'Chief Marketing Officer',
+            'short' => 'CMO — Marketing & Sales',
+            'sign' => 'Chief Marketing Officer (CMO)',
+            'bio' => 'Abdalla Abdulkadir Hassan is the Chief Marketing Officer of Libdex Ltd, leading marketing and sales: winning new customers, growing existing accounts and building the Libdex brand across the region.',
+            'duties' => [
+                'Leads marketing and sales',
+                'Wins new customers and grows existing accounts',
+                'Builds the Libdex brand across the region',
+                'Prepares quotations and commercial proposals with the operations team',
+                'Reports on sales performance to the Chief Executive Officer',
+            ],
+        ],
+        'ikram' => [
+            'name' => 'Ikram Farah',
+            'title' => 'Chief Legal Officer / General Counsel',
+            'short' => 'Chief Legal Officer',
+            'sign' => 'Chief Legal Officer / General Counsel',
+            'bio' => 'Ikram Farah is the Chief Legal Officer and General Counsel of Libdex Ltd, responsible for legal risk, compliance and contracts.',
+            'duties' => [
+                'Manages legal risk for the company',
+                'Oversees regulatory compliance in every country of operation',
+                'Drafts, reviews and negotiates contracts',
+                'Advises the Board and the management on legal matters',
+                'Handles disputes and works with external lawyers',
+            ],
         ],
     ];
     foreach ($list as $k => &$p) {
         $p['key'] = $k;
+        $p['board'] = !empty($p['board']);
         $p['slug'] = slugify($p['name']);
         $p['url'] = 'leadership/' . $p['slug'];
+        $p['title'] = setting("leader_{$k}_title", $p['title']);
         $p['profile'] = setting("leader_{$k}_profile");
         $p['bio'] = setting("leader_{$k}_bio", $p['bio']);
         $p['photo'] = setting("leader_{$k}_photo");
@@ -100,25 +202,16 @@ function leaders(): array
     return $list;
 }
 
+/** Members of the Board of Directors. */
+function board(): array
+{
+    return array_filter(leaders(), fn ($p) => $p['board']);
+}
+
 /** What each role is responsible for at Libdex (shown on the personal pages). */
 function leader_duties(string $key): array
 {
-    if ($key === 'hassan') {
-        return [
-            'Leads the Libdex Group and its day-to-day management',
-            'Sets and carries out the strategy agreed with the Board of Directors',
-            'Oversees Libdex Merchants Ltd (Kenya), Libdex Import and Export Ltd (Ethiopia) and the iTrackzen brand',
-            'Builds partnerships with shipping lines, suppliers, customers and authorities',
-            'Signs official company documents and represents Libdex Ltd',
-        ];
-    }
-    return [
-        'Serves on the Board of Directors of Libdex Ltd',
-        'Approves the group\'s strategy, budgets and major decisions',
-        'Oversees governance, compliance and risk across the Libdex companies',
-        'Supports the Chief Executive Officer and the management team',
-        'Signs board resolutions together with the other directors',
-    ];
+    return leaders()[$key]['duties'] ?? [];
 }
 
 /** Port pictures: an uploaded photo (Admin → Images) first, then the licensed photo in assets/img/photos, then the illustration. */
@@ -150,13 +243,19 @@ function positions(): array
         'Chief Executive Officer (CEO)',
         'Director',
         'Managing Director',
+        'Executive Director',
+        'Chief Operating Officer (COO)',
+        'Chief Technology Officer (CTO)',
+        'Chief Marketing Officer (CMO)',
+        'Chief Legal Officer / General Counsel',
+        'Head of Finance',
+        'Shareholder',
         'Deputy Chief Executive Officer',
         'Chairman of the Board',
         'General Manager',
         'Country Manager — Kenya',
         'Country Manager — Ethiopia',
         'Chief Financial Officer (CFO)',
-        'Chief Operations Officer (COO)',
         'Finance Manager',
         'Operations Manager',
         'Logistics Manager',

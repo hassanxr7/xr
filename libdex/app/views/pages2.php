@@ -323,7 +323,7 @@ function page_careers(): void
         <li><?= icon('check', 18) ?> <span>Real responsibility from day one in a growing regional group.</span></li>
         <li><?= icon('check', 18) ?> <span>Work across borders — Kenya, Ethiopia and the wider region.</span></li>
         <li><?= icon('check', 18) ?> <span>Learn trade, customs, freight and fleet technology (iTrackzen) in one company.</span></li>
-        <li><?= icon('check', 18) ?> <span>Leadership that is close to the work: meet the <a href="<?= e(url('leadership')) ?>">CEO and directors</a>.</span></li>
+        <li><?= icon('check', 18) ?> <span>Leadership that is close to the work, with decisions made quickly.</span></li>
       </ul>
     </div>
     <aside class="aside">
@@ -578,7 +578,7 @@ function page_partners(): void
           <li><?= icon('check', 16) ?> <span>Registered companies in <a href="<?= e(url('kenya')) ?>">Kenya</a> and <a href="<?= e(url('ethiopia')) ?>">Ethiopia</a></span></li>
           <li><?= icon('check', 16) ?> <span>Our own GPS platform, <a href="<?= e(url('itrackzen')) ?>">iTrackzen</a></span></li>
           <li><?= icon('check', 16) ?> <span>Official documents you can <a href="<?= e(url('verify')) ?>">verify online</a></span></li>
-          <li><?= icon('check', 16) ?> <span>Direct access to the <a href="<?= e(url('leadership')) ?>">CEO and directors</a></span></li>
+          <li><?= icon('check', 16) ?> <span>Direct access to senior management</span></li>
         </ul>
       </div>
       <div class="card"><h3>How it works</h3>

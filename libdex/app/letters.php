@@ -97,15 +97,31 @@ function letter_types(): array
             'title' => 'Employment confirmation',
             'group' => 'Human resources',
             'icon' => 'doc',
-            'desc' => 'To whom it may concern — confirms employment (for banks, embassies, landlords).',
-            'fields' => array_merge($person, [
+            'desc' => 'Formal confirmation for visas, banks and embassies — employee, CEO, director or shareholder; salary in figures and words; travel leave; verification block.',
+            'fields' => [
+                ['confirm_as', 'select', 'Confirm the person as', 'Employee', true, confirmation_capacities()],
+                ['issued_for', 'select', 'Issued for', 'General Employment Confirmation', true, ['General Employment Confirmation', 'Visa Application', 'Bank Verification', 'Embassy Submission']],
+                ['addressed_to', 'textarea', 'Addressed to', 'TO WHOM IT MAY CONCERN'],
+                ['person', 'person', 'Staff member (fills the fields below)', ''],
+                ['person_title', 'honorific', 'Title', 'Mr.'],
+                ['person_name', 'text', 'Full name', '', true],
+                ['person_position', 'position', 'Position', '', false, null, ['confirm_as' => ['Employee']]],
+                ['department', 'text', 'Department', '', false, null, ['confirm_as' => ['Employee']]],
+                ['nationality', 'text', 'Nationality (optional)', ''],
                 ['id_number', 'text', 'Passport / ID number (optional)', ''],
-                ['start_date', 'date', 'Employed since', '', true],
-                ['still_employed', 'select', 'Employment status', 'Currently employed', true, ['Currently employed', 'No longer employed']],
-                ['end_date', 'date', 'Last day (if no longer employed)', ''],
-                ['salary', 'text', 'Monthly salary to mention (optional)', ''],
-                ['purpose', 'text', 'Issued for (optional, e.g. a bank account / visa application)', ''],
-            ]),
+                ['start_date', 'date', 'Employment start date / date of appointment', '', true],
+                ['still_employed', 'select', 'Employment status', 'Currently employed', true, ['Currently employed', 'No longer employed'], ['confirm_as' => ['Employee']]],
+                ['end_date', 'date', 'Last day of employment', '', false, null, ['still_employed' => ['No longer employed']]],
+                ['shareholding', 'number', 'Shareholding interest (%) — optional', '', false, null, ['confirm_as' => ['Shareholder', 'Director and Shareholder', 'CEO, Director and Shareholder']]],
+                ['currency', 'select', 'Salary currency', 'USD', true, array_keys(currency_names())],
+                ['salary', 'text', 'Gross monthly salary — amount only, e.g. 1500 (optional)', ''],
+                ['annual', 'select', 'Annual salary', 'Do not mention', true, ['Do not mention', 'Show (12 × monthly salary)', 'Show — I enter the amount']],
+                ['annual_amount', 'text', 'Gross annual salary — amount', '', false, null, ['annual' => ['Show — I enter the amount']]],
+                ['leave_start', 'date', 'Approved leave from (optional)', '', false, null, ['issued_for' => ['Visa Application', 'Embassy Submission']]],
+                ['leave_end', 'date', 'Approved leave until', '', false, null, ['issued_for' => ['Visa Application', 'Embassy Submission']]],
+                ['destination', 'text', 'Travel destination (optional)', '', false, null, ['issued_for' => ['Visa Application', 'Embassy Submission']]],
+                ['extra', 'textarea', 'Additional paragraph (optional)', ''],
+            ],
         ],
         'experience' => [
             'title' => 'Experience / service certificate',
@@ -216,7 +232,7 @@ function letter_types(): array
             'fields' => [
                 ['meeting_date', 'date', 'Date of the meeting', '', true],
                 ['place', 'text', 'Place of the meeting', ''],
-                ['chair', 'select', 'Chaired by', 'Hassan Mohamed Mohamud', true, array_values(array_map(fn ($p) => $p['name'], leaders()))],
+                ['chair', 'select', 'Chaired by', 'Hassan Mohamed Mohamud', true, array_values(array_map(fn ($p) => $p['name'], board()))],
                 ['resolutions', 'textarea', 'Resolutions (one per line)', "THAT the company opens a bank account with ________ Bank.\nTHAT the Chief Executive Officer, Mr. Hassan Mohamed Mohamud, is authorized to sign on behalf of the company.", true],
             ],
         ],
@@ -246,6 +262,81 @@ function letter_types(): array
             ],
         ],
     ];
+}
+
+function confirmation_capacities(): array
+{
+    return ['Employee', 'Chief Executive Officer (CEO)', 'Director', 'Shareholder', 'Director and Shareholder', 'CEO, Director and Shareholder'];
+}
+
+function currency_names(): array
+{
+    return ['USD' => 'United States Dollars', 'EUR' => 'Euros', 'GBP' => 'Pounds Sterling', 'AED' => 'UAE Dirhams', 'KES' => 'Kenya Shillings', 'ETB' => 'Ethiopian Birr', 'SOS' => 'Somali Shillings'];
+}
+
+/** A field with a condition (7th item, e.g. ['confirm_as' => ['Director']]) only counts when the condition is met. */
+function field_active(array $fd, array $f): bool
+{
+    foreach ($fd[6] ?? [] as $other => $values) {
+        if (!in_array((string) ($f[$other] ?? ''), $values, true)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** 1250.5 → "One Thousand Two Hundred Fifty and 50/100". */
+function amount_words(float $amount): string
+{
+    $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    $chunk = function (int $n) use ($ones, $tens): string {
+        $w = [];
+        if ($n >= 100) {
+            $w[] = $ones[intdiv($n, 100)] . ' Hundred';
+            $n %= 100;
+        }
+        if ($n >= 20) {
+            $w[] = $tens[intdiv($n, 10)] . ($n % 10 ? '-' . $ones[$n % 10] : '');
+        } elseif ($n > 0) {
+            $w[] = $ones[$n];
+        }
+        return implode(' ', $w);
+    };
+    $int = (int) floor(round($amount, 2));
+    $cents = (int) round(($amount - $int) * 100);
+    if ($int === 0) {
+        $words = 'Zero';
+    } else {
+        $parts = [];
+        foreach ([1000000000 => 'Billion', 1000000 => 'Million', 1000 => 'Thousand', 1 => ''] as $size => $name) {
+            if ($int >= $size) {
+                $parts[] = trim($chunk(intdiv($int, $size)) . ' ' . $name);
+                $int %= $size;
+            }
+        }
+        $words = implode(' ', $parts);
+    }
+    return $words . ($cents ? ' and ' . str_pad((string) $cents, 2, '0', STR_PAD_LEFT) . '/100' : '');
+}
+
+/** "USD 1,500.00 (One Thousand Five Hundred United States Dollars)"; non-numeric text is used as typed. */
+function money_phrase(string $raw, string $cur): string
+{
+    $num = str_replace([',', ' '], '', preg_replace('~^[A-Za-z$€£]+\s*~', '', trim($raw)));
+    if (!is_numeric($num)) {
+        return '**' . trim($raw) . '**';
+    }
+    $v = (float) $num;
+    return '**' . $cur . ' ' . number_format($v, 2) . '** (' . amount_words($v) . ' ' . (currency_names()[$cur] ?? $cur) . ')';
+}
+
+/** He / She from the title the admin chose; otherwise the person's name. */
+function pronoun(array $f, bool $capital = true): string
+{
+    $t = lf($f, 'person_title');
+    $p = $t === 'Mr.' ? 'he' : (in_array($t, ['Ms.', 'Mrs.'], true) ? 'she' : '');
+    return $p !== '' ? ($capital ? ucfirst($p) : $p) : person_full($f);
 }
 
 /* --------------------------------------------------------------- writing the letter */
@@ -441,22 +532,94 @@ function compose_letter(string $type, array $f, array $entity): array
             break;
 
         case 'employment_confirmation':
-            $current = lf($f, 'still_employed') !== 'No longer employed';
-            $recipientBlock = 'TO WHOM IT MAY CONCERN';
-            $subject = 'CONFIRMATION OF EMPLOYMENT — ' . strtoupper($name);
+            $as = lf($f, 'confirm_as', 'Employee');
+            $isEmp = $as === 'Employee';
+            $current = !$isEmp || lf($f, 'still_employed') !== 'No longer employed';
+            $isDir = str_contains($as, 'Director');
+            $isSh = str_contains($as, 'Shareholder');
+            $isCeo = str_contains($as, 'CEO');
+            $cur = lf($f, 'currency', 'USD');
+            $deptFull = $dept ? (preg_match('~Department|Board|Office|Unit|Division|Team~i', $dept) ? $dept : $dept . ' Department') : '';
+            $recipientBlock = lf($f, 'addressed_to', 'TO WHOM IT MAY CONCERN') ?: 'TO WHOM IT MAY CONCERN';
+            $subject = match ($as) {
+                'Chief Executive Officer (CEO)' => 'CONFIRMATION OF POSITION — CHIEF EXECUTIVE OFFICER',
+                'Director' => 'CONFIRMATION OF DIRECTORSHIP',
+                'Shareholder' => 'CONFIRMATION OF SHAREHOLDING',
+                'Director and Shareholder' => 'CONFIRMATION OF DIRECTORSHIP AND SHAREHOLDING',
+                'CEO, Director and Shareholder' => 'CONFIRMATION OF POSITION, DIRECTORSHIP AND SHAREHOLDING',
+                default => 'CONFIRMATION OF EMPLOYMENT',
+            } . ' — ' . strtoupper($name);
             $closing = 'Yours faithfully';
-            $p[] = 'Dear Sir/Madam,';
-            $idTxt = lf($f, 'id_number') ? ', holder of passport/ID number ' . lf($f, 'id_number') . ',' : '';
-            if ($current) {
-                $p[] = 'This is to confirm that ' . $name . $idTxt . ' is employed by ' . $co . ' as **' . $posDept . '** since **' . ldate(lf($f, 'start_date')) . '** and is currently in the service of the company.';
+            $who = $isEmp ? 'The employee' : pronoun($f);
+
+            // Particulars table
+            $rows = ['Full name' => $name];
+            if (lf($f, 'nationality')) {
+                $rows['Nationality'] = lf($f, 'nationality');
+            }
+            if (lf($f, 'id_number')) {
+                $rows['Passport / ID No.'] = lf($f, 'id_number');
+            }
+            if ($isEmp) {
+                $rows['Position'] = $pos;
+                if ($deptFull) {
+                    $rows['Department'] = $deptFull;
+                }
+                $rows['Date of employment'] = ldate(lf($f, 'start_date'));
+                $rows['Employment status'] = $current ? 'Active — in service' : 'Former employee (until ' . ldate(lf($f, 'end_date')) . ')';
             } else {
-                $p[] = 'This is to confirm that ' . $name . $idTxt . ' was employed by ' . $co . ' as **' . $posDept . '** from **' . ldate(lf($f, 'start_date')) . '** to **' . ldate(lf($f, 'end_date')) . '**.';
+                $rows['Capacity'] = str_replace(['CEO, Director and Shareholder', 'Director and Shareholder'], ['Chief Executive Officer (CEO), Director and Shareholder', 'Director and Shareholder'], $as);
+                $rows[$as === 'Shareholder' ? 'Shareholder since' : 'Date of appointment'] = ldate(lf($f, 'start_date'));
             }
-            if (lf($f, 'salary')) {
-                $p[] = 'The monthly gross salary ' . ($current ? 'is' : 'was') . ' ' . lf($f, 'salary') . '.';
+            if ($isSh && lf($f, 'shareholding') !== '') {
+                $rows['Shareholding Interest'] = rtrim(rtrim(number_format((float) lf($f, 'shareholding'), 2), '0'), '.') . '%';
             }
-            $p[] = 'This letter is issued at the request of the employee' . (lf($f, 'purpose') ? ' for the purpose of ' . rtrim(lf($f, 'purpose'), '.') : '') . ' and does not create any financial obligation or guarantee on the part of the company.';
-            $p[] = 'For verification, please contact us using the details below or verify this letter online with the reference shown.';
+            $rows['Issued for'] = lf($f, 'issued_for', 'General Employment Confirmation');
+
+            $p[] = 'Dear Sir/Madam,';
+            $idTxt = lf($f, 'id_number') ? ', holder of ' . (lf($f, 'nationality') ? lf($f, 'nationality') . ' ' : '') . 'Passport/ID No. ' . lf($f, 'id_number') . ',' : '';
+            $since = ldate(lf($f, 'start_date'));
+            switch ($as) {
+                case 'Chief Executive Officer (CEO)':
+                    $p[] = 'This is to formally confirm that ' . $name . $idTxt . ' serves as the **Chief Executive Officer (CEO)** of ' . $co . ', effective from **' . $since . '**. ' . pronoun($f) . ' leads the day-to-day management of the company and remains actively involved in its strategic operations.';
+                    break;
+                case 'Director':
+                    $p[] = 'This is to formally confirm that ' . $name . $idTxt . ' serves as a **Director** of ' . $co . ', effective from **' . $since . '**. ' . pronoun($f) . ' remains actively involved in the company\'s management and strategic operations.';
+                    break;
+                case 'Shareholder':
+                    $p[] = 'This is to formally confirm that ' . $name . $idTxt . ' is a **shareholder** of ' . $co . ' and has held shares in the company since **' . $since . '**.';
+                    break;
+                case 'Director and Shareholder':
+                    $p[] = 'This is to formally confirm that ' . $name . $idTxt . ' serves as a **Director** of ' . $co . ' and is also a **shareholder** of the company. ' . pronoun($f) . ' remains actively involved in the company\'s management and strategic operations.';
+                    break;
+                case 'CEO, Director and Shareholder':
+                    $p[] = 'This is to formally confirm that ' . $name . $idTxt . ' serves as the **Chief Executive Officer (CEO)** and a **Director** of ' . $co . ', and is also a **shareholder** of the company. ' . pronoun($f) . ' leads the day-to-day management of the company and remains actively involved in its strategic operations.';
+                    break;
+                default:
+                    $p[] = $current
+                        ? 'This is to formally confirm that ' . $name . $idTxt . ' is employed by ' . $co . ' as **' . $pos . '**' . ($deptFull ? ' in the **' . $deptFull . '**' : '') . ', effective from **' . $since . '**. The employee is currently in active service with the company.'
+                        : 'This is to formally confirm that ' . $name . $idTxt . ' was employed by ' . $co . ' as **' . $pos . '**' . ($deptFull ? ' in the **' . $deptFull . '**' : '') . ' from **' . $since . '** to **' . ldate(lf($f, 'end_date')) . '**.';
+            }
+            $p[] = implode("\n", array_map(fn ($k, $v) => '| ' . $k . ' | ' . $v, array_keys($rows), $rows));
+            if (lf($f, 'salary') !== '') {
+                $p[] = $who . ' ' . ($current ? 'receives' : 'received') . ' a gross monthly salary of ' . money_phrase(lf($f, 'salary'), $cur) . '.';
+                $annual = lf($f, 'annual');
+                if (str_starts_with($annual, 'Show (12')) {
+                    $num = (float) str_replace([',', ' '], '', preg_replace('~^[A-Za-z$€£]+\\s*~', '', lf($f, 'salary')));
+                    if ($num > 0) {
+                        $p[] = 'This amounts to a gross annual salary of ' . money_phrase((string) ($num * 12), $cur) . '.';
+                    }
+                } elseif (str_starts_with($annual, 'Show — I enter') && lf($f, 'annual_amount') !== '') {
+                    $p[] = 'The gross annual salary is ' . money_phrase(lf($f, 'annual_amount'), $cur) . '.';
+                }
+            }
+            if (lf($f, 'leave_start') && lf($f, 'leave_end')) {
+                $p[] = $who . ' has been granted approved leave from **' . ldate(lf($f, 'leave_start')) . '** to **' . ldate(lf($f, 'leave_end')) . '** for their planned travel' . (lf($f, 'destination') ? ' to ' . lf($f, 'destination') : '') . ' and is expected to resume their duties upon return.';
+            }
+            if (lf($f, 'extra')) {
+                $p[] = lf($f, 'extra');
+            }
+            $p[] = 'This letter has been issued ' . ($isEmp ? 'at the employee\'s request' : 'at the request of ' . $name) . ' for official purposes. For verification, please contact ' . $co . ' using the official contact details stated on this letter or verify this document using the reference number above.';
             break;
 
         case 'experience':
@@ -560,7 +723,7 @@ function compose_letter(string $type, array $f, array $entity): array
             $recipientBlock = '';
             $subject = 'RESOLUTION OF THE BOARD OF DIRECTORS OF ' . strtoupper($co);
             $closing = '';
-            $directors = array_values(array_map(fn ($l) => $l['name'], leaders()));
+            $directors = array_values(array_map(fn ($l) => $l['name'], board()));
             $p[] = 'Minutes of the meeting of the Board of Directors of ' . $co . ' held on **' . ldate(lf($f, 'meeting_date')) . '**' . (lf($f, 'place') ? ' at ' . lf($f, 'place') : '') . '.';
             $p[] = "**Present:**\n" . implode("\n", array_map(fn ($d) => '- ' . $d . ($d === lf($f, 'chair') ? ' (Chairperson of the meeting)' : ''), $directors));
             $p[] = 'Having confirmed that a quorum was present, the Board of Directors **RESOLVED** as follows:';
