@@ -253,37 +253,46 @@ function letter_types(): array
             'group' => 'Personal',
             'icon' => 'plane',
             'personal' => true,
-            'desc' => 'Your own letter to the visa officer: the purpose of your visit, your work and businesses, how the visit builds your travel record for future visits, and why you will return. Printed on plain paper, without the company letterhead, reference or QR code.',
+            'desc' => 'Your own two-page letter to the visa officer: purpose of the visit, work and companies, approved leave, how you pay, ties at home, travel history and any previous refusal, and your commitment to return. Printed on plain paper, without the company letterhead, reference or QR code.',
             'fields' => [
                 ['person', 'person', 'Applicant — pick from staff (fills the fields below)', ''],
                 ['person_title', 'honorific', 'Title', 'Mr.'],
                 ['person_name', 'text', 'Applicant — full name', '', true],
-                ['person_position', 'position', 'Your current position at the company', '', true],
+                ['person_position', 'position', 'Your position at the company chosen on the right, e.g. Chief Executive Officer (CEO), Director and Shareholder', '', true],
                 ['nationality', 'text', 'Nationality', 'Ethiopian', true],
                 ['id_number', 'text', 'Passport number', '', true],
-                ['dob', 'date', 'Date of birth (optional)', ''],
-                ['residence', 'text', 'Your right to live in Somalia (optional), e.g. Somali residence permit No. 12345, valid until 2028', ''],
-                ['home_address', 'textarea', 'Your home address', "Hodan District\nMogadishu, Somalia", true],
-                ['phone', 'text', 'Your phone number (optional)', ''],
+                ['residence', 'text', 'Your right to live in Somalia (optional), e.g. holder of Somali residence permit No. 12345', ''],
+                ['home_address', 'textarea', 'Your home address', 'Hodan District, Mogadishu, Somalia', true],
+                ['phone', 'text', 'Your phone number(s) (optional)', ''],
                 ['email', 'text', 'Your email (optional)', ''],
                 ['country', 'text', 'Country of travel', 'Canada', true],
                 ['visa_type', 'select', 'Visa applied for', 'Temporary Resident Visa (Visitor Visa)', true, ['Temporary Resident Visa (Visitor Visa)', 'Study Permit', 'Visitor Visa', 'Student Visa']],
-                ['addressed_to', 'textarea', 'Addressed to', "The Visa Officer\nVisa Section\nHigh Commission of Canada", true],
+                ['addressed_to', 'textarea', 'Addressed to', "The Visa Officer\nImmigration, Refugees and Citizenship Canada (IRCC)\nVisa Section, High Commission of Canada", true],
+                ['course', 'text', 'Course', 'English Language Programme', true],
                 ['school', 'text', 'School / institution', '', true],
-                ['school_city', 'text', 'City of the school (optional)', ''],
-                ['course', 'text', 'Course', 'English Language Programme (English as a Second Language)', true],
+                ['school_city', 'text', 'City and province (optional), e.g. Waterloo, Ontario', ''],
                 ['course_start', 'date', 'Course starts', '', true],
                 ['course_end', 'date', 'Course ends', '', true],
-                ['return_date', 'date', 'You return home on or before (optional)', ''],
-                ['new_role', 'text', 'Responsibility the company has given you', "head of the company's operations in Kenya and the wider Horn of Africa region", true],
-                ['appointment_ref', 'text', 'Reference number of the company letter that gives you this role (optional)', ''],
-                ['appointment_date', 'date', 'Date of that company letter (optional)', ''],
+                ['course_reason', 'textarea', 'Why you chose this course', 'I already use English at work, but I need to improve my spoken fluency, listening and confidence in meetings and negotiations. I chose this programme because it is intensive and short: I can make real progress while being away from my work for only a few weeks.', true],
+                ['new_role', 'text', 'Extra responsibility the company has given you (optional)', 'oversee its operations in Kenya and the wider Horn of Africa'],
+                ['appointment_ref', 'text', 'Reference of the company letter that gives you this responsibility (optional)', ''],
+                ['other_companies', 'textarea', 'Other companies — one per line: Position | Company | Country (optional), e.g. Chief Operating Officer (COO), Director and Shareholder | Safeway Service International Group (SSI Group) | Somalia', ''],
+                ['leave_start', 'date', 'Approved leave from (optional)', ''],
+                ['leave_end', 'date', 'Approved leave until', ''],
+                ['work_resume', 'date', 'You resume work on (optional)', ''],
+                ['after_return', 'text', 'Business commitment waiting for you after you return (optional), e.g. sign the new transport contract with … on 25 March 2027', ''],
                 ['funding', 'select', 'Who pays for the course and the stay', 'Myself (personal funds)', true, ['Myself (personal funds)', 'The company (sponsorship)', 'Myself together with the company', 'Do not mention']],
-                ['other_companies', 'textarea', 'Other companies or businesses you own, manage or work with — one per line (optional), e.g. Shareholder, Bakaal Trading Ltd, Mogadishu', ''],
-                ['future_visits', 'select', 'Say that this visit builds your travel record for future visits (tourism and business)', 'Yes', true, ['Yes', 'No']],
-                ['ties', 'textarea', 'More reasons you will return — one per line (optional), e.g. family, home, property', ''],
+                ['income', 'textarea', 'Your income and savings — one per line: Item | Amount (optional), e.g. Monthly salary — Libdex Ltd | USD 2,500', ''],
+                ['costs', 'textarea', 'Estimated cost of the visit — one per line: Item | Amount (optional), e.g. Programme fees | CAD 2,024', ''],
+                ['ties', 'textarea', 'More ties at home — one per line (optional), e.g. I am married and my spouse lives in Mogadishu', ''],
+                ['travel', 'textarea', 'Previous trips abroad — one per line: Place | Dates (optional), e.g. Bali, Indonesia | 18–23 August 2026', ''],
+                ['refused', 'select', 'Have you been refused a visa for this country before?', 'No', true, ['No', 'Yes']],
+                ['refused_when', 'text', 'When were you refused? e.g. July 2026', '', false, null, ['refused' => ['Yes']]],
+                ['refused_why', 'text', 'Main reasons given for the refusal', 'my funds and the temporary nature of my visit', false, null, ['refused' => ['Yes']]],
+                ['return_by', 'date', 'You return home on or before', '', true],
+                ['future_visits', 'select', 'Say that keeping to the visa conditions builds your travel record for future visits (business and tourism)', 'Yes', true, ['Yes', 'No']],
                 ['extra', 'textarea', 'Additional paragraph (optional)', ''],
-                ['enclosures', 'textarea', 'Enclosures — one per line (printed under your signature)', "Copy of my passport\nLetter of acceptance from the school\nEmployment confirmation letter from the company\nCompany letter confirming my new responsibilities\nProof of funds"],
+                ['enclosures', 'textarea', 'Enclosed documents — one per line (printed under your signature)', "Passport and records of previous travel\nLetter of acceptance from the school\nEmployment confirmation letter(s)\nApproved leave and return-to-work letters\nCompany registration, directorship and shareholding documents\nPersonal bank statements and official bank letter\nPayslips and salary records\nProof of residence and legal status in Somalia\nFlight itinerary and accommodation booking"],
             ],
         ],
         'general' => [
@@ -300,6 +309,24 @@ function letter_types(): array
             ],
         ],
     ];
+}
+
+/** "CEO — Libdex Ltd · COO — SSI Group": short roles for the signature of a personal letter. */
+function personal_roles(array $f, string $company): string
+{
+    $short = function (string $pos, string $co): string {
+        $p = preg_match('~\(([A-Z]{2,5})\)~', $pos, $m) ? $m[1] : trim(explode(',', $pos)[0]);
+        $c = preg_match('~\(([A-Za-z0-9 &]{2,20})\)~', $co, $m) ? $m[1] : $co;
+        return trim($p . ($c !== '' ? ' — ' . $c : ''));
+    };
+    $out = [$short(lf($f, 'person_position'), $company)];
+    foreach (preg_split('~\R~', lf($f, 'other_companies')) as $l) {
+        $r = array_map('trim', explode('|', $l));
+        if ($r[0] !== '') {
+            $out[] = $short($r[0], $r[1] ?? '');
+        }
+    }
+    return implode('  ·  ', array_filter($out));
 }
 
 function confirmation_capacities(): array
@@ -784,72 +811,118 @@ function compose_letter(string $type, array $f, array $entity): array
         case 'personal_statement':
             $recipientBlock = lf($f, 'addressed_to');
             $country = lf($f, 'country', 'Canada');
-            $role = rtrim(lf($f, 'new_role'), '.');
-            $subject = 'PURPOSE OF MY VISIT AND COMMITMENT TO RETURN — ' . strtoupper($name);
-            $closing = 'Yours sincerely';
-            $about = $entity['key'] === 'libdex'
-                ? ', an import, export and logistics company with its head office in Mogadishu, Somalia, and registered companies in Kenya and Ethiopia'
-                : ', a member of the Libdex Group of companies, headquartered in Mogadishu, Somalia';
+            $nat = lf($f, 'nationality');
             $home = trim(preg_replace('~\s*\R\s*~', ', ', lf($f, 'home_address')));
-            $others = array_values(array_filter(array_map(fn ($x) => rtrim(trim($x), '.'), preg_split('~\R~', lf($f, 'other_companies')))));
+            $pairs = fn (string $k) => array_values(array_filter(array_map(fn ($l) => array_map('trim', explode('|', $l)), preg_split('~\R~', lf($f, $k))), fn ($r) => $r[0] !== ''));
+            $others = $pairs('other_companies');
+            $income = $pairs('income');
+            $costs = $pairs('costs');
+            $trips = $pairs('travel');
+            $refused = lf($f, 'refused') === 'Yes';
             $future = lf($f, 'future_visits', 'Yes') === 'Yes';
+            $fund = lf($f, 'funding');
+            $subject = 'PURPOSE OF VISIT' . ($fund !== 'Do not mention' ? ', FINANCIAL CAPACITY' : '') . ' AND COMMITMENT TO RETURN — ' . strtoupper(lf($f, 'visa_type')) . ' APPLICATION';
+            $closing = 'Yours sincerely';
             $n = 0;
             $h = function (string $t) use (&$n): string {
                 return '## ' . (++$n) . '. ' . $t;
             };
+            $table = fn (array $rows) => implode("\n", array_map(fn ($r) => '| ' . $r[0] . ' | ' . ($r[1] ?? ''), $rows));
 
             $p[] = 'Dear Visa Officer,';
-            $nat = lf($f, 'nationality');
-            $p[] = 'I, ' . $name . ', ' . (preg_match('~^[AEIOU]~i', $nat) ? 'an ' : 'a ') . $nat . ' national holding Passport No. **' . lf($f, 'id_number') . '**'
-                . (lf($f, 'dob') ? ', born on ' . ldate(lf($f, 'dob')) : '')
-                . ', respectfully submit this letter in support of my application for a **' . lf($f, 'visa_type') . '** to ' . $country
-                . '. Below I explain the purpose of my visit and why I will return home when it ends.';
+            $p[] = 'I, **' . lf($f, 'person_name') . '**, ' . (preg_match('~^[AEIOU]~i', $nat) ? 'an ' : 'a ') . $nat . ' national holding Passport No. **' . lf($f, 'id_number') . '** and residing in ' . $home
+                . ', respectfully submit this letter in support of my application for a ' . lf($f, 'visa_type') . '. It explains the purpose of my visit'
+                . ($fund !== 'Do not mention' ? ', how I will pay for it' : '') . ', my ties to Somalia and why I will return on time.';
 
+            // 1. purpose
             $p[] = $h('Purpose of my visit');
-            $p[] = 'I plan to attend a short-term **' . lf($f, 'course') . '** at **' . lf($f, 'school') . '**'
-                . (lf($f, 'school_city') ? ' in ' . lf($f, 'school_city') : '')
-                . ', from **' . ldate(lf($f, 'course_start')) . '** to **' . ldate(lf($f, 'course_end')) . '**.'
-                . ($future ? ' Outside class hours, I also look forward to getting to know ' . $country . ' as a visitor.' : '');
+            $start = lf($f, 'course_start');
+            $end = lf($f, 'course_end');
+            $short = $start && $end && strtotime($end) <= strtotime($start . ' +6 months');
+            $p[] = 'I will attend the **' . lf($f, 'course') . '** at **' . lf($f, 'school') . (lf($f, 'school_city') ? ', ' . lf($f, 'school_city') : '') . '**, from **' . ldate($start) . ' to ' . ldate($end) . '**.'
+                . ($short && stripos(lf($f, 'visa_type'), 'visitor') !== false ? ' As the programme lasts less than six months, I am applying as a visitor.' : '');
+            $p[] = 'My work requires me to deal in English with international partners, suppliers, banks and government authorities. ' . rtrim(lf($f, 'course_reason'), '.') . '.'
+                . ($future ? ' Outside class hours I plan only limited sightseeing.' : '') . ' My letter of acceptance and travel bookings are enclosed.';
 
-            $p[] = $h('My work and business in Somalia and the region');
+            // 2. work and companies
+            $p[] = $h(count($others) ? 'My work and businesses' : 'My work');
+            $about = $entity['key'] === 'libdex'
+                ? ', an import, export and logistics company headquartered in Mogadishu with registered business interests in Kenya and Ethiopia'
+                : ', a member of the Libdex Group of companies, headquartered in Mogadishu, Somalia';
             $ref = lf($f, 'appointment_ref');
-            $p[] = 'I currently serve as **' . $pos . '** of ' . $co . $about . '. As part of the company\'s growth in the Horn of Africa, ' . $co . ' has entrusted me with the responsibility of serving as **' . $role . '**'
-                . ($ref ? ', as set out in the company letter Ref. **' . $ref . '**' . (lf($f, 'appointment_date') ? ' dated ' . ldate(lf($f, 'appointment_date')) : '') : '')
-                . '.';
-            if ($others) {
-                $p[] = "In addition to my role at " . $co . ", I am involved in the following businesses:\n" . implode("\n", array_map(fn ($x) => '- ' . $x, $others));
+            $p[] = 'I am **' . $pos . ' of ' . $co . '**' . $about . '.'
+                . (lf($f, 'new_role') ? ' Under the company\'s regional plan, I have also been entrusted to ' . rtrim(lf($f, 'new_role'), '.') . ($ref ? ' (company letter Ref. ' . $ref . ')' : '') . '.' : '');
+            $company = fn ($o) => $o[1] ?? '';
+            if (count($others) === 1) {
+                $o = $others[0];
+                $p[] = 'I am also **' . $o[0] . ' of ' . $company($o) . '**' . (!empty($o[2]) ? ', ' . $o[2] : '') . '. Both companies depend on my direct involvement. Employment letters, company registration certificates and evidence of my positions and shareholdings are enclosed.';
+            } elseif ($others) {
+                $p[] = "I also hold the following positions:\n" . implode("\n", array_map(fn ($o) => '- **' . $o[0] . '** — ' . $company($o) . (!empty($o[2]) ? ', ' . $o[2] : ''), $others));
+                $p[] = 'These companies depend on my direct involvement. Employment letters, company registration certificates and evidence of my positions and shareholdings are enclosed.';
+            } else {
+                $p[] = 'The company depends on my direct involvement. My employment letter and supporting company documents are enclosed.';
             }
-            $p[] = 'My work requires me to deal with international partners, suppliers, banks and government authorities, to negotiate contracts and to prepare reports and official correspondence — most of it in English. Improving my English to a professional level within a short period is therefore essential. The programme will strengthen my communication, business writing and negotiation skills, which will benefit my own development and the businesses I am responsible for.';
 
-            if ($future) {
-                $p[] = $h('A step towards future visits');
-                $p[] = 'For me this visit is more than a study trip. By respecting every condition of my visa and returning home on time, I wish to build a good travel record, so that I may visit ' . $country . ' again in the future — as a tourist, and on business with partners of my companies.';
+            // 3. leave
+            if (lf($f, 'leave_start') && lf($f, 'leave_end')) {
+                $p[] = $h('Approved leave and return to work');
+                $p[] = 'I have been granted official leave from **' . ldate(lf($f, 'leave_start')) . ' to ' . ldate(lf($f, 'leave_end')) . '**. Temporary arrangements are in place during my absence'
+                    . (lf($f, 'work_resume') ? ', and I am expected to resume my duties on **' . ldate(lf($f, 'work_resume')) . '**' : '')
+                    . (lf($f, 'after_return') ? ', when I am scheduled to ' . rtrim(lf($f, 'after_return'), '.') : '')
+                    . '. Letters confirming my leave and my return date are enclosed.';
             }
 
-            $p[] = $h('My commitment to return');
-            $p[] = 'I do not intend to seek employment in ' . $country . ' or to remain there beyond the period authorised on my visa. On completion of the course, I will return to Somalia'
-                . (lf($f, 'return_date') ? ' on or before **' . ldate(lf($f, 'return_date')) . '**' : '')
-                . ', where I live, to resume my duties. My reasons for returning are clear and strong:';
-            $ties = [
-                'My permanent home is in ' . ($home ?: 'Somalia') . (lf($f, 'residence') ? ', where I live legally as the ' . preg_replace('~^(the|a|an)\s+~i', '', rtrim(lf($f, 'residence'), '.')) : '') . '.',
-                'My position as ' . $pos . ' of ' . $co . ', which expects me to lead its operations in Somalia and Kenya on my return.',
-            ];
-            if ($others) {
-                $ties[] = 'My other businesses, listed above, need my direct involvement at home.';
+            // 4. money
+            if ($fund !== 'Do not mention' || $income || $costs) {
+                $p[] = $h('How I will pay for the visit');
+                $p[] = match ($fund) {
+                    'The company (sponsorship)' => $co . ' will pay the cost of my tuition, travel and stay, as this training is directly connected to my responsibilities with the company.',
+                    'Myself together with the company' => 'The cost of my tuition, travel and stay will be covered by my own income and savings together with the support of ' . $co . '.',
+                    'Do not mention' => '',
+                    default => 'I will pay the entire cost of the visit myself, from my own income and savings.',
+                };
+                if ($income) {
+                    $p[] = '**My income and savings:**';
+                    $p[] = $table($income);
+                }
+                if ($costs) {
+                    $p[] = '**Estimated cost of the visit:**';
+                    $p[] = $table($costs);
+                }
+                $p[] = ($fund === 'Do not mention' ? '' : 'My funds cover the full cost while I continue to meet my obligations at home. ')
+                    . 'I will not work in ' . $country . ' or need support from anyone there. Bank statements and salary records are enclosed.';
             }
+
+            // 5. ties
+            $p[] = $h('My ties to Somalia');
+            $ties = ['My home in ' . ($home ?: 'Somalia') . (lf($f, 'residence') ? ', where I live legally as the ' . preg_replace('~^(the|a|an)\s+~i', '', rtrim(lf($f, 'residence'), '.')) : '') . '.'];
+            $ties[] = 'My position at ' . $co . ($others ? ' and my positions in my other companies' : '') . '.';
             foreach (array_filter(array_map('trim', preg_split('~\R~', lf($f, 'ties')))) as $t) {
                 $ties[] = rtrim($t, '.') . '.';
             }
-            $p[count($p) - 1] .= "\n" . implode("\n", array_map(fn ($t) => '- ' . $t, $ties));
+            $ties[] = 'My ongoing financial, contractual and business commitments in Somalia and the region.';
+            $p[] = "My life, family and work are in Somalia and the region. I will return because of:\n" . implode("\n", array_map(fn ($t) => '- ' . $t, $ties));
+
+            // 6. travel history / previous refusal
+            if ($trips || $refused) {
+                $p[] = $h($trips && $refused ? 'Travel history and previous application' : ($trips ? 'Travel history' : 'Previous application'));
+                if ($trips) {
+                    $p[] = "My recent travel abroad:\n" . implode("\n", array_map(fn ($t) => '- ' . $t[0] . (!empty($t[1]) ? ' (' . $t[1] . ')' : ''), $trips))
+                        . "\nOn each trip I returned home as planned. Passport stamps, visas and itineraries are enclosed.";
+                }
+                if ($refused) {
+                    $p[] = 'My previous application for a ' . $country . ' visa was refused' . (lf($f, 'refused_when') ? ' in **' . lf($f, 'refused_when') . '**' : '')
+                        . (lf($f, 'refused_why') ? ', mainly over ' . rtrim(lf($f, 'refused_why'), '.') : '')
+                        . '. This application answers those points directly with new and verifiable evidence, listed at the end of this letter.';
+                }
+            }
+
+            // 7. return
+            $p[] = $h('My commitment to return');
+            $p[] = 'My visit is temporary and limited to this programme. After the course ends on ' . ldate($end) . ', I will leave ' . $country . ' and **return to Somalia on or before ' . ldate(lf($f, 'return_by')) . '** to resume my duties, my business commitments and my family responsibilities. I will not work, study beyond this programme or stay beyond my authorised period, and I will respect every condition of my visa.'
+                . ($future ? ' This matters to me: I hope to visit ' . $country . ' again in the future for business and tourism, and a good travel record is essential for that.' : '');
             $p[] = lf($f, 'extra');
-            $fund = match (lf($f, 'funding')) {
-                'Myself (personal funds)' => 'I will cover the cost of my tuition, travel and stay in ' . $country . ' from my own funds. ',
-                'The company (sponsorship)' => $co . ' will sponsor the cost of my tuition, travel and stay, as this training is directly connected to my responsibilities with the company. ',
-                'Myself together with the company' => 'The cost of my tuition, travel and stay will be covered by my own funds together with the support of ' . $co . '. ',
-                default => '',
-            };
-            $contact = implode(' or ', array_filter([lf($f, 'phone'), lf($f, 'email')]));
-            $p[] = $fund . 'I respectfully request you to consider my application favourably. Should you require any further information, please do not hesitate to contact me' . ($contact ? ' on ' . $contact : '') . '.';
+            $p[] = 'All information in this letter is true and supported by the enclosed documents. I respectfully request your favourable consideration of my application and remain available to provide any further information.';
             break;
 
         case 'general':

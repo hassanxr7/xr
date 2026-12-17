@@ -144,3 +144,6 @@ table.particulars{width:100%;border-collapse:collapse;margin:2px 0 10px;font-siz
 .body h3.sec{font-size:10.2pt;margin:7px 0 2px;color:#0a1f3c}
 @media print{.personal .sheet{padding-top:0;padding-bottom:0;min-height:0}}
 .pl-end{page-break-inside:avoid;break-inside:avoid}
+.personal table.particulars{margin:2px 0 7px;font-size:9pt}
+.personal .particulars th{white-space:normal;width:30%}
+.personal .particulars td{width:20%;text-align:right;white-space:nowrap}

@@ -87,11 +87,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!empty($types[$type]['personal'])) {
             // a personal letter is signed by the applicant, not by the company
-            $common['signer_name'] = person_full($f);
+            $common['signer_name'] = trim($f['person_name'] ?? ''); // your own name, without Mr./Ms.
             $common['signer_title'] = $f['person_position'] ?? '';
             $common['second_signer_name'] = $common['second_signer_title'] = $common['cc'] = '';
             if (($f['course_start'] ?? '') !== '' && ($f['course_end'] ?? '') !== '' && $f['course_end'] < $f['course_start']) {
                 $missing[] = 'a course end date after the start date';
+            }
+            if (($f['leave_start'] ?? '') !== '' xor ($f['leave_end'] ?? '') !== '') {
+                $missing[] = 'both leave dates (from and until)';
+            }
+            if (($f['return_by'] ?? '') !== '' && ($f['course_end'] ?? '') !== '' && $f['return_by'] < $f['course_end']) {
+                $missing[] = 'a return date after the course ends';
             }
         }
         if ($type !== 'board_resolution' && ($common['signer_name'] === '' || $common['signer_title'] === '')) {

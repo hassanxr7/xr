@@ -56,7 +56,7 @@ if ($personal):
     <div class="sig-line"></div>
     <strong><?= e($l['signer_name']) ?></strong>
     <?php if (!empty($f['id_number'])): ?><span>Passport No. <?= e($f['id_number']) ?></span><?php endif; ?>
-    <?php if ($l['signer_title'] !== ''): ?><span><?= e($l['signer_title']) ?>, <?= e($en['name']) ?></span><?php endif; ?>
+    <?php if ($l['signer_title'] !== ''): ?><span><?= e(personal_roles($f, $en['name'])) ?></span><?php endif; ?>
   </div>
   <?php if ($encl): ?><div class="pl-encl"><strong>Enclosures:</strong><ol><?php foreach ($encl as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ol></div><?php endif; ?>
   </div>
