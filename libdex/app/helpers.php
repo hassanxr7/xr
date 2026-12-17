@@ -160,7 +160,20 @@ function settings_all(): array
 function setting(string $key, $default = '')
 {
     $all = settings_all();
-    return (isset($all[$key]) && $all[$key] !== '') ? $all[$key] : $default;
+    if (isset($all[$key]) && $all[$key] !== '') {
+        return $all[$key];
+    }
+    return ($default === '' && isset(setting_defaults()[$key])) ? setting_defaults()[$key] : $default;
+}
+
+/** Company facts used when the admin has not entered anything else (Libdex Ltd, Mogadishu, Somalia). */
+function setting_defaults(): array
+{
+    return [
+        'hq_country' => 'Somalia',
+        'hq_address' => "Caananuug Tower, Floor 8, Unit B-8\nTaleex Road, Hodan District\nMogadishu",
+        'contact_phone' => '+252 61 302 5084',
+    ];
 }
 
 function set_setting(string $key, string $value): void

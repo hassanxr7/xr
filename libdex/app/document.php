@@ -48,7 +48,7 @@ function doc_letterhead(array $en, array $meta = []): void
 <?php
 }
 
-function doc_footer(array $en, string $verifyCode = ''): void
+function doc_footer(array $en, string $verifyCode = '', bool $verifyLater = false): void
 {
     $bits = [];
     if ($en['reg_no']) {
@@ -57,14 +57,24 @@ function doc_footer(array $en, string $verifyCode = ''): void
     if ($en['tax_id']) {
         $bits[] = ($en['key'] === 'merchants' ? 'KRA PIN ' : ($en['key'] === 'ethiopia' ? 'TIN ' : 'Tax No. ')) . $en['tax_id'];
     }
+    $isHq = $en['key'] === 'libdex';
+    $addr = $en['address'] ?: ($isHq ? setting('hq_address') : '');
+    $addr = trim(preg_replace('~\R~', ', ', $addr));
+    if ($addr !== '' && $en['country'] && !str_contains($addr, $en['country'])) {
+        $addr .= ', ' . $en['country'];
+    }
+    $phone = $en['phone'] ?: setting('contact_phone');
+    $contact = array_filter([$addr, $phone ? 'Tel ' . $phone : '', $en['email'] ?: contact_email(), 'www.libdexltd.com']);
     ?>
   <footer class="doc-foot">
     <div class="df-text">
       <strong><?= e($en['name']) ?></strong><?= $en['country'] ? ' · Registered in ' . e($en['country']) : '' ?><?= $bits ? ' · ' . e(implode(' · ', $bits)) : '' ?><br>
-      Libdex Group: Libdex Ltd · Libdex Merchants Ltd (Kenya) · Libdex Import and Export Ltd (Ethiopia) · iTrackzen
-      <?php if ($verifyCode): ?><br><span class="df-verify">Verify this document at <strong><?= e(preg_replace('~^https?://~', '', abs_url('verify'))) ?></strong> · Code <strong><?= e($verifyCode) ?></strong></span><?php endif; ?>
+      <?php if ($isHq): ?><?= e(implode(' · ', $contact)) ?>
+      <?php else: ?>Libdex Group: Libdex Ltd · Libdex Merchants Ltd (Kenya) · Libdex Import and Export Ltd (Ethiopia) · iTrackzen<?php endif; ?>
+      <?php if ($verifyCode): ?><br><span class="df-verify">Verify this document: scan the QR code or go to <strong><?= e(preg_replace('~^https?://~', '', abs_url('verify'))) ?></strong> · Code <strong><?= e($verifyCode) ?></strong></span><?php endif; ?>
     </div>
-    <?php if ($verifyCode): ?><div class="qr" data-qr="<?= e(abs_url('verify') . '?code=' . rawurlencode($verifyCode)) ?>"></div><?php endif; ?>
+    <?php if ($verifyCode): ?><div class="qr-box"><div class="qr" data-qr="<?= e(abs_url('verify') . '?code=' . rawurlencode($verifyCode)) ?>"></div><span>Scan to verify</span></div>
+    <?php elseif ($verifyLater): ?><div class="qr-box qr-later no-print"><div class="qr"></div><span>QR code is added when the letter is issued</span></div><?php endif; ?>
   </footer>
 <?php
 }

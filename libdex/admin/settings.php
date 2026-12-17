@@ -108,10 +108,10 @@ admin_header('Website & company', 'settings');
 <?php if ($tab === 'general'): ?>
   <div class="form-grid">
     <?= f_text('contact_email', 'Public email', $s('contact_email', 'info@libdexltd.com'), ['type' => 'email']) ?>
-    <?= f_text('contact_phone', 'Main phone number', $s('contact_phone'), ['placeholder' => '+254 …']) ?>
-    <?= f_text('whatsapp', 'WhatsApp number (shows a WhatsApp button)', $s('whatsapp'), ['placeholder' => '+254 …']) ?>
+    <?= f_text('contact_phone', 'Main phone number', $s('contact_phone'), ['placeholder' => '+252 61 302 5084']) ?>
+    <?= f_text('whatsapp', 'WhatsApp number (shows a WhatsApp button)', $s('whatsapp'), ['placeholder' => '+252 61 302 5084']) ?>
     <?= f_text('hours', 'Opening hours', $s('hours'), ['placeholder' => 'Mon–Fri 8:00–17:00, Sat 9:00–13:00']) ?>
-    <?= f_text('hq_country', 'Head office country (Libdex Ltd)', $s('hq_country'), ['help' => 'Leave empty to show only Kenya and Ethiopia.']) ?>
+    <?= f_text('hq_country', 'Head office country (Libdex Ltd)', $s('hq_country'), ['help' => 'Libdex Ltd is registered in Somalia (Mogadishu).']) ?>
     <?= f_select('timezone', 'Time zone', ['Africa/Nairobi' => 'East Africa (Nairobi, Addis Ababa, Mogadishu)', 'Asia/Dubai' => 'Gulf (Dubai)', 'Europe/London' => 'London', 'UTC' => 'UTC'], $s('timezone', 'Africa/Nairobi')) ?>
     <?= f_area('hq_address', 'Head office address', $s('hq_address'), ['rows' => 3, 'class' => 'full']) ?>
   </div>

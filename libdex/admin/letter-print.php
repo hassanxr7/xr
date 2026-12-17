@@ -61,5 +61,5 @@ if ($l['type'] === 'memo'): ?>
 <?php if (trim($l['cc']) !== ''): ?><div class="cc"><strong>cc:</strong>
 <?= e($l['cc']) ?></div><?php endif; ?>
 <?php
-doc_footer($en, $l['status'] === 'draft' ? '' : $l['verify_code']);
+doc_footer($en, $l['status'] === 'draft' ? '' : $l['verify_code'], $l['status'] === 'draft');
 doc_close();

@@ -98,7 +98,9 @@ function schema_organization(): array
         ]];
     }
     if (setting('hq_address') || setting('hq_country')) {
-        $org['address'] = array_filter(['@type' => 'PostalAddress', 'streetAddress' => setting('hq_address') ?: null, 'addressCountry' => setting('hq_country') ?: null]);
+        $lines = array_values(array_filter(array_map('trim', preg_split('~\R~', (string) setting('hq_address')))));
+        $city = count($lines) > 1 ? array_pop($lines) : null;
+        $org['address'] = array_filter(['@type' => 'PostalAddress', 'streetAddress' => $lines ? implode(', ', $lines) : null, 'addressLocality' => $city, 'addressCountry' => country_code((string) setting('hq_country')) ?: (setting('hq_country') ?: null)]);
     }
     if ($n = setting('entity_libdex_reg_no')) {
         $org['identifier'] = $n;
