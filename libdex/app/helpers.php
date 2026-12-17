@@ -325,6 +325,11 @@ function paragraphs(string $text): string
     $out = '';
     foreach (preg_split("~\R{2,}~", trim($text)) as $block) {
         $lines = preg_split("~\R~", trim($block));
+        if (count($lines) === 1 && str_starts_with($lines[0], '## ')) {
+            // "## Heading" on its own: a small section heading inside the letter
+            $out .= '<h3 class="sec">' . inline_fmt(substr($lines[0], 3)) . '</h3>';
+            continue;
+        }
         if (count(array_filter($lines, fn ($l) => str_starts_with(trim($l), '|'))) === count($lines)) {
             // "| Label | Value" lines: a two-column particulars table
             // shown two pairs per row so a long list still fits one A4 page

@@ -29,16 +29,28 @@ if ($l['status'] !== 'issued') {
 if ($personal):
     // the applicant's own letter: plain paper, their name and address on top, no company letterhead, ref or QR
     $contact = array_filter([$f['phone'] ?? '', $f['email'] ?? '']); ?>
+  <style>@page{margin:11mm 0 10mm}</style>
   <header class="pl-head">
     <strong><?= e($l['signer_name']) ?></strong>
     <span><?= e(trim(preg_replace('~\s*\R\s*~', ', ', $f['home_address'] ?? ''))) ?></span>
     <?php if ($contact): ?><span><?= e(implode(' · ', $contact)) ?></span><?php endif; ?>
   </header>
-  <div class="pl-date"><?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></div>
-  <?php if (trim($l['recipient_block']) !== ''): ?><div class="recipient"><?= e($l['recipient_block']) ?></div><?php endif; ?>
+  <div class="pl-to">
+    <div class="recipient"><?= e($l['recipient_block']) ?></div>
+    <div class="pl-date"><?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></div>
+  </div>
   <?php if ($l['subject'] !== ''): ?><div class="subject">RE: <?= e($l['subject']) ?></div><?php endif; ?>
-  <div class="body"><?= paragraphs($l['body']) ?></div>
+  <?php
+    // the last paragraph stays with the closing and signature, so a second page never holds only a signature
+    $blocks = preg_split('~\R{2,}~', trim($l['body']));
+    $last = count($blocks) > 1 ? array_pop($blocks) : '';
+  ?>
+  <div class="body"><?= paragraphs(implode("\n\n", $blocks)) ?></div>
+  <div class="pl-end">
+  <?php if ($last !== ''): ?><div class="body"><?= paragraphs($last) ?></div><?php endif; ?>
   <p class="closing"><?= e($f['closing'] ?? 'Yours sincerely') ?>,</p>
+  <?php $encl = array_filter(array_map('trim', preg_split('~\R~', (string) ($f['enclosures'] ?? '')))); ?>
+  <div class="pl-tail">
   <div class="pl-sign">
     <div class="pl-space"></div>
     <div class="sig-line"></div>
@@ -46,8 +58,9 @@ if ($personal):
     <?php if (!empty($f['id_number'])): ?><span>Passport No. <?= e($f['id_number']) ?></span><?php endif; ?>
     <?php if ($l['signer_title'] !== ''): ?><span><?= e($l['signer_title']) ?>, <?= e($en['name']) ?></span><?php endif; ?>
   </div>
-  <?php $encl = array_filter(array_map('trim', preg_split('~\R~', (string) ($f['enclosures'] ?? '')))); ?>
   <?php if ($encl): ?><div class="pl-encl"><strong>Enclosures:</strong><ol><?php foreach ($encl as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ol></div><?php endif; ?>
+  </div>
+  </div>
 <?php
     doc_close();
     return;

@@ -124,18 +124,23 @@ table.particulars{width:100%;border-collapse:collapse;margin:2px 0 10px;font-siz
 @media print{.guides .ab-stamp{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 /* personal letters (the applicant's own letter on plain paper) */
-.personal .sheet{padding:13mm 19mm 10mm;font-size:10pt;line-height:1.43}
+.personal .sheet{padding:10mm 19mm 7mm;font-size:9.8pt;line-height:1.38}
 .pl-head{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-size:9.6pt;color:#26324a;line-height:1.45;border-bottom:1.5px solid #0a1f3c;padding-bottom:6px;margin-bottom:10px}
 .pl-head strong{font-size:13pt;color:#0a1f3c;letter-spacing:.02em}
-.pl-date{margin-bottom:10px}
+.pl-to{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.pl-date{white-space:nowrap}
 .personal .recipient{margin-bottom:10px;line-height:1.4}
 .personal .subject{margin:2px 0 10px}
 .personal .body p{margin:0 0 7px}
 .personal .body li{margin-bottom:1px}
 .personal .body ul{margin:0 0 7px}
-.personal .closing{margin:8px 0 0}
+.personal .closing{margin:8px 0 0;page-break-after:avoid;break-after:avoid}
 .pl-sign{display:flex;flex-direction:column;page-break-inside:avoid}
-.pl-space{height:36px}
+.pl-space{height:28px}
 .pl-sign span{font-size:9.6pt;color:#3b4a63}
-.pl-encl{margin-top:10px;font-size:9pt;color:#26324a;page-break-inside:avoid}
-.pl-encl ol{margin:2px 0 0;padding-left:18px;columns:2;column-gap:24px}
+.pl-tail{display:flex;gap:28px;align-items:flex-end;justify-content:space-between;page-break-inside:avoid}
+.pl-encl{font-size:8.8pt;color:#26324a;max-width:58%}
+.pl-encl ol{margin:2px 0 0;padding-left:18px}
+.body h3.sec{font-size:10.2pt;margin:7px 0 2px;color:#0a1f3c}
+@media print{.personal .sheet{padding-top:0;padding-bottom:0;min-height:0}}
+.pl-end{page-break-inside:avoid;break-inside:avoid}
