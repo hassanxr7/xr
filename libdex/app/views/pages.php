@@ -1009,7 +1009,7 @@ function page_verify(string $code = ''): void
         if (!throttle('verify', 40, 600)) {
             $limited = true;
         } else {
-            $letter = row("SELECT * FROM letters WHERE (verify_code = ? OR UPPER(REPLACE(ref, '/', '-')) = ?) AND status IN ('issued','revoked')", [$code, str_replace('/', '-', $code)]);
+            $letter = row("SELECT * FROM letters WHERE (verify_code = ? OR UPPER(REPLACE(ref, '/', '-')) = ?) AND status IN ('issued','revoked') AND type <> 'personal_statement'", [$code, str_replace('/', '-', $code)]);
         }
     }
     page_header([

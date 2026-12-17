@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 define('APP', true);
-define('APP_VERSION', '1.2.1');
+define('APP_VERSION', '1.2.2');
 define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', __DIR__);
 define('STORAGE_PATH', APP_PATH . '/storage');

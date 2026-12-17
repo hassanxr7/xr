@@ -117,6 +117,25 @@ table.particulars{width:100%;border-collapse:collapse;margin:2px 0 10px;font-siz
 .ab-sign th,.ab-sign td{vertical-align:bottom}
 .ab-sign th,.ab-sign td{padding-top:22px}
 .ab-line{display:block;width:70mm;border-bottom:1px solid #111c2e;height:1px}
-.ab-stamp{flex:none;width:28mm;height:28mm;border-radius:50%;border:1.5px dashed #b8c7dd;display:flex;align-items:center;justify-content:center;text-align:center}
-.ab-stamp span{font-size:7pt;color:#9fb2cf;text-transform:uppercase;letter-spacing:.08em}
-@media print{.ab-stamp{border-color:#d6deea}.ab-stamp span{color:#c3cede}}
+/* empty space kept for the physical stamp: nothing is printed there unless guides are switched on */
+.ab-stamp{flex:none;width:28mm;height:28mm;border-radius:50%;border:1.5px dashed transparent;display:flex;align-items:center;justify-content:center;text-align:center}
+.ab-stamp span{font-size:7pt;color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.guides .ab-stamp{border-color:#9fb2cf}.guides .ab-stamp span{color:#9fb2cf}
+@media print{.guides .ab-stamp{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* personal letters (the applicant's own letter on plain paper) */
+.personal .sheet{padding:13mm 19mm 10mm;font-size:10pt;line-height:1.43}
+.pl-head{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-size:9.6pt;color:#26324a;line-height:1.45;border-bottom:1.5px solid #0a1f3c;padding-bottom:6px;margin-bottom:10px}
+.pl-head strong{font-size:13pt;color:#0a1f3c;letter-spacing:.02em}
+.pl-date{margin-bottom:10px}
+.personal .recipient{margin-bottom:10px;line-height:1.4}
+.personal .subject{margin:2px 0 10px}
+.personal .body p{margin:0 0 7px}
+.personal .body li{margin-bottom:1px}
+.personal .body ul{margin:0 0 7px}
+.personal .closing{margin:8px 0 0}
+.pl-sign{display:flex;flex-direction:column;page-break-inside:avoid}
+.pl-space{height:36px}
+.pl-sign span{font-size:9.6pt;color:#3b4a63}
+.pl-encl{margin-top:10px;font-size:9pt;color:#26324a;page-break-inside:avoid}
+.pl-encl ol{margin:2px 0 0;padding-left:18px;columns:2;column-gap:24px}

@@ -17,14 +17,41 @@ if (!$embed) {
     audit('letter.print', $l['ref']);
 }
 
-doc_open($l['ref'] . ' — ' . letter_type_title($l['type']), [
-    'class' => $l['type'] === 'employment_confirmation' ? 'formal' : '',
+$personal = !empty(letter_types()[$l['type']]['personal']);
+doc_open(($personal ? '' : $l['ref'] . ' — ') . letter_type_title($l['type']), [
+    'class' => $l['type'] === 'employment_confirmation' ? 'formal' : ($personal ? 'personal' : ''),
     'letterhead' => $lh, 'guides' => $guides, 'embed' => $embed,
     'back' => url('admin/letter.php?id=' . $l['id']), 'keep' => ['id' => $l['id']],
 ]);
 if ($l['status'] !== 'issued') {
     echo '<div class="draft-mark' . ($l['status'] === 'revoked' ? ' revoked-mark' : '') . '"><span>' . ($l['status'] === 'revoked' ? 'REVOKED' : 'DRAFT') . '</span></div>';
 }
+if ($personal):
+    // the applicant's own letter: plain paper, their name and address on top, no company letterhead, ref or QR
+    $contact = array_filter([$f['phone'] ?? '', $f['email'] ?? '']); ?>
+  <header class="pl-head">
+    <strong><?= e($l['signer_name']) ?></strong>
+    <span><?= e(trim(preg_replace('~\s*\R\s*~', ', ', $f['home_address'] ?? ''))) ?></span>
+    <?php if ($contact): ?><span><?= e(implode(' · ', $contact)) ?></span><?php endif; ?>
+  </header>
+  <div class="pl-date"><?= e(fmt_date($l['letter_date'], 'jS F Y')) ?></div>
+  <?php if (trim($l['recipient_block']) !== ''): ?><div class="recipient"><?= e($l['recipient_block']) ?></div><?php endif; ?>
+  <?php if ($l['subject'] !== ''): ?><div class="subject">RE: <?= e($l['subject']) ?></div><?php endif; ?>
+  <div class="body"><?= paragraphs($l['body']) ?></div>
+  <p class="closing"><?= e($f['closing'] ?? 'Yours sincerely') ?>,</p>
+  <div class="pl-sign">
+    <div class="pl-space"></div>
+    <div class="sig-line"></div>
+    <strong><?= e($l['signer_name']) ?></strong>
+    <?php if (!empty($f['id_number'])): ?><span>Passport No. <?= e($f['id_number']) ?></span><?php endif; ?>
+    <?php if ($l['signer_title'] !== ''): ?><span><?= e($l['signer_title']) ?>, <?= e($en['name']) ?></span><?php endif; ?>
+  </div>
+  <?php $encl = array_filter(array_map('trim', preg_split('~\R~', (string) ($f['enclosures'] ?? '')))); ?>
+  <?php if ($encl): ?><div class="pl-encl"><strong>Enclosures:</strong><ol><?php foreach ($encl as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ol></div><?php endif; ?>
+<?php
+    doc_close();
+    return;
+endif;
 doc_letterhead($en);
 $formal = $l['type'] === 'employment_confirmation';
 
@@ -66,7 +93,7 @@ if ($l['type'] === 'memo'): ?>
         <tr><th>Official email</th><td><?= e($mail) ?></td><th>Telephone</th><td><?= e($phone) ?></td></tr>
         <tr class="ab-sign"><th>Signature</th><td colspan="3"><span class="ab-line"></span></td></tr>
       </table>
-      <div class="ab-stamp"><span>Company stamp</span></div>
+      <div class="ab-stamp" aria-hidden="true"><span>Stamp here</span></div>
     </div>
     <?php if ($l['second_signer_name'] !== ''): ?>
     <div class="ab-body ab-second">

@@ -85,6 +85,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $missing[] = 'both leave dates (from and until)';
             }
         }
+        if (!empty($types[$type]['personal'])) {
+            // a personal letter is signed by the applicant, not by the company
+            $common['signer_name'] = person_full($f);
+            $common['signer_title'] = $f['person_position'] ?? '';
+            $common['second_signer_name'] = $common['second_signer_title'] = $common['cc'] = '';
+            if (($f['course_start'] ?? '') !== '' && ($f['course_end'] ?? '') !== '' && $f['course_end'] < $f['course_start']) {
+                $missing[] = 'a course end date after the start date';
+            }
+        }
         if ($type !== 'board_resolution' && ($common['signer_name'] === '' || $common['signer_title'] === '')) {
             $missing[] = 'Signed by — name and position';
         }
@@ -304,10 +313,13 @@ if (!$letter || $regen) {
     </div>
     <div>
       <div class="card">
-        <h2>Letterhead &amp; signature</h2>
-        <?= f_select('entity', 'Issued by (letterhead)', entity_options(), $old['entity'] ?? 'libdex') ?>
+        <?php $personal = !empty($types[$type]['personal']); ?>
+        <h2><?= $personal ? 'Company &amp; date' : 'Letterhead &amp; signature' ?></h2>
+        <?= f_select('entity', $personal ? 'Company named in the letter' : 'Issued by (letterhead)', entity_options(), $old['entity'] ?? 'libdex') ?>
         <?= f_text('letter_date', 'Date of the letter', $old['letter_date'] ?? date('Y-m-d'), ['type' => 'date']) ?>
-        <?php if ($type !== 'board_resolution'): ?>
+        <?php if ($personal): ?>
+          <p class="muted small">This is your own letter. It prints on plain paper with your name and address at the top — no company letterhead, reference number or QR code — and you sign it yourself. Only write facts you can prove with your documents.</p>
+        <?php elseif ($type !== 'board_resolution'): ?>
           <label class="fld"><span>Signed by — full name *</span><input name="signer_name" list="signers" required value="<?= e($old['signer_name'] ?? '') ?>" placeholder="Type the name of the person who signs" data-signer="<?= e(json_encode($signerMap)) ?>" data-title-field="signer_title"></label>
           <?= f_position('signer_title', 'Signed by — position / rank', (string) ($old['signer_title'] ?? ''), true) ?>
           <details <?= !empty($old['second_signer_name']) ? 'open' : '' ?>><summary class="muted small">Add a second signature (optional)</summary>
@@ -317,8 +329,10 @@ if (!$letter || $regen) {
         <?php else: ?>
           <p class="muted small">A board resolution gets signature lines for every director: <?= e(implode(', ', array_map(fn ($l) => $l['name'], board()))) ?>.</p>
         <?php endif; ?>
+        <?php if (!$personal): ?>
         <?= f_area('cc', 'Copy to (cc) — one per line, optional', $old['cc'] ?? '', ['rows' => 2]) ?>
         <label class="check"><input type="checkbox" name="confidential" value="1" <?= !empty($old['confidential']) ? 'checked' : '' ?>> Mark as CONFIDENTIAL (hides the name on the public verification page)</label>
+        <?php endif; ?>
         <?= signer_suggestions() ?>
         <button class="btn btn-accent btn-block" type="submit"><?= icon('doc', 16) ?> Write the letter</button>
         <p class="muted small" style="margin-top:10px">Next you can read and change every word before issuing.</p>
@@ -372,7 +386,7 @@ admin_header('Letter ' . $letter['ref'], 'letters');
         <label class="check"><input type="checkbox" name="confidential" value="1" <?= $letter['confidential'] ? 'checked' : '' ?>> Confidential</label>
         <?= signer_suggestions() ?>
         <div class="form-actions">
-          <button class="btn btn-accent" name="then" value="issue" data-confirm="Issue this letter? It becomes official, is locked for editing and can be verified online."><?= icon('stamp', 16) ?> Issue &amp; print</button>
+          <button class="btn btn-accent" name="then" value="issue" data-confirm="<?= !empty($types[$letter['type']]['personal']) ? 'Finalise this letter? It is locked for editing and the DRAFT mark is removed.' : 'Issue this letter? It becomes official, is locked for editing and can be verified online.' ?>"><?= icon('stamp', 16) ?> Issue &amp; print</button>
           <button class="btn btn-primary" name="then" value="save">Save draft</button>
           <a class="btn" href="letter-print.php?id=<?= (int) $letter['id'] ?>" target="_blank">Preview</a>
           <a class="btn" href="?id=<?= (int) $letter['id'] ?>&regen=1">Change answers &amp; rewrite</a>

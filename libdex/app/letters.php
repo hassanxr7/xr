@@ -248,6 +248,41 @@ function letter_types(): array
                 ['message', 'textarea', 'Message', '', true],
             ],
         ],
+        'personal_statement' => [
+            'title' => 'Personal letter — visa statement (study abroad)',
+            'group' => 'Personal',
+            'icon' => 'plane',
+            'personal' => true,
+            'desc' => 'Your own letter to the visa officer: why you travel, why the course matters for your work, and your commitment to return. Printed on plain paper, without the company letterhead, reference or QR code.',
+            'fields' => [
+                ['person', 'person', 'Applicant — pick from staff (fills the fields below)', ''],
+                ['person_title', 'honorific', 'Title', 'Mr.'],
+                ['person_name', 'text', 'Applicant — full name', '', true],
+                ['person_position', 'position', 'Your current position at the company', '', true],
+                ['nationality', 'text', 'Nationality', 'Somali', true],
+                ['id_number', 'text', 'Passport number', '', true],
+                ['dob', 'date', 'Date of birth (optional)', ''],
+                ['home_address', 'textarea', 'Your home address', "Hodan District\nMogadishu, Somalia", true],
+                ['phone', 'text', 'Your phone number (optional)', ''],
+                ['email', 'text', 'Your email (optional)', ''],
+                ['country', 'text', 'Country of travel', 'Canada', true],
+                ['visa_type', 'select', 'Visa applied for', 'Temporary Resident Visa (Visitor Visa)', true, ['Temporary Resident Visa (Visitor Visa)', 'Study Permit', 'Visitor Visa', 'Student Visa']],
+                ['addressed_to', 'textarea', 'Addressed to', "The Visa Officer\nVisa Section\nHigh Commission of Canada", true],
+                ['school', 'text', 'School / institution', '', true],
+                ['school_city', 'text', 'City of the school (optional)', ''],
+                ['course', 'text', 'Course', 'English Language Programme (English as a Second Language)', true],
+                ['course_start', 'date', 'Course starts', '', true],
+                ['course_end', 'date', 'Course ends', '', true],
+                ['return_date', 'date', 'You return home on or before (optional)', ''],
+                ['new_role', 'text', 'Responsibility the company has given you', "head of the company's operations in Kenya and the wider Horn of Africa region", true],
+                ['appointment_ref', 'text', 'Reference number of the company letter that gives you this role (optional)', ''],
+                ['appointment_date', 'date', 'Date of that company letter (optional)', ''],
+                ['funding', 'select', 'Who pays for the course and the stay', 'Myself (personal funds)', true, ['Myself (personal funds)', 'The company (sponsorship)', 'Myself together with the company', 'Do not mention']],
+                ['ties', 'textarea', 'More reasons you will return — one per line (optional), e.g. family, home, business', ''],
+                ['extra', 'textarea', 'Additional paragraph (optional)', ''],
+                ['enclosures', 'textarea', 'Enclosures — one per line (printed under your signature)', "Copy of my passport\nLetter of acceptance from the school\nEmployment confirmation letter from the company\nCompany letter confirming my new responsibilities\nProof of funds"],
+            ],
+        ],
         'general' => [
             'title' => 'General official letter',
             'group' => 'Corporate',
@@ -741,6 +776,51 @@ function compose_letter(string $type, array $f, array $entity): array
             $subject = strtoupper(lf($f, 'subject_line', '')) ?: 'MEMO';
             $closing = '';
             $p[] = lf($f, 'message');
+            break;
+
+        case 'personal_statement':
+            $recipientBlock = lf($f, 'addressed_to');
+            $country = lf($f, 'country', 'Canada');
+            $role = rtrim(lf($f, 'new_role'), '.');
+            $pp = lf($f, 'id_number');
+            $subject = 'PURPOSE OF TRAVEL AND COMMITMENT TO RETURN — ' . strtoupper($name);
+            $closing = 'Yours sincerely';
+            $about = $entity['key'] === 'libdex'
+                ? ', an import, export and logistics company with its head office in Mogadishu, Somalia, and registered companies in Kenya and Ethiopia'
+                : ', a member of the Libdex Group of companies, headquartered in Mogadishu, Somalia';
+            $home = trim(preg_replace('~\s*\R\s*~', ', ', lf($f, 'home_address')));
+            $p[] = 'Dear Visa Officer,';
+            $p[] = 'I, ' . $name . ', a ' . lf($f, 'nationality') . ' national holding Passport No. **' . $pp . '**'
+                . (lf($f, 'dob') ? ', born on ' . ldate(lf($f, 'dob')) : '')
+                . ', respectfully submit this letter in support of my application for a **' . lf($f, 'visa_type') . '** to ' . $country . '. The purpose of my travel is to attend a short-term **' . lf($f, 'course') . '** at **' . lf($f, 'school') . '**'
+                . (lf($f, 'school_city') ? ' in ' . lf($f, 'school_city') : '')
+                . ', from **' . ldate(lf($f, 'course_start')) . '** to **' . ldate(lf($f, 'course_end')) . '**.';
+            $ref = lf($f, 'appointment_ref');
+            $p[] = 'I currently serve as **' . $pos . '** of ' . $co . $about . '. As part of the company\'s growth in the Horn of Africa, ' . $co . ' has entrusted me with the responsibility of serving as **' . $role . '**'
+                . ($ref ? ', as set out in the company letter Ref. **' . $ref . '**' . (lf($f, 'appointment_date') ? ' dated ' . ldate(lf($f, 'appointment_date')) : '') : '')
+                . '. This role requires me to work with international partners, suppliers, banks and government authorities, to negotiate contracts and to prepare reports and official correspondence — most of which is conducted in English.';
+            $p[] = 'Improving my English to a professional level within a short period is therefore essential for me to carry out these responsibilities effectively. The programme will strengthen my communication, business writing and negotiation skills, which will benefit both my own professional development and the growth of the company.';
+            $p[] = 'I wish to assure you that the sole purpose of my visit is to complete this course. I do not intend to seek employment in ' . $country . ' or to remain there beyond the period authorised on my visa. On completion of the course, I will return to Somalia'
+                . (lf($f, 'return_date') ? ' on or before **' . ldate(lf($f, 'return_date')) . '**' : '')
+                . ', where I live, to resume my duties at ' . $co . ' and to carry out the responsibilities the company has entrusted to me in Somalia and Kenya.';
+            $ties = [
+                'My permanent home is in ' . ($home ?: 'Somalia') . '.',
+                'My career and my position as ' . $pos . ' are with ' . $co . ', which expects me to lead its regional operations on my return.',
+                'The responsibilities entrusted to me in Somalia and Kenya can only be carried out from the region, and the company is relying on me to do so.',
+            ];
+            foreach (array_filter(array_map('trim', preg_split('~\R~', lf($f, 'ties')))) as $t) {
+                $ties[] = rtrim($t, '.') . '.';
+            }
+            $p[] = "My reasons for returning are clear and strong:\n" . implode("\n", array_map(fn ($t) => '- ' . $t, $ties));
+            $p[] = match (lf($f, 'funding')) {
+                'Myself (personal funds)' => 'I will cover the cost of my tuition, travel and stay in ' . $country . ' from my own funds.',
+                'The company (sponsorship)' => $co . ' will sponsor the cost of my tuition, travel and stay, as this training is directly connected to my responsibilities with the company.',
+                'Myself together with the company' => 'The cost of my tuition, travel and stay will be covered by my own funds together with the support of ' . $co . '.',
+                default => '',
+            };
+            $p[] = lf($f, 'extra');
+            $contact = implode(' or ', array_filter([lf($f, 'phone'), lf($f, 'email')]));
+            $p[] = 'I respectfully request you to consider my application favourably. Should you require any further information, please do not hesitate to contact me' . ($contact ? ' on ' . $contact : '') . '.';
             break;
 
         case 'general':
