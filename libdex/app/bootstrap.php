@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 define('APP', true);
-define('APP_VERSION', '1.2.4');
+define('APP_VERSION', '1.3.0');
 define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', __DIR__);
 define('STORAGE_PATH', APP_PATH . '/storage');
@@ -16,6 +16,7 @@ require APP_PATH . '/helpers.php';
 require APP_PATH . '/company.php';
 require APP_PATH . '/seo.php';
 require APP_PATH . '/letters.php';
+require APP_PATH . '/payroll.php';
 require APP_PATH . '/document.php';
 require APP_PATH . '/content.php';
 require APP_PATH . '/mail.php';

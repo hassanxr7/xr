@@ -63,6 +63,7 @@ the main pages under the result (sitelinks) when someone searches "Libdex".
   introduction, business invitation (visa), board resolution (signature lines for all three directors), internal memo, general letter.
   Issued letters are locked; they can be revoked, and anyone can check them at `/verify`.
 - **Staff** register and **leave register** (filled automatically from leave letters).
+- **Payslips** — monthly payslips on the company letterhead: earnings, deductions, net pay in figures and words, year-to-date totals, masked bank account, authorized signature, stamp space and a QR code. *Prepare a month* makes a draft for everyone on the payroll (from the salary on the staff record or last month's payslip); issued payslips can be verified at `/verify` by banks and embassies.
 - **Enquiries & partners**: quote requests, messages, partnership proposals and job applications in one inbox, filtered by type
   and "not answered yet". Open one and **reply by email straight from the admin** — ready answers for quotes, partnerships and
   applications, your signature, optional copy to yourself; every reply and internal note is kept in the conversation. CSV export.
@@ -122,6 +123,7 @@ haddii aad haysato sawirro dhab ah, ku soo geli **Admin → Website & company �
 
 **Admin panel-ka** (`libdexltd.com/admin/`):
 - **Official letters → New letter**: dooro nooca warqadda (tusaale: *Leave approval letter* marka fasax la siinayo).
+- **Payslips**: marka hore geli mushaharka bishii qof kasta (Staff → *Pay*). Kadib *Payslips → Prepare a month*, fur draft kasta, ku dar allowances/deductions, riix *Save & issue* oo daabac. Bangiga ama safaaraddu waxay ku xaqiijin karaan QR code-ka.
   Dooro qofka ama qor magaciisa, dooro **darajadiisa** (CEO, Director …), geli taariikhaha, kadib **qor magaca saxiixaha**
   iyo darajadiisa. Riix **Write the letter** — warqadda oo dhan ayaa laguu qorayaa. Hubi qoraalka, beddel haddii aad rabto,
   kadib riix **Issue & print** → **Print / Save as PDF**. Waxaa ka dhiman oo keliya **saxiixa** iyo **shaabadda (stamp)**.

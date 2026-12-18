@@ -499,6 +499,7 @@ function icon(string $name, int $size = 24): string
         'facebook' => '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z"/>',
         'x' => '<path d="M4 4l16 16M20 4 4 20"/>',
         'leave' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',
+        'cash' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
         'stamp' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
     ][$name] ?? '<circle cx="12" cy="12" r="9"/>';

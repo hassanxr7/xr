@@ -1010,11 +1010,21 @@ function page_verify(string $code = ''): void
             $limited = true;
         } else {
             $letter = row("SELECT * FROM letters WHERE (verify_code = ? OR UPPER(REPLACE(ref, '/', '-')) = ?) AND status IN ('issued','revoked') AND type <> 'personal_statement'", [$code, str_replace('/', '-', $code)]);
+            if (!$letter) {
+                $slip = row("SELECT * FROM payslips WHERE (verify_code = ? OR UPPER(REPLACE(ref, '/', '-')) = ?) AND status IN ('issued','revoked')", [$code, str_replace('/', '-', $code)]);
+                if ($slip) {
+                    // shown in the same result card as a letter
+                    $letter = [
+                        'entity' => $slip['entity'], 'status' => $slip['status'], 'ref' => $slip['ref'], 'letter_date' => $slip['pay_date'] ?: $slip['period'] . '-01',
+                        'revoked_at' => $slip['revoked_at'], 'payslip' => $slip,
+                    ];
+                }
+            }
         }
     }
     page_header([
         'title' => 'Verify a Libdex Document',
-        'description' => 'Check that a letter or document from Libdex Ltd, Libdex Merchants Ltd or Libdex Import and Export Ltd is genuine.',
+        'description' => 'Check that a letter, payslip or document from Libdex Ltd, Libdex Merchants Ltd or Libdex Import and Export Ltd is genuine.',
         'path' => 'verify',
         'noindex' => $code !== '',
         'schema' => [schema_breadcrumbs(['Verify a document' => 'verify'])],
@@ -1022,7 +1032,7 @@ function page_verify(string $code = ''): void
     $form = '<form class="track-box big" action="' . e(url('verify')) . '" method="get">' . icon('shield', 20)
         . '<label for="v-code" class="sr">Verification code</label><input id="v-code" name="code" value="' . e($code) . '" placeholder="Verification code, e.g. AB2CD-EF3GH" required autocomplete="off">'
         . '<button class="btn btn-accent" type="submit">Verify</button></form>';
-    page_hero('Document verification', 'Verify a Libdex document', 'Every official Libdex letter has a verification code and a QR code. Enter the code to confirm the letter is genuine.', ['Verify a document' => 'verify'], $form);
+    page_hero('Document verification', 'Verify a Libdex document', 'Every official Libdex letter and payslip has a verification code and a QR code. Enter the code to confirm the document is genuine.', ['Verify a document' => 'verify'], $form);
     ?>
 <section class="section">
   <div class="wrap narrow">
@@ -1036,6 +1046,19 @@ function page_verify(string $code = ''): void
           <div><h2><?= $revoked ? 'This document has been revoked' : 'Genuine document' ?></h2>
           <p><?= $revoked ? 'It was issued by ' . e($en['name']) . ' but is no longer valid.' : 'This document was issued by ' . e($en['name']) . '.' ?></p></div>
         </div>
+        <?php if (!empty($letter['payslip'])): $ps = $letter['payslip']; ?>
+        <dl class="tr-facts">
+          <div><dt>Document</dt><dd>Payslip — <?= e(period_label($ps['period'])) ?></dd></div>
+          <div><dt>Payslip no.</dt><dd><?= e($ps['ref']) ?></dd></div>
+          <div><dt>Employee</dt><dd><?= e(trim($ps['employee_title'] . ' ' . $ps['employee_name'])) ?></dd></div>
+          <div><dt>Position</dt><dd><?= e($ps['position']) ?></dd></div>
+          <div><dt>Issued by</dt><dd><?= e($en['name']) ?></dd></div>
+          <?php if ($ps['pay_date']): ?><div><dt>Pay date</dt><dd><?= e(fmt_date($ps['pay_date'])) ?></dd></div><?php endif; ?>
+          <div><dt>Gross earnings</dt><dd><?= e(money($ps['gross'], $ps['currency'])) ?></dd></div>
+          <div><dt>Net pay</dt><dd><?= e(money($ps['net'], $ps['currency'])) ?></dd></div>
+          <?php if ($revoked): ?><div><dt>Revoked on</dt><dd><?= e(fmt_date($letter['revoked_at'])) ?></dd></div><?php endif; ?>
+        </dl>
+        <?php else: ?>
         <dl class="tr-facts">
           <div><dt>Reference</dt><dd><?= e($letter['ref']) ?></dd></div>
           <div><dt>Date</dt><dd><?= e(fmt_date($letter['letter_date'])) ?></dd></div>
@@ -1045,6 +1068,7 @@ function page_verify(string $code = ''): void
           <div><dt>Signed by</dt><dd><?= e($letter['signer_name']) ?>, <?= e($letter['signer_title']) ?></dd></div>
           <?php if ($revoked): ?><div><dt>Revoked on</dt><dd><?= e(fmt_date($letter['revoked_at'])) ?></dd></div><?php endif; ?>
         </dl>
+        <?php endif; ?>
         <p class="muted small">Compare these details with the paper document. If anything is different, contact <?= e(contact_email()) ?>.</p>
       </div>
     <?php endif; ?>

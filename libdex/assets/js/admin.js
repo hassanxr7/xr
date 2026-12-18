@@ -82,6 +82,39 @@
     recalc();
   }
 
+  // Payslip lines: add/remove earnings and deductions, live totals and net pay.
+  var sheet = document.getElementById('paysheet');
+  if (sheet) {
+    function sum(kind) {
+      var t = 0;
+      sheet.querySelectorAll('[name="' + kind + '_amount[]"]').forEach(function (i) { t += parseFloat(i.value) || 0; });
+      return Math.round(t * 100) / 100;
+    }
+    function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function payCalc() {
+      var g = sum('earn'), d = sum('ded'), n = g - d;
+      sheet.querySelector('[data-total="earn"]').textContent = fmt(g);
+      sheet.querySelector('[data-total="ded"]').textContent = fmt(d);
+      var net = sheet.querySelector('[data-total="net"]');
+      net.textContent = fmt(n);
+      net.parentNode.classList.toggle('neg', n < 0);
+      var cur = sheet.querySelector('[name="currency"]');
+      if (cur) sheet.querySelector('[data-cur]').textContent = cur.value;
+    }
+    sheet.addEventListener('click', function (e) {
+      var add = e.target.closest('.add-pay');
+      if (add) {
+        var k = add.getAttribute('data-kind');
+        sheet.querySelector('table.pay-lines[data-kind="' + k + '"] tbody').appendChild(document.getElementById(k + '-tpl').content.cloneNode(true));
+        payCalc();
+      }
+      if (e.target.closest('.del-pay')) { e.target.closest('tr').remove(); payCalc(); }
+    });
+    sheet.addEventListener('input', payCalc);
+    sheet.addEventListener('change', payCalc);
+    payCalc();
+  }
+
   // Enquiry reply: ready answers fill the message box.
   var tp = document.getElementById('tpl-pick');
   if (tp) tp.addEventListener('change', function () {

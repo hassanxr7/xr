@@ -128,6 +128,12 @@ CREATE TABLE IF NOT EXISTS staff (
   start_date TEXT,
   end_date TEXT,
   leave_days_per_year INTEGER NOT NULL DEFAULT 21,
+  salary REAL NOT NULL DEFAULT 0,              -- gross monthly basic salary, used for new payslips
+  salary_currency TEXT NOT NULL DEFAULT 'USD',
+  pay_method TEXT NOT NULL DEFAULT 'Bank transfer',
+  bank_name TEXT NOT NULL DEFAULT '',
+  bank_account TEXT NOT NULL DEFAULT '',
+  tax_no TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'active',       -- active | on_leave | left
   notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
@@ -308,3 +314,41 @@ CREATE TABLE IF NOT EXISTS shipment_docs (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_docs_shipment ON shipment_docs(shipment_id);
+
+CREATE TABLE IF NOT EXISTS payslips (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+  entity TEXT NOT NULL DEFAULT 'libdex',
+  ref TEXT NOT NULL,
+  verify_code TEXT NOT NULL,
+  period TEXT NOT NULL,                        -- YYYY-MM
+  pay_date TEXT,
+  currency TEXT NOT NULL DEFAULT 'USD',
+  employee_name TEXT NOT NULL DEFAULT '',      -- copied from the staff record when saved
+  employee_title TEXT NOT NULL DEFAULT '',
+  employee_no TEXT NOT NULL DEFAULT '',
+  position TEXT NOT NULL DEFAULT '',
+  department TEXT NOT NULL DEFAULT '',
+  id_number TEXT NOT NULL DEFAULT '',
+  start_date TEXT,
+  earnings TEXT NOT NULL DEFAULT '[]',         -- [{"label":"Basic salary","amount":1500}]
+  deductions TEXT NOT NULL DEFAULT '[]',
+  gross REAL NOT NULL DEFAULT 0,
+  total_deductions REAL NOT NULL DEFAULT 0,
+  net REAL NOT NULL DEFAULT 0,
+  pay_method TEXT NOT NULL DEFAULT 'Bank transfer',
+  bank_name TEXT NOT NULL DEFAULT '',
+  bank_account TEXT NOT NULL DEFAULT '',
+  tax_no TEXT NOT NULL DEFAULT '',
+  days_worked TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  signer_name TEXT NOT NULL DEFAULT '',
+  signer_title TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft',        -- draft | issued | revoked
+  created_by INTEGER,
+  created_at TEXT NOT NULL,
+  issued_at TEXT,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payslips_staff ON payslips(staff_id, period);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payslips_code ON payslips(verify_code);

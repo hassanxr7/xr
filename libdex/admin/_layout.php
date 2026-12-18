@@ -15,6 +15,7 @@ function admin_nav(): array
         'invoices' => ['Invoices & quotes', 'doc', 'invoices.php'],
         'letters' => ['Official letters', 'stamp', 'letters.php'],
         'staff' => ['Staff', 'users', 'staff.php'],
+        'payslips' => ['Payslips', 'cash', 'payslips.php'],
         'leave' => ['Leave register', 'leave', 'leave.php'],
         'enquiries' => ['Enquiries & partners', 'mail', 'enquiries.php'],
         'posts' => ['News & guides', 'doc', 'posts.php'],

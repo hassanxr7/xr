@@ -966,7 +966,7 @@ function verify_code(): string
             $c .= $alphabet[random_int(0, strlen($alphabet) - 1)];
         }
         $c = substr($c, 0, 5) . '-' . substr($c, 5);
-    } while (val('SELECT 1 FROM letters WHERE verify_code = ?', [$c]));
+    } while (val('SELECT 1 FROM letters WHERE verify_code = ? UNION SELECT 1 FROM payslips WHERE verify_code = ?', [$c, $c]));
     return $c;
 }
 
