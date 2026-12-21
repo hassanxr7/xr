@@ -112,7 +112,7 @@ function update(string $table, array $data, int $id): void
 function migrate(): void
 {
     $have = (int) db()->query('PRAGMA user_version')->fetchColumn();
-    $target = 4;
+    $target = 5;
     if ($have >= $target) {
         return;
     }
@@ -123,6 +123,7 @@ function migrate(): void
         'clients' => ['portal' => 'INTEGER NOT NULL DEFAULT 0', 'portal_last_login' => 'TEXT'],
         'invoices' => ['share_token' => 'TEXT', 'sent_at' => 'TEXT'],
         'users' => ['totp_secret' => "TEXT NOT NULL DEFAULT ''", 'totp_on' => 'INTEGER NOT NULL DEFAULT 0'],
+        'payslips' => ['share_token' => 'TEXT', 'sent_at' => 'TEXT'],
         'staff' => ['salary' => 'REAL NOT NULL DEFAULT 0', 'salary_currency' => "TEXT NOT NULL DEFAULT 'USD'", 'pay_method' => "TEXT NOT NULL DEFAULT 'Bank transfer'", 'bank_name' => "TEXT NOT NULL DEFAULT ''", 'bank_account' => "TEXT NOT NULL DEFAULT ''", 'tax_no' => "TEXT NOT NULL DEFAULT ''"],
     ];
     foreach ($add as $table => $columns) {
@@ -134,6 +135,7 @@ function migrate(): void
         }
     }
     db()->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_share ON invoices(share_token)');
+    db()->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_payslips_share ON payslips(share_token)');
     db()->exec('PRAGMA user_version = ' . $target);
     if ($have < 2 && function_exists('seed_starter_posts')) {
         seed_starter_posts();

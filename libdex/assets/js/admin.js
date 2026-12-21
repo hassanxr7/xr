@@ -37,6 +37,16 @@
       if (f.id_number && o.dataset.idno) f.id_number.value = o.dataset.idno;
       if (f.start_date && o.dataset.start && !f.start_date.value && f.dataset.type !== 'leave_approval' && f.dataset.type !== 'leave_notice') f.start_date.value = o.dataset.start;
       setPos('person_position', o.dataset.pos || '');
+      // salary from the staff record (Payslips → staff pay), only into an empty field
+      if (f.salary && o.dataset.salary && !f.salary.value.trim()) {
+        if (f.currency && f.currency.tagName === 'SELECT') {
+          f.salary.value = o.dataset.salary;
+          if (o.dataset.cur && f.currency.querySelector('option[value="' + o.dataset.cur + '"]')) f.currency.value = o.dataset.cur;
+        } else {
+          f.salary.value = (o.dataset.cur || 'USD') + ' ' + Number(o.dataset.salary).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+        f.salary.dispatchEvent(new Event('input', {bubbles: true}));
+      }
     });
   });
 

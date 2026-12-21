@@ -28,6 +28,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             . ($skipped ? ' Not on the payroll (no monthly salary on the staff record): ' . implode(', ', $skipped) . '.' : ''));
         redirect('admin/payslips.php?period=' . $pp);
     }
+    if (post('action') === 'email_all') {
+        $sent = 0;
+        $failed = [];
+        $noMail = [];
+        foreach (rows("SELECT * FROM payslips WHERE period = ? AND status = 'issued' AND sent_at IS NULL", [$pp]) as $ps) {
+            $to = payslip_staff_email($ps);
+            if ($to === '') {
+                $noMail[] = $ps['employee_name'];
+                continue;
+            }
+            [$ok, $err] = payslip_email($ps, $to);
+            $ok ? $sent++ : $failed[] = $ps['employee_name'] . ' (' . $err . ')';
+        }
+        flash($sent . ' payslip(s) emailed.'
+            . ($noMail ? ' No email on the staff record: ' . implode(', ', $noMail) . '.' : '')
+            . ($failed ? ' Not sent: ' . implode('; ', $failed) . '.' : ''), $failed ? 'bad' : 'ok');
+        redirect('admin/payslips.php?period=' . $pp);
+    }
     if (post('action') === 'issue_all') {
         $drafts = rows("SELECT id, ref, net FROM payslips WHERE period = ? AND status = 'draft'", [$pp]);
         $n = 0;
@@ -51,6 +69,7 @@ foreach ($list as $p) {
     }
 }
 $drafts = count(array_filter($list, fn ($p) => $p['status'] === 'draft'));
+$unsent = count(array_filter($list, fn ($p) => $p['status'] === 'issued' && !$p['sent_at']));
 $months = array_column(rows('SELECT DISTINCT period FROM payslips ORDER BY period DESC LIMIT 24'), 'period');
 $activeStaff = (int) val("SELECT COUNT(*) FROM staff st WHERE status <> 'left' AND (salary > 0 OR EXISTS (SELECT 1 FROM payslips p WHERE p.staff_id = st.id))");
 admin_header('Payslips — ' . period_label($period), 'payslips');
@@ -75,16 +94,17 @@ admin_header('Payslips — ' . period_label($period), 'payslips');
           <td class="right nowrap"><?= e(money($p['gross'], $p['currency'])) ?></td>
           <td class="right nowrap"><?= e(money($p['total_deductions'], $p['currency'])) ?></td>
           <td class="right nowrap strong"><?= e(money($p['net'], $p['currency'])) ?></td>
-          <td><?= status_badge($p['status']) ?></td>
+          <td><?= status_badge($p['status']) ?><?= $p['sent_at'] ? '<br><small class="muted">emailed</small>' : '' ?></td>
           <td class="actions"><a class="btn btn-sm" href="payslip-print.php?id=<?= (int) $p['id'] ?>" target="_blank">Print</a></td>
         </tr><?php endforeach; ?>
         <?php foreach ($tot as $cur => [$g, $d, $n]): ?><tr class="total-row"><td colspan="2" class="strong">Total <?= e(period_label($period)) ?> (<?= e($cur) ?>)</td><td class="right strong nowrap"><?= e(money($g, $cur)) ?></td><td class="right strong nowrap"><?= e(money($d, $cur)) ?></td><td class="right strong nowrap"><?= e(money($n, $cur)) ?></td><td colspan="2"></td></tr><?php endforeach; ?>
       </table></div>
-      <?php if ($drafts): ?>
       <form method="post" class="form-actions"><?= csrf_field() ?><input type="hidden" name="period" value="<?= e($period) ?>">
-        <button class="btn btn-accent" name="action" value="issue_all" data-confirm="Issue all <?= $drafts ?> draft payslip(s) for <?= e(period_label($period)) ?>? They are locked and can be verified online."><?= icon('stamp', 16) ?> Issue all drafts (<?= $drafts ?>)</button>
+        <?php if ($drafts): ?><button class="btn btn-accent" name="action" value="issue_all" data-confirm="Issue all <?= $drafts ?> draft payslip(s) for <?= e(period_label($period)) ?>? They are locked and can be verified online."><?= icon('stamp', 16) ?> Issue all drafts (<?= $drafts ?>)</button><?php endif; ?>
+        <?php if ($unsent): ?><button class="btn btn-primary" name="action" value="email_all" data-confirm="Email <?= $unsent ?> issued payslip(s) that were not sent yet to the staff members?"><?= icon('mail', 16) ?> Email to staff (<?= $unsent ?>)</button><?php endif; ?>
+        <a class="btn" href="payroll-register.php?period=<?= e($period) ?>" target="_blank"><?= icon('doc', 16) ?> Payroll register</a>
+        <a class="btn btn-ghost" href="payroll-register.php?period=<?= e($period) ?>&amp;csv=1">Download CSV</a>
       </form>
-      <?php endif; ?>
       <?php endif; ?>
     </div>
   </div>

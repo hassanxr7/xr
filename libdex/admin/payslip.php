@@ -82,6 +82,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('admin/payslip.php?id=' . $p['id']);
     }
+    if ($p && $action === 'email') {
+        [$ok, $err] = payslip_email($p, trim(post('to')), post('note'), post('bcc_me') ? ($u['email'] ?? '') : '');
+        flash($ok ? 'Payslip sent to ' . trim(post('to')) . '.' : 'Not sent: ' . $err . '.', $ok ? 'ok' : 'bad');
+        redirect('admin/payslip.php?id=' . $p['id']);
+    }
+    if ($p && $action === 'revoke_link') {
+        q('UPDATE payslips SET share_token = NULL WHERE id = ?', [$p['id']]);
+        audit('payslip.revoke_link', $p['ref']);
+        flash('The old link no longer works. Sending the payslip again creates a new link.');
+        redirect('admin/payslip.php?id=' . $p['id']);
+    }
     if ($p && $action === 'revoke' && $p['status'] === 'issued' && is_admin()) {
         q("UPDATE payslips SET status = 'revoked', revoked_at = ? WHERE id = ?", [now(), $p['id']]);
         audit('payslip.revoke', $p['ref']);
@@ -253,6 +264,22 @@ $line = fn (string $k, array $l, array $presets) => '<tr><td><input name="' . $k
         <?php endif; ?>
       </form>
     </div>
+    <?php if ($p['status'] === 'issued'): ?>
+    <div class="card send-card">
+      <h2><?= icon('mail', 18) ?> Email to the employee</h2>
+      <?php if ($p['sent_at']): ?><p class="small"><?= status_badge('issued', 'Sent') ?> last sent <?= e(fmt_date($p['sent_at'], 'j M Y, H:i')) ?></p><?php endif; ?>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="email">
+        <?= f_text('to', 'To', payslip_staff_email($p), ['type' => 'email', 'required' => true]) ?>
+        <?= f_area('note', 'Short note (optional)', '', ['rows' => 2]) ?>
+        <label class="check"><input type="checkbox" name="bcc_me" value="1"> Send me a copy</label>
+        <button class="btn btn-primary btn-block" style="margin-top:8px"><?= icon('mail', 16) ?> Send payslip</button>
+      </form>
+      <p class="muted small">The employee gets a personal, private link to the payslip — they open it in the browser and can print it or save it as PDF. No attachment and no login.</p>
+      <?php if ($p['share_token']): ?>
+      <form method="post"><?= csrf_field() ?><button class="btn btn-sm btn-ghost" name="action" value="revoke_link" data-confirm="Stop the link that was emailed? Sending again creates a new link.">Stop the emailed link</button></form>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
   </div>
 </div>
 <?php endif;

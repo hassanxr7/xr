@@ -120,6 +120,9 @@ switch (true) {
     case (bool) preg_match('~^doc/invoice/([a-z0-9]+)$~', $path, $m):
         public_invoice($m[1]);
         break;
+    case (bool) preg_match('~^doc/payslip/([a-z0-9]+)$~', $path, $m):
+        public_payslip($m[1]);
+        break;
     case $path === 'so':
         page_somali();
         break;

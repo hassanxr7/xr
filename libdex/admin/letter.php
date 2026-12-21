@@ -256,6 +256,12 @@ if (!$letter || $regen) {
     $old = $old ?: [];
     if (!$old && ($st = row('SELECT * FROM staff WHERE id = ?', [(int) get('staff', '0')]))) {
         $old = ['person' => $st['id'], 'person_title' => $st['title'], 'person_name' => $st['name'], 'person_position' => $st['position'], 'department' => $st['department'], 'id_number' => $st['id_number'], 'entity' => $st['entity']];
+        if ((float) $st['salary'] > 0) {
+            $amt = rtrim(rtrim(number_format((float) $st['salary'], 2, '.', ''), '0'), '.');
+            $old += $type === 'employment_confirmation'
+                ? ['salary' => $amt, 'currency' => $st['salary_currency'] ?: 'USD']
+                : ['salary' => ($st['salary_currency'] ?: 'USD') . ' ' . number_format((float) $st['salary'], 2)];
+        }
     }
     $t = $types[$type];
     $staff = rows("SELECT * FROM staff WHERE status <> 'left' ORDER BY name");
@@ -286,7 +292,7 @@ if (!$letter || $regen) {
                   }
                   echo '<label class="fld full"><span>' . e($label) . '</span><select name="person" data-staff-fill="1"><option value="">— type the details below —</option>';
                   foreach ($staff as $s) {
-                      echo '<option value="' . (int) $s['id'] . '" data-name="' . e($s['name']) . '" data-title="' . e($s['title']) . '" data-pos="' . e($s['position']) . '" data-dept="' . e($s['department']) . '" data-idno="' . e($s['id_number']) . '" data-start="' . e((string) $s['start_date']) . '"' . ((string) $s['id'] === $val ? ' selected' : '') . '>' . e($s['name'] . ' — ' . $s['position']) . '</option>';
+                      echo '<option value="' . (int) $s['id'] . '" data-name="' . e($s['name']) . '" data-title="' . e($s['title']) . '" data-pos="' . e($s['position']) . '" data-dept="' . e($s['department']) . '" data-idno="' . e($s['id_number']) . '" data-start="' . e((string) $s['start_date']) . '" data-salary="' . ((float) $s['salary'] > 0 ? e(rtrim(rtrim(number_format((float) $s['salary'], 2, '.', ''), '0'), '.')) : '') . '" data-cur="' . e((string) $s['salary_currency']) . '"' . ((string) $s['id'] === $val ? ' selected' : '') . '>' . e($s['name'] . ' — ' . $s['position']) . '</option>';
                   }
                   echo '</select></label>';
                   break;

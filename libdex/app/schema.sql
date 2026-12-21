@@ -345,6 +345,8 @@ CREATE TABLE IF NOT EXISTS payslips (
   signer_name TEXT NOT NULL DEFAULT '',
   signer_title TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'draft',        -- draft | issued | revoked
+  share_token TEXT,                            -- personal link emailed to the employee
+  sent_at TEXT,
   created_by INTEGER,
   created_at TEXT NOT NULL,
   issued_at TEXT,

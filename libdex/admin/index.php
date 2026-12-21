@@ -43,6 +43,18 @@ $web = [
     'jobs' => count(open_jobs()),
     'last_post' => val("SELECT MAX(published_at) FROM posts WHERE status = 'published'"),
 ];
+// payroll: this month, or last month while this month has nothing yet
+$payPeriod = date('Y-m');
+if (!val('SELECT COUNT(*) FROM payslips WHERE period = ?', [$payPeriod])) {
+    $payPeriod = date('Y-m', strtotime(date('Y-m-01') . ' -1 month'));
+}
+$pay = [
+    'draft' => (int) val("SELECT COUNT(*) FROM payslips WHERE period = ? AND status = 'draft'", [$payPeriod]),
+    'issued' => (int) val("SELECT COUNT(*) FROM payslips WHERE period = ? AND status = 'issued'", [$payPeriod]),
+    'unsent' => (int) val("SELECT COUNT(*) FROM payslips WHERE period = ? AND status = 'issued' AND sent_at IS NULL", [$payPeriod]),
+    'payroll' => (int) val("SELECT COUNT(*) FROM staff WHERE status <> 'left' AND salary > 0"),
+    'net' => rows("SELECT currency, SUM(net) AS net FROM payslips WHERE period = ? AND status = 'issued' GROUP BY currency ORDER BY net DESC", [$payPeriod]),
+];
 $overdueEta = (int) val("SELECT COUNT(*) FROM shipments WHERE eta < ? AND status NOT IN ('delivered','cancelled')", [$today]);
 
 $setup = [
@@ -120,6 +132,20 @@ admin_header('Dashboard', 'index');
       <h2>Open shipments by status</h2>
       <?php if (!$byStatus): ?><p class="muted">Nothing open.</p><?php endif; ?>
       <table class="t"><?php foreach ($byStatus as $b): ?><tr><td><a href="shipments.php?status=<?= e($b['status']) ?>"><?= e(shipment_statuses()[$b['status']] ?? $b['status']) ?></a></td><td class="right strong"><?= (int) $b['n'] ?></td></tr><?php endforeach; ?></table>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Payroll · <?= e(period_label($payPeriod)) ?></h2><a class="btn btn-sm" href="payslips.php?period=<?= e($payPeriod) ?>">Payslips</a></div>
+      <?php if (!$pay['draft'] && !$pay['issued']): ?>
+        <p class="muted"><?= $pay['payroll'] ? 'No payslips yet. Open Payslips and use “Prepare a month”.' : 'Add each staff member’s monthly salary (Staff → Pay) to start payroll.' ?></p>
+      <?php else: ?>
+      <table class="t">
+        <tr><td>Issued</td><td class="right strong"><?= $pay['issued'] ?></td></tr>
+        <?php if ($pay['draft']): ?><tr><td><a href="payslips.php?period=<?= e($payPeriod) ?>">Drafts waiting to be issued</a></td><td class="right strong"><?= $pay['draft'] ?></td></tr><?php endif; ?>
+        <?php if ($pay['unsent']): ?><tr><td>Issued but not emailed</td><td class="right strong"><?= $pay['unsent'] ?></td></tr><?php endif; ?>
+        <?php foreach ($pay['net'] as $r): ?><tr><td>Net pay</td><td class="right strong nowrap"><?= e(money($r['net'], $r['currency'])) ?></td></tr><?php endforeach; ?>
+      </table>
+      <?php if ($pay['issued']): ?><p class="small" style="margin-top:8px"><a href="payroll-register.php?period=<?= e($payPeriod) ?>" target="_blank">Print the payroll register →</a></p><?php endif; ?>
+      <?php endif; ?>
     </div>
     <div class="card">
       <div class="card-head"><h2>On leave today</h2><a class="btn btn-sm" href="leave.php">Register</a></div>

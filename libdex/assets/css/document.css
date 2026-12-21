@@ -181,3 +181,23 @@ table.ps-ytd{width:100%;border-collapse:collapse;font-size:9.4pt;margin-bottom:1
 .ps-sig-space{height:40px}
 .ps-sig span{font-size:9.2pt;color:#3b4a63}
 .ps-legal{grid-column:1/-1;font-size:8pt;color:#55627a;margin:6px 0 0}
+
+/* payroll register (A4 landscape) */
+@page land{size:A4 landscape;margin:0}
+.landscape .sheet{width:297mm;min-height:210mm;padding:12mm 14mm 32mm;page:land}
+.register .sheet{font-size:9.4pt;line-height:1.35}
+.register .lh-rule{margin:8px 0 12px}
+table.reg{width:100%;border-collapse:collapse;font-size:8.8pt;border:1px solid #c8d3e3}
+.reg thead th{background:#e8eef6;color:#0a1f3c;text-align:left;padding:5px 6px;font-size:7.8pt;text-transform:uppercase;letter-spacing:.05em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.reg td{padding:4px 6px;border-bottom:1px solid #edf1f7;vertical-align:top}
+.reg tbody tr{page-break-inside:avoid}
+.reg small{color:#55627a;font-size:7.8pt}
+.reg .num{text-align:right;white-space:nowrap}
+.reg .nw{white-space:nowrap}
+.reg tfoot td{font-weight:700;color:#0a1f3c;border-top:1.5px solid #0a1f3c;background:#f7f9fc;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.reg-words{font-size:8.8pt;margin:8px 0 0;color:#3b4a63}
+.reg-note{font-size:8pt;color:#55627a;margin:6px 0 0}
+.reg-sign{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:24px;align-items:end;margin-top:26px;page-break-inside:avoid}
+.reg-sign>div:not(.ab-stamp){display:flex;flex-direction:column;padding-top:34px}
+.reg-sign .sig-line{width:100%}
+.reg-sign>div:not(.ab-stamp) span{font-size:8.4pt;color:#3b4a63}

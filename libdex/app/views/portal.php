@@ -286,3 +286,16 @@ function public_invoice(string $token): void
     header('Cache-Control: private, no-store');
     render_invoice($i, ['public' => true, 'back' => url('')]);
 }
+
+/** /doc/payslip/{token}: the payslip link emailed to an employee. */
+function public_payslip(string $token): void
+{
+    $p = preg_match('~^[a-f0-9]{40}$~', $token) ? row("SELECT * FROM payslips WHERE share_token = ? AND status IN ('issued','revoked')", [$token]) : null;
+    if (!$p) {
+        page_404();
+        return;
+    }
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: private, no-store');
+    render_payslip($p, ['public' => true, 'back' => url('')]);
+}
