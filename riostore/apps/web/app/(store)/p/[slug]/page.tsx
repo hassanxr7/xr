@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { BuyBox, Reviews } from "@/components/ProductClient";
+import { ForYouRail } from "@/components/Rails";
 import { pick, translate } from "@/lib/i18n";
 import { getLang, serverGet } from "@/lib/server";
 import type { ProductDetail, Review } from "@/lib/types";
@@ -28,7 +29,11 @@ export default async function ProductPage({ params }: { params: Params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: p.name.en,
-    image: p.images.map((i) => i.url),
+    description: (p.description.en || p.description.so || p.name.en).slice(0, 5000),
+    image: p.images.map((i) => (i.url.startsWith("http") ? i.url : `${process.env.SITE_URL || "https://riostore.net"}${i.url}`)),
+    sku: `RIO-${p.id}`,
+    brand: { "@type": "Brand", name: "Rio Store" },
+    url: `${process.env.SITE_URL || "https://riostore.net"}/p/${p.slug}`,
     color: p.color_name,
     offers: { "@type": "Offer", priceCurrency: "USD", price: (p.price_cents / 100).toFixed(2), availability: p.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" },
     ...(p.reviews.count ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.reviews.average, reviewCount: p.reviews.count } } : {}),
@@ -57,6 +62,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <div className="grid">{p.related.map((r) => <ProductCard key={r.id} p={r} lang={lang} />)}</div>
         </section>
       )}
+      <ForYouRail also={p.id} title={{ en: "Others also bought and liked", so: "Kuwa kale waxay sidoo kale iibsadeen oo jeclaadeen" }} />
     </div>
   );
 }

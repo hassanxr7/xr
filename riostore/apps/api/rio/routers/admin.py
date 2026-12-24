@@ -775,6 +775,12 @@ def withdrawal_action(wid: int, action: Literal["pay", "reject"], data: Withdraw
 # ---------------------------------------------------------------------------
 # Insights: what people look at versus what they buy
 # ---------------------------------------------------------------------------
+@router.get("/demand")
+def demand_report(staff: Staff = Depends(manager), db: Session = Depends(get_db), days: int = Query(30, ge=1, le=365)):
+    from .. import demand
+    return demand.report(db, days)
+
+
 @router.get("/insights")
 def insights(staff: Staff = Depends(manager), db: Session = Depends(get_db), days: int = Query(30, ge=1, le=365)):
     since = datetime.now(timezone.utc) - timedelta(days=days)

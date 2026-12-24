@@ -24,6 +24,7 @@ export type ProductDetail = ProductCard & {
   variants: { id: number; size: string; stock: number; low_stock: boolean }[];
   colors?: { slug: string; color_name: string; color_hex: string; current: boolean; in_stock: boolean }[];
   label_ai?: boolean;
+  social?: { sold_7d: number; views_today: number };
   category_name: L10n | null;
   reviews: { count: number; average: number | null; fit: Record<string, number> };
   related: ProductCard[];

@@ -10,6 +10,7 @@ import { HeartIcon } from "./Icons";
 import { useCart, useLang } from "./Providers";
 import { TryOn } from "./TryOn";
 import { SizeGuide } from "./SizeGuide";
+import { addSeen, countStep } from "@/lib/recent";
 
 export function BuyBox({ p }: { p: ProductDetail }) {
   const { t, lang } = useLang();
@@ -21,11 +22,12 @@ export function BuyBox({ p }: { p: ProductDetail }) {
   const fit = useFitPick(p.slug, p.variants, variant, setVariant);
   const v = p.variants.find((x) => x.id === variant);
   const onSale = p.compare_at_cents && p.compare_at_cents > p.price_cents;
-  useEffect(() => { api("/api/views", { body: { product_id: p.id, source: "page" } }).catch(() => {}); }, [p.id]);
+  useEffect(() => { api("/api/views", { body: { product_id: p.id, source: "page" } }).catch(() => {}); addSeen(p.id); }, [p.id]);
 
   const add = () => {
     if (!v) return setNeedSize(true);
     cart.add({ variant_id: v.id, qty: 1, slug: p.slug, name: p.name, size: v.size, price_cents: p.price_cents, image: p.images[0]?.thumb || "" });
+    countStep("cart_add");
     setToast(true);
     setTimeout(() => setToast(false), 3500);
   };
@@ -46,6 +48,12 @@ export function BuyBox({ p }: { p: ProductDetail }) {
         <p className="price">
           {money(p.price_cents)} {onSale && <s>{money(p.compare_at_cents)}</s>}
         </p>
+        {p.social && (p.social.sold_7d >= 2 || p.social.views_today >= 5) && (
+          <div className="proof">
+            {p.social.sold_7d >= 2 && <span>{lang === "so" ? `${p.social.sold_7d} ayaa la iibsaday toddobaadkan` : `${p.social.sold_7d} sold this week`}</span>}
+            {p.social.views_today >= 5 && <span>{lang === "so" ? `${p.social.views_today} qof ayaa maanta eegay` : `${p.social.views_today} people looked today`}</span>}
+          </div>
+        )}
         {p.reviews.count > 0 && (
           <a href="#reviews" className="muted" style={{ fontSize: ".9rem" }}>
             <span className="stars">{"★".repeat(Math.round(p.reviews.average || 0))}</span> {p.reviews.average} · {p.reviews.count}

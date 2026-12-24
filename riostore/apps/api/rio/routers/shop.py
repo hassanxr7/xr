@@ -79,8 +79,60 @@ def products(
         "featured": [Product.is_featured.desc(), Product.created_at.desc()],
     }[sort]
     rows = db.scalars(stmt.order_by(*order).offset((page - 1) * per).limit(per)).unique()
+    if q and page == 1:  # what people look for, and what they look for but the shop does not have
+        from .. import demand
+        key = demand.clean_search(q)
+        if len(key) >= 2:
+            demand.record(db, "search", key)
+            if total == 0:
+                demand.record(db, "search_empty", key)
+            db.commit()
     return {"items": [product_card(p) for p in rows], "total": total, "page": page,
             "pages": max(1, math.ceil(total / per))}
+
+
+def _cards(db: Session, ids: list[int]) -> list[dict]:
+    if not ids:
+        return []
+    by_id = {p.id: p for p in db.scalars(_product_query().where(Product.id.in_(ids), Product.is_active)).unique()}
+    return [product_card(by_id[i]) for i in ids if i in by_id]
+
+
+@router.get("/products/trending")
+def trending(db: Session = Depends(get_db), limit: int = Query(8, ge=1, le=24)):
+    """This week's favourites (sold and looked at), newest pieces if the shop is quiet."""
+    from .. import demand
+    ids = demand.trending_ids(db, limit)
+    if len(ids) < limit:
+        extra = db.scalars(select(Product.id).where(Product.is_active, Product.id.not_in(ids or [0]))
+                           .order_by(Product.is_featured.desc(), Product.created_at.desc()).limit(limit - len(ids)))
+        ids += list(extra)
+    return {"items": _cards(db, ids)}
+
+
+@router.get("/products/recommended")
+def recommended(db: Session = Depends(get_db), seen: str = Query("", max_length=200), limit: int = Query(8, ge=1, le=24)):
+    """For you: from the pieces this shopper looked at (sent by their own browser; nothing is stored about them)."""
+    from .. import demand
+    ids = [int(x) for x in seen.split(",") if x.strip().isdigit()][:12]
+    return {"items": _cards(db, demand.recommended_ids(db, ids, limit))}
+
+
+class EventIn(BaseModel):
+    kind: Literal["visit", "cart_add", "checkout"]
+
+
+@router.post("/events")
+def event(data: EventIn, request: Request, db: Session = Depends(get_db)):
+    """Counts only (no personal data), once per visitor per half hour, for the owner's visit-to-sale funnel."""
+    try:
+        rate_limit(request, f"event:{data.kind}", 1, 1800)
+    except HTTPException:
+        return {"ok": True}
+    from .. import demand
+    demand.record(db, data.kind)
+    db.commit()
+    return {"ok": True}
 
 
 def _active_product(db: Session, slug: str) -> Product:
@@ -109,6 +161,9 @@ def product(slug: str, db: Session = Depends(get_db)):
         out["colors"] = [{"slug": s.slug, "color_name": s.color_name, "color_hex": s.color_hex, "current": s.id == p.id,
                           "in_stock": any(v.stock > 0 for v in s.variants)} for s in sibs]
     out["label_ai"] = store_settings.enabled(store_settings.all_settings(db), "studio_label_ai")
+    from .. import demand
+    out["social"] = {"sold_7d": demand.sold_units(db, 7, [p.id]).get(p.id, 0),  # real numbers only
+                     "views_today": demand.views(db, 1, [p.id]).get(p.id, 0)}
     return out
 
 

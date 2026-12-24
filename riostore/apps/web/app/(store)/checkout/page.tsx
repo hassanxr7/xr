@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { countStep } from "@/lib/recent";
 import { useCart, useLang } from "@/components/Providers";
 import { api, ApiError, money } from "@/lib/api";
 import { errorKey, pick } from "@/lib/i18n";
@@ -37,6 +38,7 @@ function Checkout() {
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f, v: string | boolean | number) => setF((s) => ({ ...s, [k]: v }));
 
+  useEffect(() => { countStep("checkout"); }, []);
   useEffect(() => {
     api<PublicSettings>("/api/settings/public").then((s) => {
       setSettings(s);

@@ -510,3 +510,12 @@ class ScanEvent(Base):
     mode: Mapped[str] = mapped_column(String(10))
     acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
+
+
+class DailyEvent(Base):
+    """What shoppers do, counted per day (no personal data): visit, search, search_empty, cart_add, checkout."""
+    __tablename__ = "daily_events"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    key: Mapped[str] = mapped_column(String(120), primary_key=True, default="")
+    count: Mapped[int] = mapped_column(Integer, default=0)

@@ -24,6 +24,8 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
     serverGet<Category[]>("/api/categories"),
   ]);
   const current = cats?.find((c) => c.slug === sp.category);
+  // Nothing found: show what people like right now instead of an empty page.
+  const instead = data && data.items.length === 0 ? (await serverGet<{ items: P[] }>("/api/products/trending?limit=8"))?.items ?? [] : [];
   const href = (patch: Record<string, string | undefined>) => {
     const n = new URLSearchParams();
     const merged = { category: sp.category, gender: sp.gender, sort: sp.sort, q: sp.q, sizes: sp.sizes, ...patch };
@@ -68,7 +70,15 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
       {data && data.items.length > 0 ? (
         <div className="grid">{data.items.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
       ) : (
-        <div className="empty"><p>{t("shop.empty")}</p></div>
+        <>
+          <div className="empty"><p>{t("shop.empty")}</p></div>
+          {instead.length > 0 && (
+            <section className="section" style={{ paddingTop: 8 }}>
+              <div className="section-head"><h2>{lang === "so" ? "Waxa hadda la jecel yahay" : "Popular right now"}</h2></div>
+              <div className="grid">{instead.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+            </section>
+          )}
+        </>
       )}
       {data && data.pages > 1 && (
         <div className="pager">

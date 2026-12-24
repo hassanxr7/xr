@@ -1,4 +1,6 @@
 import { VStore } from "@/components/home/VStore";
+import { ProductCard } from "@/components/ProductCard";
+import { ForYouRail } from "@/components/Rails";
 import { Departments, Diaspora, Rail, Statement } from "@/components/home/Sections";
 import { getLang, serverGet } from "@/lib/server";
 import type { Category, ProductCard as P } from "@/lib/types";
@@ -20,10 +22,11 @@ const jsonLd = [
 ];
 
 export default async function Home() {
-  await getLang();
-  const [latest, cats] = await Promise.all([
+  const lang = await getLang();
+  const [latest, cats, trending] = await Promise.all([
     serverGet<List>("/api/products?per=16&sort=new"),
     serverGet<Category[]>("/api/categories"),
+    serverGet<{ items: List["items"] }>("/api/products/trending?limit=8"),
   ]);
   const items = latest?.items ?? [];
   const depts = await Promise.all(
@@ -36,6 +39,13 @@ export default async function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <VStore products={items} />
+      <ForYouRail />
+      {(trending?.items.length ?? 0) > 0 && (
+        <section className="section wrap rail-section">
+          <div className="section-head"><h2>{lang === "so" ? "Waxa hadda la jecel yahay" : "Trending now"}</h2></div>
+          <div className="grid">{trending!.items.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+        </section>
+      )}
       <Statement />
       {items.length > 0 && <Rail products={items.slice(0, 10)} />}
       {depts.length > 0 && <Departments cats={depts} />}
