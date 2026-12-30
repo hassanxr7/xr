@@ -18,6 +18,11 @@
       "a": "1) Request a quotation with your company name, vehicles and countries. 2) We confirm device compatibility and send a written quotation. 3) After you accept, our team configures your devices for the platform and provisions your company account. 4) We activate the service and your authorised users receive their sign-in details. Submitting a form on this website does not create an account."
     },
     {
+      "q": "What do all ITrackZen service plans require?",
+      "a": "All service plans require compatible physical GPS tracking devices installed in company vehicles, configured and activated by our authorized team. The mobile application is a companion tool for authorized corporate users to monitor their connected vehicles. Existing compatible devices you already own also need configuration and activation by our team.",
+      "pricing": true
+    },
+    {
       "q": "Which GPS trackers does ITrackZen support?",
       "a": "ITrackZen supports many GPS tracker models and protocols, including Teltonika, Concox, Queclink, Meitrack, Ruptela, Jimi IoT, Suntech, Coban, TopflyTech, Sinotrack, TKSTAR and the GT06 family. Our Supported GPS Trackers page lists popular models. If your device is not listed, contact us and we will check compatibility."
     },
@@ -57,7 +62,7 @@
     },
     {
       "q": "Is there a mobile app?",
-      "a": "Yes. The ITrackZen mobile app is a companion tool for authorised users of corporate customer accounts to monitor and manage the vehicles connected to their company's account. Accounts are created by our team. You cannot register, subscribe, pay or upgrade in the app. Vehicle positions come from the GPS devices fitted to your vehicles."
+      "a": "Yes. The ITrackZen mobile application is a companion tool for authorized corporate users to monitor their connected vehicles. Accounts are created by our authorized team for corporate customers. You cannot register, subscribe, pay or upgrade in the app. Vehicle positions come from the physical GPS devices installed in your company's vehicles."
     },
     {
       "q": "How is my data protected?",

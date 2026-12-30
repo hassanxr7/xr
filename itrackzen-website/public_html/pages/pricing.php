@@ -8,7 +8,8 @@ add_ld(ld_faq($pricingFaq));
 layout_start(['title' => $m['title'], 'description' => $m['description'], 'keywords' => $m['keywords'], 'path' => '/pricing']);
 page_hero($m['h1'], $p['intro'], 'Pricing & Plans', '', 'iveco-delivery-van');
 ?>
-<section class="section tight"><div class="container"><?php b2b_notice(['statement', 'accounts']); ?></div></section>
+<section class="section tight"><div class="container"><?php b2b_notice(['statement', 'accounts']); ?>
+  <div class="notice reveal plan-requirement" role="note" style="border-width:2px;border-color:var(--blue);margin-bottom:0"><?= icon('chip') ?><p><strong><?= e(b2b('requirement')) ?></strong></p></div></div></section>
 <section class="section">
   <div class="container">
     <div class="plans">

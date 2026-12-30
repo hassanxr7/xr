@@ -19,6 +19,7 @@ function b2b(string $key): string
     static $d = [
         'statement' => 'ITrackZen is a business-to-business (B2B) GPS tracking and fleet management service for companies and organisations. Individual self-service subscriptions are not available.',
         'accounts' => 'Tracking accounts are provisioned by our authorised team for corporate customers after a written quotation is agreed. Submitting a form on this website does not create an account or activate a subscription.',
+        'requirement' => 'All service plans require compatible physical GPS tracking devices installed in company vehicles, configured and activated by our authorized team. The mobile application is a companion tool for authorized corporate users to monitor their connected vehicles.',
         'hardware' => 'Every plan needs compatible GPS tracking equipment fitted to your vehicles, configuration of that equipment for the platform, and service activation by our team. The platform and the mobile app only display what those devices report.',
         'app' => 'The ITrackZen mobile app is a companion tool for authorised users of corporate customer accounts to monitor and manage the vehicles connected to their company\'s account. It is not used to register, buy or activate a subscription.',
     ];
@@ -36,7 +37,7 @@ function b2b_notice(array $keys = ['statement', 'accounts'], string $class = 'no
 
 /* ---------------------------------------------------------------- saved-content update */
 
-const CONTENT_PATCH_REV = 2;
+const CONTENT_PATCH_REV = 3;
 
 /** Run once per revision, from db(). Only documents that already have a saved copy are touched; each change is a normal content save, so the previous text stays in the version history. */
 function content_patches_apply(PDO $pdo): void
@@ -144,7 +145,7 @@ function content_patch_docs(): array
         'pricing' => fn($s, $d) => cp_copy($s, $d, ['intro', 'note', 'addons_text', 'model_heading', 'model_points', 'plans/[name=Starter]/tagline', 'plans/[name=Starter]/description',
             'plans/[name=Starter]/features', 'plans/[name=Enterprise]/cta']),
         'terms' => function ($s, $d) {
-            $s = cp_copy($s, $d, ['intro', 'sections/[h=Eligibility and accounts]/p', 'sections/[h=The Services]/p', 'sections/[h=Hardware and third-party devices]/p', 'sections/[h=Fees and payment]/p']);
+            $s = cp_copy($s, $d, ['intro', 'sections/[h=Eligibility and accounts]/p', 'sections/[h=The Services]/p', 'sections/[h=Hardware and third-party devices]/p', 'sections/[h=Fees and payment]/p', 'sections/[h=Equipment, configuration and service activation]/p', 'sections/[h=Mobile application]/p']);
             return cp_insert_missing($s, $d, 'sections', 'h', ['Equipment, configuration and service activation', 'Mobile application'], 'The Services');
         },
         'faq' => function ($s, $d) {
@@ -152,6 +153,8 @@ function content_patch_docs(): array
             $s = cp_copy($s, $d, array_map(fn($q) => "items/[q=$q]/a", $qs));
             $s = cp_copy($s, $d, ['items/[q=Can I use trackers I already own?]/pricing', 'items/[q=Do you provide the tracking hardware and installation?]/pricing']);
             $s = cp_insert_missing($s, $d, 'items', 'q', ['Can an individual sign up or buy a subscription?', 'How does a company get an ITrackZen account?'], 'Is this website the tracking platform?');
+            $s = cp_copy($s, $d, ['items/[q=What do all ITrackZen service plans require?]/a']);
+            $s = cp_insert_missing($s, $d, 'items', 'q', ['What do all ITrackZen service plans require?'], 'How does a company get an ITrackZen account?');
             return cp_insert_missing($s, $d, 'items', 'q', ['How do the GPS devices and the platform work together?'], 'Do you provide the tracking hardware and installation?');
         },
         'trackers' => function ($s, $d) {
