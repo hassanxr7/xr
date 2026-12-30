@@ -6,7 +6,7 @@ page_hero($m['h1'], 'The live demo runs on the ITrackZen tracking platform at it
 ?>
 <section class="section"><div class="container">
   <div class="demo-hero reveal">
-    <div><p class="eyebrow">Self-service demo</p><h2>Explore the platform yourself</h2><p>Open the demo on our tracking platform to see the live map, vehicle details and reports with demo data. It opens in a new tab and does not require a quote.</p>
+    <div><p class="eyebrow">Sample demo</p><h2>Explore the platform with sample data</h2><p>Open the demo on our tracking platform to see the live map, vehicle details and reports with demo data. It opens in a new tab and does not require a quote.</p>
       <div class="btn-row"><a class="btn btn-primary btn-lg" href="<?= e(platform_url('demo')) ?>" target="_blank" rel="noopener">Open the live demo <?= icon('arrow') ?></a><a class="btn btn-outline btn-lg" href="<?= e(platform_url('login')) ?>" rel="noopener"><?= icon('login') ?>Client Login</a></div>
       <p class="fine">You will leave this website and go to <?= e(preg_replace('#^https?://#', '', platform_url('base'))) ?>.</p></div>
     <?php $real = array_values(array_filter(data('screens')['items'] ?? [], fn($i) => !empty($i['image']))); ?><div class="art-box"><?php if ($real): echo shot_frame($real[0]['image'], $real[0]['alt'] ?: 'ITrackZen platform', 'browser'); else: echo art_dashboard(); ?><p class="illus">Illustrative interface with sample data</p><?php endif; ?></div>

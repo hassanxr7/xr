@@ -63,6 +63,7 @@ class TestItzMail(TransactionCase):
         self.assertIn('sales@itrackzen.net', mail.reply_to)
         self.assertIn(self.enq.name, mail.body_html)
         self.assertNotIn('odoo', mail.body_html.lower())
+        self.assertIn('does not create an account or activate a subscription', mail.body_html)
         self.enq._send_acknowledgement()
         self.assertEqual(self.env['mail.mail'].search_count([]), before + 1, 'never acknowledged twice')
 

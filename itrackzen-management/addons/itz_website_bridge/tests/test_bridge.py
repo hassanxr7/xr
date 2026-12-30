@@ -21,6 +21,21 @@ class TestBridgeModel(ItzCommon):
         cls.cfg = cls.env['itz.website.config'].get_config()
         cls.cfg.sudo().enabled = True
 
+    def test_00_onboarding_is_staff_only(self):
+        """Apple review: customers cannot register, buy or activate anything themselves. A website quote request only creates an enquiry."""
+        ICP = self.env['ir.config_parameter'].sudo()
+        self.assertEqual(ICP.get_param('auth_signup.invitation_scope'), 'b2b', 'only invited users, no public sign-up')
+        if 'payment.provider' in self.env:
+            self.assertFalse(self.env['payment.provider'].sudo().search_count([('state', 'in', ('enabled', 'test'))]), 'no online payment provider may be enabled')
+        users, partners, subs = (self.env['res.users'].sudo().search_count([]), self.env['res.partner'].sudo().search_count([]),
+                                 self.env['itz.subscription'].sudo().search_count([]))
+        self.env['itz.website.event'].ingest({'id': 'evt-b2b-1', 'type': 'enquiry.created', 'data': {
+            'ref': 'QTE-B2B-1', 'type': 'quote', 'full_name': 'Buyer Person', 'company': 'Acme Logistics Ltd', 'email': 'buyer@acme.example',
+            'phone': '+254700000000', 'country': 'Kenya', 'message': 'Quote for 10 trucks'}})
+        self.assertEqual(self.env['itz.enquiry'].sudo().search_count([('website_ref', '=', 'QTE-B2B-1')]), 1)
+        self.assertEqual((self.env['res.users'].sudo().search_count([]), self.env['res.partner'].sudo().search_count([]),
+                          self.env['itz.subscription'].sudo().search_count([])), (users, partners, subs), 'a quote request creates no user, customer or subscription')
+
     def test_01_roles_areas_menus(self):
         C = self.cfg
         self.assertEqual(C.roles_of(self.users['owner']), ['owner'])

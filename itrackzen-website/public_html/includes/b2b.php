@@ -37,7 +37,7 @@ function b2b_notice(array $keys = ['statement', 'accounts'], string $class = 'no
 
 /* ---------------------------------------------------------------- saved-content update */
 
-const CONTENT_PATCH_REV = 3;
+const CONTENT_PATCH_REV = 4;
 
 /** Run once per revision, from db(). Only documents that already have a saved copy are touched; each change is a normal content save, so the previous text stays in the version history. */
 function content_patches_apply(PDO $pdo): void
@@ -129,6 +129,16 @@ function cp_insert_missing(array $stored, array $default, string $list, string $
     return $stored;
 }
 
+/** Privacy: add the B2B paragraph at the top of "Who we are" when the saved copy lacks it. */
+function cp_insert_text(array $s, array $d): array
+{
+    $para = $d['sections'][0]['p'][0] ?? '';
+    foreach ($s['sections'] ?? [] as $i => $sec) {
+        if (($sec['h'] ?? '') === 'Who we are' && $para !== '' && !in_array($para, $sec['p'], true) && str_contains($para, 'business-to-business')) { array_unshift($s['sections'][$i]['p'], $para); }
+    }
+    return $s;
+}
+
 function cp_replace_text(array $doc, array $pairs): array
 {
     $s = json_encode($doc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -174,7 +184,7 @@ function content_patch_docs(): array
             ['Web and mobile access to your fleet', 'Web dashboard and a companion mobile app for your authorised users'],
             ['Plans for single vehicles, mixed fleets and multi-country operations', 'Plans for small business fleets, mixed commercial fleets and multi-country operations']]),
         'screens' => fn($s, $d) => cp_replace_text($s, [['Track your fleet from your phone.', 'Companion app for authorised users to monitor their company\'s fleet.']]),
-        'privacy' => fn($s, $d) => cp_replace_text($s, [
+        'privacy' => fn($s, $d) => cp_replace_text(cp_insert_text($s, $d), [
             ['(the company or individual that owns the account)', '(the company or organisation that owns the account)'],
             ['ITrackZen services are intended for businesses and adults.', 'ITrackZen services are intended for businesses and organisations and their authorised adult users.']]),
         'site' => fn($s, $d) => cp_replace_text(cp_copy($s, $d, ['legal_updated']), [['Motorcycle tracking', 'Motorcycle fleet tracking']]),

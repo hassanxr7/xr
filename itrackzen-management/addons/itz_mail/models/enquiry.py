@@ -35,11 +35,13 @@ class ItzEnquiry(models.Model):
             if company.itz_phones:
                 urgent = '<p>%s <strong>%s</strong>.</p>' % (html_escape(_('If your request is urgent you can also call or message us on')), html_escape(company.itz_phones))
             body = Markup(
-                '<p>%s</p><p>%s</p>%s%s<p>%s<br/>%s</p>'
+                '<p>%s</p><p>%s</p>%s%s<p>%s</p><p>%s<br/>%s</p>'
             ) % (
                 _('Dear %s,', enq.contact_name or ''),
                 _('Thank you for contacting ITrackZen. We have received your %(kind)s (reference %(ref)s). A member of our team will contact you as soon as possible.', kind=kind, ref=enq.name),
-                Markup(lines), Markup(urgent), _('Kind regards,'), _('The ITrackZen team'),
+                Markup(lines), Markup(urgent),
+                _('ITrackZen is a business-to-business service. Your request does not create an account or activate a subscription: company accounts are provisioned by our authorized team after a written quotation has been agreed.'),
+                _('Kind regards,'), _('The ITrackZen team'),
             )
             full = self.env['itz.mail.setup'].render_email(_('We received your message'), body, company=company)
             sender = company.default_from_email or company.email or 'no-reply@itrackzen.net'
