@@ -56,7 +56,7 @@ Two builds were tested: the **new build** (this repository, tested locally again
 
 | # | Issue | Severity | Status / action |
 |---|---|---|---|
-| A | Live website not updated | Blocking | Upload `itrackzen-website-update-apple-v2.zip` (steps in the covering message) and re-run the checks; a script is included in the repo notes below |
+| A | Live website not updated | Blocking | Upload `itrackzen-website-update-apple-v2.zip` (steps in the covering message) and then repeat the live check in the checklist below |
 | B | Live Odoo lacks the new acknowledgement-email wording | Low | Run `update.sh` with `itrackzen-server-update-v4.zip` (optional but recommended) |
 | C | `itrackzen.com/demo` shows the sign-in page, so "Try the live demo, no quote needed" is inaccurate | Medium | Needs the platform administrator: enable the platform's demo auto-login, or provide demo credentials to Apple/visitors, or change the wording. Not changed here because it depends on a business decision |
 | D | iOS app and App Store listing not inspected | Blocking for sign-off | Owner to check the app against the checklist |
