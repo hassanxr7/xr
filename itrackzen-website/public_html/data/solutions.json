@@ -152,21 +152,6 @@
       "photo": ""
     },
     {
-      "id": "personal",
-      "icon": "person",
-      "title": "Personal Vehicle Tracking",
-      "summary": "Peace of mind for family cars, bikes and valuables.",
-      "points": [
-        "Live location on your phone",
-        "Theft and unauthorised movement alerts",
-        "Compact, discreet trackers",
-        "Simple setup with guided support"
-      ],
-      "image": "",
-      "image_alt": "",
-      "photo": "scooter"
-    },
-    {
       "id": "cross-border",
       "icon": "border",
       "title": "Cross-Border Fleet Tracking in Africa",

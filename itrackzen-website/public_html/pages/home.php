@@ -41,6 +41,7 @@ $ov = $home['overview'];
     <div class="trust-item"><span class="ico-wrap sm"><?= icon($t['icon']) ?></span><div><strong><?= e($t['title']) ?></strong><small><?= e($t['text']) ?></small></div></div>
     <?php endforeach; ?>
   </div>
+  <div class="container"><?php b2b_notice(['statement']); ?></div>
 </section>
 
 <section class="brands-strip" aria-label="Supported tracker brands">

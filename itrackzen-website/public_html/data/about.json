@@ -1,5 +1,5 @@
 {
-  "intro": "ITrackZen is the GPS tracking and fleet management brand of LibDex Ltd, a logistics and technology company. This website presents our services and helps businesses ask for a quote or discuss a partnership. The tracking software itself is the ITrackZen platform at itrackzen.com.",
+  "intro": "ITrackZen is the GPS tracking and fleet management brand of LibDex Ltd, a logistics and technology company. This website presents our services and helps businesses and organisations ask for a quote or discuss a partnership. The tracking software itself is the ITrackZen platform at itrackzen.com. ITrackZen is a business-to-business (B2B) service: accounts are provisioned for companies and organisations by our authorised team, and individual self-service subscriptions are not available.",
   "mission": "Our mission is to make professional fleet visibility accessible to businesses across Africa and around the world, so that every vehicle on the road is safer, more efficient and more accountable.",
   "pillars": [
     {
@@ -43,8 +43,8 @@
   "why": [
     "Support for many GPS tracker brands and protocols, so you are not tied to one device vendor",
     "One platform for GPS tracking, sensors, driver ID and AI video, where your hardware supports them",
-    "Web and mobile access to your fleet",
-    "Plans for single vehicles, mixed fleets and multi-country operations",
+    "Web dashboard and a companion mobile app for your authorised users",
+    "Plans for small business fleets, mixed commercial fleets and multi-country operations",
     "Honest advice on which hardware fits your vehicles",
     "Flexible cooperation for resellers, installers and corporate fleets"
   ],

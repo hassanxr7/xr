@@ -1,16 +1,29 @@
 {
-  "intro": "These Terms and Conditions (\"Terms\") govern your access to and use of the ITrackZen business website, the tracking platform at itrackzen.com, mobile applications and related GPS tracking, fleet management and video telematics services (the \"Services\") provided by LibDex Ltd (\"ITrackZen\", \"we\", \"us\"). By using the Services you agree to these Terms.",
+  "intro": "These Terms and Conditions (\"Terms\") govern access to and use of the ITrackZen business website, the tracking platform at itrackzen.com, the ITrackZen mobile application and the related GPS tracking, fleet management and video telematics services (the \"Services\") provided by LibDex Ltd (\"ITrackZen\", \"we\", \"us\"). ITrackZen is a business-to-business service offered to companies and organisations (\"Customers\") and their authorised users. By using the Services you agree to these Terms.",
   "sections": [
     {
       "h": "Eligibility and accounts",
       "p": [
-        "You must be at least 18 years old and able to enter a binding agreement, or be acting on behalf of an organisation that is. You are responsible for the accuracy of your account information, for keeping credentials confidential, and for all activity under your account. Notify us immediately of any unauthorised access."
+        "The Services are offered only to businesses and organisations and to the authorised users they nominate. We do not offer consumer or individual self-service accounts or subscriptions. A Customer must be an organisation able to enter a binding agreement, and each user must be at least 18 years old and authorised by the Customer.",
+        "Accounts are not created through this website or the mobile application. Submitting a quotation request, demo request or any other form does not create an account or activate a subscription. Accounts are provisioned by our authorised team after a written quotation or agreement has been accepted. You are responsible for the accuracy of account information, for keeping credentials confidential, and for all activity under your account. Notify us immediately of any unauthorised access."
       ]
     },
     {
       "h": "The Services",
       "p": [
-        "ITrackZen provides software for receiving, displaying and analysing data from GPS trackers, sensors and cameras. We may add, change or discontinue features. Some features depend on device model, firmware, SIM data plan, installation quality and network coverage, and may not be available for every device or location."
+        "ITrackZen provides software for receiving, displaying and analysing data from physical GPS trackers, sensors and cameras installed in a Customer's vehicles and assets. Vehicle locations and sensor readings come from those devices, not from users' phones. We may add, change or discontinue features. Some features depend on device model, firmware, SIM data plan, installation quality and network coverage, and may not be available for every device or location."
+      ]
+    },
+    {
+      "h": "Equipment, configuration and service activation",
+      "p": [
+        "Every plan requires compatible GPS tracking equipment. Equipment may be supplied and installed by us, or supplied by the Customer if our team confirms that it is compatible. In both cases the devices must be configured to report to the ITrackZen platform and the service must be activated by our authorised team before a vehicle appears on the platform or any subscription period begins."
+      ]
+    },
+    {
+      "h": "Mobile application",
+      "p": [
+        "The ITrackZen mobile application is a companion tool for authorised users of Customer accounts to monitor and manage the vehicles connected to their organisation's account. It is provided to users whose accounts have been provisioned by us. The application is not used to register, to buy, upgrade or activate a subscription, or to pay for the Services."
       ]
     },
     {
@@ -35,7 +48,7 @@
     {
       "h": "Hardware and third-party devices",
       "p": [
-        "Hardware supplied by us is subject to the warranty terms stated at the time of sale. Third-party trackers and sensors are provided by their manufacturers; we do not guarantee that every model or firmware will work. Brand and model names are trademarks of their owners and are used only to describe compatibility."
+        "Hardware supplied by us is subject to the warranty terms stated at the time of sale. Third-party trackers and sensors are provided by their manufacturers; we do not guarantee that every model or firmware will work. Devices a Customer already owns need to be confirmed as compatible, configured for the platform and activated by our team before use. Brand and model names are trademarks of their owners and are used only to describe compatibility."
       ]
     },
     {
@@ -47,7 +60,7 @@
     {
       "h": "Fees and payment",
       "p": [
-        "Fees are set out in your quote, order form or plan. Unless agreed otherwise, subscriptions renew automatically for the same period, fees are payable in advance, and taxes are additional. Late payment may result in suspension. Fees already paid are non-refundable unless required by law or stated in your agreement."
+        "Fees are set out in your written quotation, order form or service agreement and are invoiced to the Customer organisation. Payment is made outside this website and the mobile application, by the payment methods stated on the invoice; no purchases or subscription payments are taken through the mobile application. Unless agreed otherwise, subscriptions are priced per vehicle and renew automatically for the same period, fees are payable in advance, and taxes are additional. Late payment may result in suspension. Fees already paid are non-refundable unless required by law or stated in your agreement."
       ]
     },
     {

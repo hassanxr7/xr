@@ -2,10 +2,13 @@
 $m = page_meta('pricing'); $p = data('pricing');
 set_breadcrumbs([['Pricing', '/pricing']]);
 add_ld(ld_service('ITrackZen GPS Tracking Plans', $m['description'], '/pricing', array_map(fn($x) => $x['name'] . ' Plan', array_filter($p['plans'], fn($y) => ($y['active'] ?? true)))));
-add_ld(ld_faq(array_slice(data('faq')['items'], 3, 3)));
+$faqItems = data('faq')['items'];
+$pricingFaq = array_values(array_filter($faqItems, fn($x) => !empty($x['pricing']))) ?: array_slice($faqItems, 3, 3);
+add_ld(ld_faq($pricingFaq));
 layout_start(['title' => $m['title'], 'description' => $m['description'], 'keywords' => $m['keywords'], 'path' => '/pricing']);
 page_hero($m['h1'], $p['intro'], 'Pricing & Plans', '', 'iveco-delivery-van');
 ?>
+<section class="section tight"><div class="container"><?php b2b_notice(['statement', 'accounts']); ?></div></section>
 <section class="section">
   <div class="container">
     <div class="plans">
@@ -23,7 +26,8 @@ page_hero($m['h1'], $p['intro'], 'Pricing & Plans', '', 'iveco-delivery-van');
         <p class="price"><strong><?= $priced ? e($priceText) : 'Contact Sales' ?></strong><small><?= $priced ? e($periodText) : 'for current pricing' ?></small></p>
         <?php if ($live && $live['others']): ?><p class="muted small">Also: <?= e(implode(' · ', $live['others'])) ?></p><?php endif; ?>
         <?php if (!empty($pl['description'])): ?><p class="plan-desc"><?= e($pl['description']) ?></p><?php endif; ?>
-        <a class="btn <?= !empty($pl['highlight']) ? 'btn-primary' : 'btn-outline' ?> btn-block" href="/request-quote?service=<?= rawurlencode('GPS vehicle tracking') ?>&amp;topic=<?= rawurlencode($pl['name'] . ' Plan') ?>"><?= e($pl['cta']) ?></a>
+        <a class="btn <?= !empty($pl['highlight']) ? 'btn-primary' : 'btn-outline' ?> btn-block" href="/contact-sales?topic=<?= rawurlencode($pl['name'] . ' Plan') ?>">Contact Sales</a>
+        <a class="btn btn-outline btn-block mt" href="/request-quote?service=<?= rawurlencode('GPS vehicle tracking') ?>&amp;topic=<?= rawurlencode($pl['name'] . ' Plan') ?>">Request a Quote</a>
         <?php check_list($pl['features']); ?>
       </article>
       <?php endforeach; ?>
@@ -31,7 +35,17 @@ page_hero($m['h1'], $p['intro'], 'Pricing & Plans', '', 'iveco-delivery-van');
     <p class="center muted mt-lg"><?= e($p['note']) ?></p>
   </div>
 </section>
-<section class="section alt">
+<section class="section alt" id="how-plans-work">
+  <div class="container">
+    <?php section_head('Before you request a plan', cfg('pricing', 'model_heading', 'How ITrackZen plans work'), b2b('hardware')); ?>
+    <div class="grid grid-4">
+      <?php foreach (cfg('pricing', 'model_points', []) as $mp): ?>
+      <article class="card reveal"><span class="ico-wrap"><?= icon($mp['icon'] ?? 'check') ?></span><h3><?= e($mp['title']) ?></h3><p><?= e($mp['text']) ?></p></article>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+<section class="section">
   <div class="container narrow">
     <?php section_head('Compare plans', 'What is included in each plan', $p['compare_note'] ?? ''); ?>
     <div class="table-wrap reveal"><table class="compare">
@@ -46,13 +60,13 @@ page_hero($m['h1'], $p['intro'], 'Pricing & Plans', '', 'iveco-delivery-van');
       </tbody></table></div>
   </div>
 </section>
-<?php catalog_hardware_section('Hardware & installation', 'What we supply and install', 'Each item is supplied and installed by our team. We do not publish fixed hardware prices: tell us your vehicles and we send you a clear written quotation.'); ?>
-<section class="section">
+<?php catalog_hardware_section('Hardware & installation', 'What we supply and install', 'Each item is supplied and installed by our team, or you can use compatible devices you already own, which we configure and activate. We do not publish fixed hardware prices: tell us your vehicles and we send you a clear written quotation.'); ?>
+<section class="section alt">
   <div class="container split">
     <div class="split-copy reveal"><p class="eyebrow">Hardware &amp; installation</p><h2><?= e($p['addons_heading']) ?></h2><p><?= e($p['addons_text']) ?></p>
       <div class="btn-row"><a class="btn btn-primary" href="/request-quote?service=Tracker+hardware+%26+installation">Request hardware quote</a><a class="btn btn-outline" href="/supported-gps-trackers">Supported trackers</a></div></div>
     <div class="split-art reveal"><?= photo('uganda-banana-truck', 'photo', '(max-width: 900px) 100vw, 560px') ?></div>
   </div>
 </section>
-<section class="section alt"><div class="container narrow"><?php section_head('Pricing FAQ', 'Common pricing questions'); faq_list(array_slice(data('faq')['items'], 3, 3), true); ?></div></section>
+<section class="section"><div class="container narrow"><?php section_head('Pricing FAQ', 'Common pricing questions'); faq_list($pricingFaq, true); ?></div></section>
 <?php cta_band('Get a tailored quote', 'Tell us how many vehicles you have and which features you need. We will respond with a clear proposal.'); layout_end();

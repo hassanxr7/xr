@@ -65,6 +65,7 @@ function ld_software(): array
         '@type' => 'SoftwareApplication', '@id' => base_url() . '/#software',
         'name' => 'ITrackZen GPS Fleet Management Platform', 'applicationCategory' => 'BusinessApplication',
         'operatingSystem' => 'Web, Android, iOS', 'url' => base_url() . '/',
+        'audience' => ['@type' => 'BusinessAudience', 'audienceType' => 'Businesses and organisations'],
         'description' => 'Real-time GPS vehicle tracking, fleet management, fuel monitoring, driver behaviour analytics and AI dashcam video telematics.',
         'publisher' => ['@id' => base_url() . '/#organization'],
         'featureList' => array_slice(array_map(fn($i) => $i['title'], all_service_items()), 0, 40),
@@ -223,6 +224,7 @@ function layout_end(): void
     <div class="f-brand">
       <img src="<?= e(brand_asset('logo_light')) ?>" height="44" alt="iTrackzen logo">
       <p>This is the <?= e(site('brand')) ?> business website by <?= e(site('company')) ?>. Our tracking platform is at <a href="<?= e(platform_url('base')) ?>" rel="noopener"><?= e(preg_replace('#^https?://#', '', platform_url('base'))) ?></a>.</p>
+      <p class="fine b2b-foot"><?= e(b2b('statement')) ?> <?= e(b2b('accounts')) ?></p>
       <ul class="f-contact">
         <li><?= icon('mail') ?><a href="<?= e(mailto($sales)) ?>"><?= e($sales) ?></a></li>
         <li><?= icon('mail') ?><a href="<?= e(mailto($info)) ?>"><?= e($info) ?></a></li>
@@ -250,8 +252,6 @@ function layout_end(): void
       <li><a href="/blog">Blog</a></li>
       <li><a href="<?= e(platform_url('login')) ?>" rel="noopener">Client Login</a></li>
       <li><a href="<?= e(platform_url('demo')) ?>" target="_blank" rel="noopener">Try the Demo</a></li>
-<?php if (platform_url('register')): ?>      <li><a href="<?= e(platform_url('register')) ?>" rel="noopener">Register</a></li>
-<?php endif; ?>
     </ul></div>
     <div><h3><a href="/countries" style="color:inherit">Countries</a></h3><ul>
 <?php foreach ($countries as $c): ?>

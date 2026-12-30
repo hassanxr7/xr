@@ -25,7 +25,7 @@ $byslug = []; foreach (data('countries')['items'] as $o) { $byslug[$o['slug']] =
   <div class="grid grid-4"><?php foreach ($c['use_cases'] as $u): ?><article class="card reveal"><h3><?= e($u['title']) ?></h3><p><?= e($u['text']) ?></p></article><?php endforeach; ?></div>
 </div></section>
 <section class="section"><div class="container">
-  <?php section_head('Getting started', 'How to subscribe or request installation in ' . $name); ?>
+  <?php section_head('Getting started', 'How to request service and installation in ' . $name); ?>
   <ol class="steps three"><?php foreach ($c['steps'] as $i => $s): ?><li class="reveal"><span class="step-n"><?= $i + 1 ?></span><h3><?= e($s['title']) ?></h3><p><?= e($s['text']) ?></p></li><?php endforeach; ?></ol>
 </div></section>
 <section class="section alt"><div class="container split">

@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "LibDex Logistics Solution",
-    "subtext": "ITrackZen helps companies monitor vehicles, drivers, fuel, routes, safety and fleet performance in real time, from one secure platform on web and mobile.",
+    "subtext": "ITrackZen is a business-to-business service that helps companies and organisations monitor vehicles, drivers, fuel, routes, safety and fleet performance in real time, from one secure web platform with a companion mobile app.",
     "chips": [
       "Live GPS tracking",
       "Fuel monitoring",
@@ -40,7 +40,7 @@
     }
   ],
   "overview_heading": "Everything you need to track, protect and optimise your fleet",
-  "overview_text": "From a single motorcycle to a multi-country truck fleet, ITrackZen combines GPS tracking, sensors, video and reporting so you can see what is happening and act before small problems become expensive ones.",
+  "overview_text": "From a small commercial fleet to a multi-country truck operation, ITrackZen combines GPS tracking, sensors, video and reporting so you can see what is happening and act before small problems become expensive ones.",
   "overview": [
     {
       "icon": "pin",
@@ -134,7 +134,7 @@
     {
       "n": "1",
       "title": "Choose your devices",
-      "text": "Use trackers you already own or let us recommend OBD, hardwired, 4G, motorcycle, asset or dashcam hardware."
+      "text": "Use compatible trackers you already own (we configure and activate them) or let us recommend OBD, hardwired, 4G, motorcycle, asset or dashcam hardware."
     },
     {
       "n": "2",

@@ -4,6 +4,7 @@ set_breadcrumbs([['About Us', '/about-us']]);
 layout_start(['title' => $m['title'], 'description' => $m['description'], 'keywords' => $m['keywords'], 'path' => '/about-us']);
 page_hero($m['h1'], $a['intro'], site('tagline'), '', 'mombasa-tusks');
 ?>
+<section class="section tight"><div class="container"><?php b2b_notice(['statement', 'accounts']); ?></div></section>
 <section class="section">
   <div class="container split">
     <div class="split-copy reveal">

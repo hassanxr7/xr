@@ -52,7 +52,7 @@
     {
       "h": "Customer-controlled data and drivers",
       "p": [
-        "Fleet and tracking data in a customer account is controlled by the customer (the company or individual that owns the account). In most cases LibDex Ltd acts as a service provider processing that data on the customer's behalf and under its instructions.",
+        "Fleet and tracking data in a customer account is controlled by the customer (the company or organisation that owns the account). In most cases LibDex Ltd acts as a service provider processing that data on the customer's behalf and under its instructions.",
         "Customers are responsible for informing their drivers and employees about vehicle tracking and any camera or driver-monitoring features, and for having a lawful basis to use them. Drivers who have questions about tracking should contact their employer first."
       ]
     },
@@ -109,7 +109,7 @@
     {
       "h": "Children",
       "p": [
-        "ITrackZen services are intended for businesses and adults. We do not knowingly collect personal information from children under 16. If you believe a child has provided us with information, contact us and we will delete it."
+        "ITrackZen services are intended for businesses and organisations and their authorised adult users. We do not knowingly collect personal information from children under 16. If you believe a child has provided us with information, contact us and we will delete it."
       ]
     },
     {

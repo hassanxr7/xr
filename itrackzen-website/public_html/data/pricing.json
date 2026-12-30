@@ -1,10 +1,10 @@
 {
-  "intro": "Choose the plan that fits your fleet today. Prices are quoted for your vehicles, devices and countries, so you only pay for what you need. Plans show a price here only when an approved price has been published.",
-  "note": "Tracker hardware and installation are quoted separately, or you can bring supported devices you already own. Contact Sales for current pricing.",
+  "intro": "ITrackZen plans are for businesses and organisations. Choose the plan that fits your fleet. Prices are quoted per vehicle for your devices and countries, so you only pay for what you need. A plan shows a price here only when an approved price has been published.",
+  "note": "Tracker hardware and installation are quoted separately, or you can bring compatible devices you already own. Every plan needs compatible GPS tracking equipment, device configuration and service activation by our team. Contact Sales or request a quote for current pricing.",
   "plans": [
     {
       "name": "Starter",
-      "tagline": "For small fleets and individual owners",
+      "tagline": "For small businesses and commercial fleets",
       "price": "",
       "highlight": false,
       "badge": "",
@@ -15,14 +15,14 @@
         "Route history and trip playback",
         "Core alerts: overspeed, ignition, geofence, movement",
         "Daily, weekly and monthly reports",
-        "Web dashboard and mobile access",
+        "Web dashboard and companion mobile app for authorised users",
         "Email and WhatsApp support"
       ],
       "currency": "",
       "billing_period": "per vehicle / month",
       "price_approved": false,
       "active": true,
-      "description": "For small fleets and individual owners"
+      "description": "For small businesses and commercial fleets"
     },
     {
       "name": "Business",
@@ -55,7 +55,7 @@
       "price": "",
       "highlight": false,
       "badge": "",
-      "cta": "Talk to Sales",
+      "cta": "Contact Sales",
       "href": "/contact-sales",
       "features": [
         "Everything in Business",
@@ -155,6 +155,29 @@
     }
   ],
   "addons_heading": "Need hardware?",
-  "addons_text": "We can supply and install trackers, dashcams and sensors, or connect the devices you already own. Tell us your vehicle types and countries and we will recommend a setup.",
-  "compare_note": "Indicative feature comparison. Final inclusions are confirmed in your written quote."
+  "addons_text": "We can supply and install trackers, dashcams and sensors, or configure and activate the compatible devices you already own. Tell us your vehicle types and countries and we will recommend a setup.",
+  "compare_note": "Indicative feature comparison. Final inclusions are confirmed in your written quote.",
+  "model_heading": "How ITrackZen plans work",
+  "model_points": [
+    {
+      "icon": "building",
+      "title": "For businesses and organisations",
+      "text": "ITrackZen is a business-to-business (B2B) GPS tracking and fleet management service. We do not offer individual self-service subscriptions."
+    },
+    {
+      "icon": "chip",
+      "title": "Compatible GPS equipment is required",
+      "text": "Every plan needs compatible GPS tracking equipment fitted to your vehicles. We can supply and install it, or you can use compatible devices you already own."
+    },
+    {
+      "icon": "wrench",
+      "title": "We configure and activate",
+      "text": "Our team configures the devices to report to the platform and activates the service. Vehicles appear on the platform only after this is done, and accounts are provisioned by our authorised team."
+    },
+    {
+      "icon": "report",
+      "title": "Quoted and invoiced",
+      "text": "Plans are agreed in a written quotation and invoiced to your organisation. Nothing is bought or activated on this website or in the mobile app."
+    }
+  ]
 }

@@ -19,6 +19,7 @@ function db(): PDO
         $pdo->exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
     }
     db_migrate($pdo);
+    if (function_exists('content_patches_apply')) { content_patches_apply($pdo); }
     return $pdo;
 }
 

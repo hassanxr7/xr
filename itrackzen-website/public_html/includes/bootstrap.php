@@ -274,4 +274,5 @@ function all_service_items(): array
 }
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/b2b.php';
 require_once __DIR__ . '/icons.php';

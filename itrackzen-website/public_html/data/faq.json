@@ -2,11 +2,20 @@
   "items": [
     {
       "q": "What is ITrackZen?",
-      "a": "ITrackZen is a GPS tracking and fleet management platform from LibDex Ltd. It lets businesses monitor vehicles, drivers, fuel, routes and safety in real time through a web dashboard and mobile access, and it includes AI dashcam and video telematics options."
+      "a": "ITrackZen is a business-to-business (B2B) GPS tracking and fleet management service from LibDex Ltd, for companies and organisations. It lets authorised teams monitor vehicles, drivers, fuel, routes and safety in real time through a web dashboard and a companion mobile app, and it includes AI dashcam and video telematics options. Individual self-service subscriptions are not available."
     },
     {
       "q": "Is this website the tracking platform?",
-      "a": "No. This is the ITrackZen business website. The tracking platform is at itrackzen.com, where customers sign in and where you can try the demo. Sending a form here does not create a tracking account."
+      "a": "No. This is the ITrackZen business website. The tracking platform is at itrackzen.com, where customers sign in and where you can try the demo. Sending a form here does not create a tracking account or activate a subscription. Accounts are provisioned by our authorised team for corporate customers."
+    },
+    {
+      "q": "Can an individual sign up or buy a subscription?",
+      "a": "No. ITrackZen is sold to businesses and organisations only. There is no self-service sign-up, online purchase or in-app purchase for individuals. A company asks for a quotation and, once it is agreed, our authorised team provisions the account.",
+      "pricing": true
+    },
+    {
+      "q": "How does a company get an ITrackZen account?",
+      "a": "1) Request a quotation with your company name, vehicles and countries. 2) We confirm device compatibility and send a written quotation. 3) After you accept, our team configures your devices for the platform and provisions your company account. 4) We activate the service and your authorised users receive their sign-in details. Submitting a form on this website does not create an account."
     },
     {
       "q": "Which GPS trackers does ITrackZen support?",
@@ -14,7 +23,8 @@
     },
     {
       "q": "Can I use trackers I already own?",
-      "a": "Usually yes. If your device uses a supported protocol and has an active SIM with data, we can help you point it to the platform and configure it. Share the model with our team for confirmation before you start."
+      "a": "Usually yes. If your device uses a supported protocol and has an active SIM with data, we can confirm compatibility, configure it to report to the platform and activate your service. Existing devices still need configuration and activation by our team before they appear on the platform, so share the model with us first.",
+      "pricing": true
     },
     {
       "q": "Which countries do you serve?",
@@ -22,7 +32,12 @@
     },
     {
       "q": "Do you provide the tracking hardware and installation?",
-      "a": "We can recommend, supply and arrange installation of trackers, dashcams and sensors, or you can bring your own supported devices. Contact Sales with your vehicle types and country for a tailored setup."
+      "a": "We can recommend, supply and arrange installation of trackers, dashcams and sensors, or you can bring compatible devices you already own. Every plan needs compatible GPS tracking equipment, configuration and service activation. Contact Sales with your vehicle types and country for a tailored setup.",
+      "pricing": true
+    },
+    {
+      "q": "How do the GPS devices and the platform work together?",
+      "a": "A physical GPS tracking device is fitted to each vehicle. It uses a data SIM to send location and sensor readings to the ITrackZen platform, where you see them on a live map, in alerts and in reports. The platform and the mobile app only display what the devices report, so every plan needs compatible equipment, configured for the platform and activated by our team."
     },
     {
       "q": "How does fuel monitoring work?",
@@ -42,7 +57,7 @@
     },
     {
       "q": "Is there a mobile app?",
-      "a": "Yes. You can monitor your fleet from your phone with mobile access, and our team can guide you on the Android and iOS apps available for your account."
+      "a": "Yes. The ITrackZen mobile app is a companion tool for authorised users of corporate customer accounts to monitor and manage the vehicles connected to their company's account. Accounts are created by our team. You cannot register, subscribe, pay or upgrade in the app. Vehicle positions come from the GPS devices fitted to your vehicles."
     },
     {
       "q": "How is my data protected?",
@@ -50,7 +65,7 @@
     },
     {
       "q": "How do I get a demo or a quote?",
-      "a": "Use the Request Demo or Contact Sales page, email sales@itrackzen.net, or message us on WhatsApp. Tell us how many vehicles you have and what you want to monitor and we will respond with next steps."
+      "a": "Use the Request a Quote, Request Demo or Contact Sales page, email sales@itrackzen.net, or message us on WhatsApp. A quotation request needs your company name. Tell us how many vehicles you have and what you want to monitor and we will respond with next steps."
     },
     {
       "q": "How can I delete my account and data?",

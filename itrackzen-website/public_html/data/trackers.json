@@ -1,6 +1,6 @@
 {
-  "notice": "ITrackZen supports many GPS tracker models and protocols. Contact us if your device is not listed.",
-  "disclaimer": "Brand and model names are trademarks of their respective owners and are used only to describe compatibility. The lists are representative, not exhaustive. Final compatibility depends on firmware version, configuration and network, and is confirmed by our team.",
+  "notice": "ITrackZen works with dedicated GPS devices fitted to your vehicles. Contact us if your device is not listed.",
+  "disclaimer": "Brand and model names are trademarks of their respective owners and are used only to describe compatibility. The lists are representative, not exhaustive. Final compatibility depends on firmware version, configuration and network, and is confirmed by our team. ITrackZen is a business service: smartphone tracking apps and consumer personal trackers are not part of our offering.",
   "filters": [
     {
       "key": "all",
@@ -33,10 +33,6 @@
     {
       "key": "truck",
       "label": "Truck / CAN"
-    },
-    {
-      "key": "personal",
-      "label": "Personal"
     },
     {
       "key": "ble",
@@ -150,7 +146,7 @@
     {
       "name": "Concox",
       "protocol": "Concox / GT06",
-      "desc": "Popular, cost-effective vehicle, motorcycle, asset and personal trackers from Concox (also sold under many brand names).",
+      "desc": "Popular, cost-effective vehicle, motorcycle and asset trackers from Concox (also sold under many brand names).",
       "models": [
         "GT06",
         "GT06N",
@@ -160,7 +156,6 @@
         "GT02D",
         "GT100 [moto]",
         "GT800",
-        "X3 [personal]",
         "X5 [asset]",
         "ET25 [moto]",
         "ET100 [moto]",
@@ -191,7 +186,7 @@
     {
       "name": "Queclink",
       "protocol": "Queclink @Track",
-      "desc": "Reliable vehicle, asset and personal trackers with strong power-saving and fleet features.",
+      "desc": "Reliable vehicle and asset trackers with strong power-saving and fleet features.",
       "models": [
         "GV20 [moto]",
         "GV25 [moto]",
@@ -220,8 +215,7 @@
         "GL320 [asset]",
         "GL320MG [asset]",
         "GL500 [asset]",
-        "GL505 [asset,4g]",
-        "GB100 [personal]"
+        "GL505 [asset,4g]"
       ]
     },
     {
@@ -248,7 +242,7 @@
     {
       "name": "Meitrack",
       "protocol": "Meitrack",
-      "desc": "Fleet, personal and video trackers known for rugged build and fuel / sensor connectivity.",
+      "desc": "Fleet and video trackers known for rugged build and fuel / sensor connectivity.",
       "models": [
         "T1",
         "T3",
@@ -265,9 +259,6 @@
         "T88",
         "TC68",
         "TC68S",
-        "P88L [personal]",
-        "P99G [personal]",
-        "P99L [personal]",
         "MVT100",
         "MVT340",
         "MVT380",
@@ -365,7 +356,7 @@
     {
       "name": "Xexun",
       "protocol": "Xexun / TK103",
-      "desc": "Classic TK-series vehicle and personal trackers.",
+      "desc": "Classic TK-series vehicle trackers.",
       "models": [
         "TK102",
         "TK102-2",
@@ -399,18 +390,14 @@
     {
       "name": "TKSTAR",
       "protocol": "TKSTAR",
-      "desc": "Magnetic asset, vehicle and personal trackers, including 4G models.",
+      "desc": "Magnetic asset and vehicle trackers, including 4G models.",
       "models": [
         "TK905 [asset]",
         "TK905B [asset]",
         "TK905-4G [asset,4g]",
         "TK906 [asset]",
-        "TK909 [personal]",
-        "TK911 [personal]",
         "TK913 [asset]",
-        "TK915 [asset]",
-        "TK918 [personal]",
-        "TK919 [personal]"
+        "TK915 [asset]"
       ]
     },
     {
@@ -467,12 +454,10 @@
       ]
     },
     {
-      "name": "Smartphones & Generic Protocols",
+      "name": "Generic Protocol Devices",
       "protocol": "OsmAnd · H02 · NMEA · Wialon IPS",
-      "desc": "Use compatible smartphone tracking apps or any device that speaks a standard tracking protocol.",
+      "desc": "Dedicated GPS devices that speak a standard tracking protocol. ITrackZen is built on physical GPS devices fitted to vehicles, not on smartphone tracking apps.",
       "models": [
-        "Android smartphone tracking app [personal]",
-        "iOS smartphone tracking app [personal]",
         "H02 protocol devices",
         "TK103 protocol devices",
         "Wialon IPS protocol devices",
@@ -492,5 +477,29 @@
     "Bluetooth sensors such as Teltonika EYE-type beacons (on compatible devices)",
     "Tyre pressure monitoring (on compatible devices)",
     "Backup batteries and rugged enclosures"
-  ]
+  ],
+  "relationship": {
+    "eyebrow": "Devices and platform",
+    "heading": "How the GPS devices and the platform work together",
+    "intro": "ITrackZen is software. It displays what physical GPS tracking devices report, so a device is always needed and the platform does nothing without one.",
+    "steps": [
+      {
+        "title": "A device is fitted to each vehicle",
+        "text": "A compatible GPS tracker, dashcam or sensor is installed in the vehicle. We can supply and install it, or you can use compatible devices you already own."
+      },
+      {
+        "title": "The device reports over a data SIM",
+        "text": "The device sends location and sensor readings through its SIM data plan to the ITrackZen platform."
+      },
+      {
+        "title": "We configure and activate",
+        "text": "Our team configures each device for the platform and activates your service. This is needed for new devices and for devices you already own."
+      },
+      {
+        "title": "Authorised users monitor",
+        "text": "Your authorised users sign in on the web or in the companion mobile app to see the vehicles on your company's account."
+      }
+    ],
+    "own_devices": "Already have compatible devices? You still need configuration and service activation by our team before they appear on the platform. Send us the model and we will confirm."
+  }
 }

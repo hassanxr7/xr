@@ -45,7 +45,7 @@ function render_form(string $type = 'contact'): void
   <div class="hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="grid-2">
     <label class="fld"><span>Full Name <b>*</b></span><input type="text" name="full_name" required maxlength="120" autocomplete="name" placeholder="Your full name"></label>
-    <label class="fld"><span>Company Name<?= $type === 'partner' ? ' <b>*</b>' : '' ?></span><input type="text" name="company" <?= $type === 'partner' ? 'required' : '' ?> maxlength="160" autocomplete="organization" placeholder="Your company"></label>
+    <label class="fld"><span>Company Name<?= in_array($type, ['partner', 'quote'], true) ? ' <b>*</b>' : '' ?></span><input type="text" name="company" <?= in_array($type, ['partner', 'quote'], true) ? 'required' : '' ?> maxlength="160" autocomplete="organization" placeholder="Your company or organisation"></label>
     <label class="fld"><span>Email <b>*</b></span><input type="email" name="email" required maxlength="160" autocomplete="email" placeholder="name@company.com"></label>
     <label class="fld"><span>Phone Number / WhatsApp <b>*</b></span><input type="tel" name="phone" required maxlength="40" autocomplete="tel" placeholder="+254 700 000 000"></label>
     <label class="fld"><span>Country <b>*</b></span>
@@ -76,7 +76,7 @@ function render_form(string $type = 'contact'): void
     <label class="fld full"><span><?= e($msgLabel) ?><?= $type === 'partner' ? ' <b>*</b>' : '' ?></span><textarea name="message" rows="5" maxlength="5000" <?= $type === 'partner' ? 'required' : '' ?> placeholder="<?= e($ph) ?>"></textarea></label>
   </div>
   <label class="check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ITrackZen may contact me about this request. See the <a href="/privacy-policy" target="_blank">Privacy Policy</a>.</span></label>
-  <p class="fine">This form sends an enquiry to our team. It does not create a tracking account.</p>
+  <p class="fine"><?= $type === 'quote' ? 'Submitting a quotation request does not automatically create an account or activate a subscription. Accounts are provisioned by our authorised team once a quotation is agreed.' : 'This form sends an enquiry to our team. It does not create a tracking account or activate a subscription.' ?></p>
   <div class="form-status" role="status" aria-live="polite"></div>
   <button class="btn btn-primary btn-lg" type="submit"><?= e($submit) ?> <?= icon('arrow') ?></button>
 </form>
@@ -96,7 +96,7 @@ function render_deletion_form(): void
     <label class="fld"><span>Account ID or username</span><input type="text" name="account_id" maxlength="160" placeholder="Helps us find your account faster"></label>
     <label class="fld"><span>Phone / WhatsApp (optional)</span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>
     <label class="fld"><span>Company (optional)</span><input type="text" name="company" maxlength="160" autocomplete="organization"></label>
-    <label class="fld"><span>I am <b>*</b></span><select name="account_type" required><option value="">Select</option><option value="individual">An individual account holder</option><option value="company_owner">Owner / administrator of a company account</option><option value="company_user">A user of a company account</option></select></label>
+    <label class="fld"><span>I am <b>*</b></span><select name="account_type" required><option value="">Select</option><option value="individual">An individual whose data is held in a company account (for example a driver)</option><option value="company_owner">Owner / administrator of a company account</option><option value="company_user">A user of a company account</option></select></label>
     <label class="fld full"><span>What do you want deleted? <b>*</b></span><select name="scope" required><option value="">Select</option><option value="full_account">Delete my account and all associated personal data</option><option value="data_only">Delete some data only and keep my account</option></select></label>
     <label class="fld full"><span>Details (optional)</span><textarea name="details" rows="4" maxlength="3000" placeholder="For partial deletion, tell us which data to remove. Never include your password."></textarea></label>
   </div>

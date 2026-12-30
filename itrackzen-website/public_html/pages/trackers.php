@@ -6,9 +6,18 @@ foreach ($t['filters'] as $f) { $tagLabels[$f['key']] = $f['label']; }
 set_breadcrumbs([['Supported GPS Trackers', '/supported-gps-trackers']]);
 add_ld(['@type' => 'ItemList', 'name' => 'Supported GPS tracker brands', 'itemListElement' => array_map(fn($b, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $b['name']], $brands, array_keys($brands))]);
 layout_start(['title' => $m['title'], 'description' => $m['description'], 'keywords' => $m['keywords'], 'path' => '/supported-gps-trackers']);
-page_hero($m['h1'], 'Use the GPS trackers you prefer. ITrackZen works with leading brands, protocols and device types, from OBD plug-ins and motorcycle trackers to 4G fleet units and AI dashcams.', 'Device compatibility', '', 'ghana-taxis');
+page_hero($m['h1'], 'ITrackZen works with dedicated GPS devices fitted to your vehicles: leading brands, protocols and device types, from OBD plug-ins and motorcycle trackers to 4G fleet units and AI dashcams. Compatible devices you already own are configured and activated by our team.', 'Device compatibility', '', 'ghana-taxis');
 ?>
 <?php catalog_hardware_section('Supplied by ITrackZen', 'Trackers and dashcams we supply and install', 'Photo, model and what each device does. Ask for a quotation and we will confirm the right setup for your vehicles.', ['tracker', 'dashcam', 'fuel_sensor', 'relay', 'rfid']); ?>
+<?php $rel = cfg('trackers', 'relationship', []); if ($rel): ?>
+<section class="section alt" id="devices-and-platform">
+  <div class="container">
+    <?php section_head($rel['eyebrow'] ?? 'Devices and platform', $rel['heading'] ?? '', $rel['intro'] ?? ''); ?>
+    <ol class="steps three"><?php foreach ($rel['steps'] ?? [] as $i => $s): ?><li class="reveal"><span class="step-n"><?= $i + 1 ?></span><h3><?= e($s['title']) ?></h3><p><?= e($s['text']) ?></p></li><?php endforeach; ?></ol>
+    <p class="center muted mt-lg"><?= e($rel['own_devices'] ?? '') ?> <?= e(b2b('hardware')) ?></p>
+  </div>
+</section>
+<?php endif; ?>
 <section class="section tight">
   <div class="container">
     <div class="notice reveal"><?= icon('chip') ?><p><strong><?= e($t['notice']) ?></strong> Our team will confirm compatibility and help you configure it.</p><a class="btn btn-primary btn-sm" href="/request-quote?service=Bring+my+own+trackers">Check my device</a></div>

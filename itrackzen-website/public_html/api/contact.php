@@ -59,6 +59,7 @@ if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)) { $errors[] = 'Please enter
 if ($d['phone'] === '' || !preg_match('/^[0-9+()\-\s.]{6,40}$/', $d['phone'])) { $errors[] = 'Please enter a valid phone / WhatsApp number.'; }
 if ($d['country'] === '') { $errors[] = 'Please select your country.'; }
 if ($type === 'partner' && ($d['company'] === '' || mb_strlen($d['message']) < 10)) { $errors[] = 'Please add your company name and a short description of the partnership you have in mind.'; }
+if ($type === 'quote' && mb_strlen($d['company']) < 2) { $errors[] = 'Please enter your company name. Quotations are prepared for businesses and organisations.'; }
 if (empty($_POST['consent'])) { $errors[] = 'Please accept the contact consent box.'; }
 if ($errors) { respond(false, implode(' ', $errors), 422); }
 
